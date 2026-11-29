@@ -1,5 +1,6 @@
 package com.dhoon.transfertracker.internal.team.query.service.impl;
 
+import com.dhoon.transfertracker.global.exception.InvalidPageException;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.domain.TeamCollectionLeague;
 import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamDetailResponseDto;
@@ -34,20 +35,12 @@ public class TeamQueryOrchestrationService {
 
 
 
-
-    public TeamsResponseDto getCollectionLeagueTeams(TeamCollectionLeague leagueCode) {
-        validateLeagueCode(leagueCode);
-        return txService.getCollectionLeagueTeams(leagueCode);
-    }
-
     public TeamsResponseDto getLeagueTeams(LeagueCode leagueCode) {
         if (leagueCode == null || !leagueCode.isDomesticLeague()) {
             throw new InvalidLeagueCodeValueException();
         }
         return txService.getLeagueTeams(leagueCode);
     }
-
-
 
     public TeamDetailResponseDto getTeamInfo(Long teamId, int page) {
         validateTeamId(teamId);
@@ -60,11 +53,18 @@ public class TeamQueryOrchestrationService {
 
 
 
+    // =============
+
+    public TeamsResponseDto getCollectionLeagueTeams(TeamCollectionLeague leagueCode) {
+        validateLeagueCode(leagueCode);
+        return txService.getCollectionLeagueTeams(leagueCode);
+    }
+
 
 
     private void validatePage(int page) {
         if (page < 0) {
-            throw new IllegalArgumentException("페이지 값은 0보다 작을 수 없습니다.");
+            throw new InvalidPageException();
         }
     }
 

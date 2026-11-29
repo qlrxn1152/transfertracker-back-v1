@@ -1,5 +1,6 @@
 package com.dhoon.transfertracker.internal.team.query.service;
 
+import com.dhoon.transfertracker.global.exception.InvalidPageException;
 import com.dhoon.transfertracker.internal.player.domain.Player;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.domain.Team;
@@ -345,19 +346,17 @@ public class TeamQueryOrchestrationServiceTest {
                 .isInstanceOf(InvalidTeamIdException.class);
     }
 
-    @Test
-    @DisplayName(value = "page 의 값이 음수인경우, 팀 상세 조회시 예외가 발생한다.")
-    void getTeamInfo_invalid_page() throws Exception {
+    @ParameterizedTest
+    @ValueSource(ints = {-1, -10})
+    @DisplayName("페이지 번호가 음수이면 InvalidPageException이 발생한다.")
+    void getTeamInfo_invalidPage(int page) {
         // given
-        Team team = Team.createTeam("teamName", 111L);
-        ReflectionTestUtils.setField(team, "id", 1L);
-
-        int negativePage = -1;
+        Long teamId = 1L;
 
         // when && then
-        assertThatThrownBy(() -> orchestrationService.getTeamInfo(1L, negativePage))
-                .isInstanceOf(IllegalArgumentException.class);
-    }
+        assertThatThrownBy(() -> orchestrationService.getTeamInfo(teamId, page)).isInstanceOf(InvalidPageException.class);
 
+        verifyNoInteractions(txService);
+    }
 
 }

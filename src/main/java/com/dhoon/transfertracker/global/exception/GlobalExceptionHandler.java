@@ -47,6 +47,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return super.handleExceptionInternal(ex, errorResponse, responseHeaders, statusCode, request);
     }
 
+
+
+
     private ErrorResponse resolveErrorResponse(Exception ex, HttpStatusCode statusCode) {
         ErrorCode errorCode = switch (ex) {
             case TypeMismatchException e ->

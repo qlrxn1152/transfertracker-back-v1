@@ -1,15 +1,26 @@
 package com.dhoon.transfertracker.internal.team.query.controller;
 
+import com.dhoon.transfertracker.global.exception.InvalidPageException;
 import com.dhoon.transfertracker.internal.member.repository.MemberRepository;
+import com.dhoon.transfertracker.internal.player.domain.Player;
+import com.dhoon.transfertracker.internal.post.domain.Post;
+import com.dhoon.transfertracker.internal.post.domain.PostTeam;
+import com.dhoon.transfertracker.internal.post.dto.response.PostItemResponseDto;
+import com.dhoon.transfertracker.internal.post.dto.response.PostsResponseDto;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.domain.Team;
 import com.dhoon.transfertracker.internal.team.exception.InvalidLeagueCodeValueException;
 import com.dhoon.transfertracker.internal.team.exception.InvalidTeamIdException;
 import com.dhoon.transfertracker.internal.team.exception.NotFoundTeamException;
 import com.dhoon.transfertracker.internal.team.exception.TeamErrorCode;
+import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamDetailResponseDto;
 import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamItemResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamSummaryResponseDto;
 import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamsResponseDto;
 import com.dhoon.transfertracker.internal.team.query.service.impl.TeamQueryOrchestrationService;
+import com.dhoon.transfertracker.internal.teamplayer.domain.TeamPlayer;
+import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.TeamPlayerItemResponseDto;
+import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.TeamPlayersResponseDto;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,10 +31,14 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.*;
@@ -100,7 +115,7 @@ public class TeamQueryControllerTest {
         mockMvc.perform(get("/api/teams/{teamId}", teamId))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_TEAM_ID"))
-                .andExpect(jsonPath("$.message").value("존재하지 않는 팀입니다."));
+                .andExpect(jsonPath("$.message").value("유효하지 않은 팀 아이디입니다."));
 
         verify(teamQueryOrchestrationService).getTeam(teamId);
     }
@@ -261,8 +276,280 @@ public class TeamQueryControllerTest {
         verifyNoInteractions(teamQueryOrchestrationService);
     }
 
+    @Test
+    @DisplayName("팀 상세 정보를 조회하면 HTTP 200과 팀 상세 정보를 반환한다.")
+    void getTeamInfo_success() throws Exception {
+        // given
+        Long teamId = 1L;
+        int page = 0;
+
+        TeamSummaryResponseDto teams = new TeamSummaryResponseDto(teamId, "Arsenal", "logo-url");
+        TeamPlayersResponseDto players = TeamPlayersResponseDto.of(List.of());
+        PostsResponseDto posts = PostsResponseDto.of(Page.empty(PageRequest.of(page, 20)));
+
+        TeamDetailResponseDto expected = TeamDetailResponseDto.of(teams, players, posts);
+
+        given(teamQueryOrchestrationService.getTeamInfo(teamId, page))
+                .willReturn(expected);
+
+        // when && then
+        mockMvc.perform(get("/api/teams/{teamId}/detail", teamId)
+                        .param("page", String.valueOf(page)))
+                .andExpect(status().isOk())
+
+                // teams
+                .andExpect(jsonPath("$.teams").isMap())
+                .andExpect(jsonPath("$.teams.teamId").value(1L))
+                .andExpect(jsonPath("$.teams.teamName").value("Arsenal"))
+                .andExpect(jsonPath("$.teams.logoUrl").value("logo-url"))
+
+                // players
+                .andExpect(jsonPath("$.players").isMap())
+                .andExpect(jsonPath("$.players.teamPlayerCount").value(0))
+                .andExpect(jsonPath("$.players.teamPlayers").isArray())
+                .andExpect(jsonPath("$.players.teamPlayers").isEmpty())
+
+                // posts
+                .andExpect(jsonPath("$.posts").isMap())
+                .andExpect(jsonPath("$.posts.posts").isArray())
+                .andExpect(jsonPath("$.posts.posts").isEmpty())
+                .andExpect(jsonPath("$.posts.totalPostCount").value(0))
+                .andExpect(jsonPath("$.posts.totalPageCount").value(0))
+                .andExpect(jsonPath("$.posts.hasNext").value(false))
+                .andExpect(jsonPath("$.posts.hasPrevious").value(false));
+
+        verify(teamQueryOrchestrationService)
+                .getTeamInfo(teamId, page);
+    }
+
+    @Test
+    @DisplayName("페이지 번호를 전달하지 않으면 기본값 0으로 조회한다.")
+    void getTeamInfo_defaultPage() throws Exception {
+        // given
+        Long teamId = 1L;
+
+        TeamDetailResponseDto expected = TeamDetailResponseDto.of(
+                new TeamSummaryResponseDto(teamId, "Arsenal", "logo-url"),
+                TeamPlayersResponseDto.of(List.of()),
+                PostsResponseDto.of(Page.empty(PageRequest.of(0, 20)))
+        );
+
+        given(teamQueryOrchestrationService.getTeamInfo(teamId, 0))
+                .willReturn(expected);
+
+        // when && then
+        mockMvc.perform(get("/api/teams/{teamId}/detail", teamId))
+                .andExpect(status().isOk());
+
+        verify(teamQueryOrchestrationService)
+                .getTeamInfo(teamId, 0);
+    }
+
+    @Test
+    @DisplayName(value = "존재하지 않는 팀 조회시, 404 & NotFoundTeamException 이 발생한다.")
+    void getTeamInfo_notFoundTeam() throws Exception {
+        // given
+        given(teamQueryOrchestrationService.getTeamInfo(1L, 0))
+                .willThrow(new NotFoundTeamException());
+
+        // when && then
+        mockMvc.perform(get("/api/teams/{teamId}/detail", 1L))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("TEAM_NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value("존재하지 않는 팀입니다."));
+
+        verify(teamQueryOrchestrationService).getTeamInfo(1L, 0);
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {0L, -1L})
+    @DisplayName(value = "유효하지 않은 teamID 로 상세정보를 조회하면, 400 & InvalidTeamIdException 이 발생한다.")
+    void getTeamInfo_invalidTeamId(Long teamId) throws Exception {
+        // given
+        given(teamQueryOrchestrationService.getTeamInfo(teamId, 0))
+                .willThrow(new InvalidTeamIdException());
+
+        // when && then
+        mockMvc.perform(get("/api/teams/{teamId}/detail", teamId))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_TEAM_ID"))
+                .andExpect(jsonPath("$.message").value("유효하지 않은 팀 아이디입니다."));
+
+        verify(teamQueryOrchestrationService).getTeamInfo(teamId, 0);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"abc", "null"})
+    @DisplayName("팀 ID의 타입 변환에 실패하면 HTTP 400을 반환한다.")
+    void getTeamInfo_invalidTeamIdType(String teamId) throws Exception {
+        // when && then
+        mockMvc.perform(get("/api/teams/{teamId}/detail", teamId))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_PARAMETER_TYPE"))
+                .andExpect(jsonPath("$.message").value("잘못된 파라미터 타입입니다."));
+
+        verifyNoInteractions(teamQueryOrchestrationService);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"abc", "null", "1.5"})
+    @DisplayName("페이지 번호의 타입 변환에 실패하면 HTTP 400을 반환한다.")
+    void getTeamInfo_invalidPageType(String page) throws Exception {
+        // given
+        Long teamId = 1L;
+
+        // when && then
+        mockMvc.perform(get("/api/teams/{teamId}/detail", teamId).param("page", page))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_PARAMETER_TYPE"))
+                .andExpect(jsonPath("$.message").value("잘못된 파라미터 타입입니다."));
+
+        verifyNoInteractions(teamQueryOrchestrationService);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {-1, -10})
+    @DisplayName("페이지 번호가 음수이면 InvalidPageException 이 발생한다")
+    void getTeamInfo_invalidPage(int page) throws Exception {
+        // given
+        Long teamId = 1L;
+        given(teamQueryOrchestrationService.getTeamInfo(teamId, page))
+                .willThrow(new InvalidPageException());
+
+        // when && then
+        mockMvc.perform(get("/api/teams/{teamId}/detail", teamId).param("page", String.valueOf(page)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_PAGE"))
+                .andExpect(jsonPath("$.message").value("유효하지 않은 페이지 번호입니다."));
+    }
 
 
+    @Test
+    @DisplayName("팀 상세 조회 시 선수단, 게시물 및 페이지네이션 정보를 반환한다.")
+    void getTeamInfo_withData() throws Exception {
+        // given
+        Long teamId = 1L;
+        int page = 1;
+
+        TeamSummaryResponseDto teams = new TeamSummaryResponseDto(teamId, "Arsenal", "logo-url");
+
+        // 선수단 DTO
+        TeamPlayersResponseDto players = TeamPlayersResponseDto.of(
+                List.of(
+                        createPlayerItem(1L, "Saka", 100L),
+                        createPlayerItem(2L, "Rice", 200L)
+                )
+        );
+
+        // 게시물 DTO
+        PostItemResponseDto post1 = createPostItem(1L, "content-1", teamId, "Arsenal");
+        PostItemResponseDto post2 = createPostItem(2L, "content-2", teamId, "Arsenal");
+
+        PostsResponseDto posts = PostsResponseDto.of(
+                new PageImpl<>(
+                        List.of(post1, post2),
+                        PageRequest.of(page, 20),
+                        22
+                )
+        );
+
+        TeamDetailResponseDto expected = TeamDetailResponseDto.of(teams, players, posts);
+
+        given(teamQueryOrchestrationService.getTeamInfo(teamId, page))
+                .willReturn(expected);
+
+        // when && then
+        mockMvc.perform(get("/api/teams/{teamId}/detail", teamId).param("page", String.valueOf(page)))
+                .andExpect(status().isOk())
+
+                // teams
+                .andExpect(jsonPath("$.teams.teamId").value(1L))
+                .andExpect(jsonPath("$.teams.teamName").value("Arsenal"))
+                .andExpect(jsonPath("$.teams.logoUrl").value("logo-url"))
+
+                // players
+                .andExpect(jsonPath("$.players.teamPlayerCount").value(2))
+                .andExpect(jsonPath("$.players.teamPlayers").isArray())
+                .andExpect(jsonPath("$.players.teamPlayers.length()").value(2))
+
+                .andExpect(jsonPath("$.players.teamPlayers[0].playerId").value(1L))
+                .andExpect(jsonPath("$.players.teamPlayers[0].playerName").value("Saka"))
+                .andExpect(jsonPath("$.players.teamPlayers[0].photoUrl")
+                        .value("https://media.api-sports.io/football/players/100.png"))
+
+                .andExpect(jsonPath("$.players.teamPlayers[1].playerId").value(2L))
+                .andExpect(jsonPath("$.players.teamPlayers[1].playerName").value("Rice"))
+                .andExpect(jsonPath("$.players.teamPlayers[1].photoUrl")
+                        .value("https://media.api-sports.io/football/players/200.png"))
+
+                // posts
+                .andExpect(jsonPath("$.posts.posts").isArray())
+                .andExpect(jsonPath("$.posts.posts.length()").value(2))
+
+                .andExpect(jsonPath("$.posts.posts[0].postId").value(1L))
+                .andExpect(jsonPath("$.posts.posts[0].content").value("content-1"))
+                .andExpect(jsonPath("$.posts.posts[0].teamId").value(1L))
+                .andExpect(jsonPath("$.posts.posts[0].teamName").value("Arsenal"))
+
+                .andExpect(jsonPath("$.posts.posts[1].postId").value(2L))
+                .andExpect(jsonPath("$.posts.posts[1].content").value("content-2"))
+                .andExpect(jsonPath("$.posts.posts[1].teamId").value(1L))
+                .andExpect(jsonPath("$.posts.posts[1].teamName").value("Arsenal"))
+
+                // pagination
+                .andExpect(jsonPath("$.posts.totalPostCount").value(22))
+                .andExpect(jsonPath("$.posts.totalPageCount").value(2))
+                .andExpect(jsonPath("$.posts.hasNext").value(false))
+                .andExpect(jsonPath("$.posts.hasPrevious").value(true));
+
+        verify(teamQueryOrchestrationService).getTeamInfo(teamId, page);
+    }
+
+
+    // ==============================
+
+    private TeamPlayerItemResponseDto createPlayerItem(
+            Long playerId,
+            String playerName,
+            Long apiFootballId
+    ) {
+        Player player = mock(Player.class);
+        TeamPlayer teamPlayer = mock(TeamPlayer.class);
+
+        given(player.getId()).willReturn(playerId);
+        given(player.getDisplayName()).willReturn(playerName);
+        given(player.getApiFootballId()).willReturn(apiFootballId);
+
+        given(teamPlayer.getPlayer()).willReturn(player);
+
+        return TeamPlayerItemResponseDto.of(teamPlayer);
+    }
+
+    private PostItemResponseDto createPostItem(
+            Long postId,
+            String content,
+            Long teamId,
+            String teamName
+    ) {
+        Post post = mock(Post.class);
+        Team team = mock(Team.class);
+        PostTeam postTeam = mock(PostTeam.class);
+
+        given(post.getId()).willReturn(postId);
+        given(post.getExternalPostId()).willReturn("external-" + postId);
+        given(post.getContent()).willReturn(content);
+        given(post.getContentCreatedAt())
+                .willReturn(LocalDateTime.of(2026, 11, 29, 12, 0));
+        given(post.isTransferRelated()).willReturn(true);
+
+        given(team.getId()).willReturn(teamId);
+        given(team.getDisplayName()).willReturn(teamName);
+
+        given(postTeam.getPost()).willReturn(post);
+        given(postTeam.getTeam()).willReturn(team);
+
+        return PostItemResponseDto.createTeamPost(postTeam);
+    }
 
 
 

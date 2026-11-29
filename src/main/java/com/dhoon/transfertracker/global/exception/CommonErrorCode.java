@@ -54,6 +54,12 @@ public enum CommonErrorCode implements ErrorCode {
             HttpStatus.INTERNAL_SERVER_ERROR,
             "INTERNAL_SERVER_ERROR",
             "서버 내부 오류가 발생했습니다."
+    ),
+
+    INVALID_PAGE(
+            HttpStatus.BAD_REQUEST,
+        "INVALID_PAGE",
+                "유효하지 않은 페이지 번호입니다."
     );
 
     private final HttpStatus status;
