@@ -25,6 +25,12 @@ public enum TeamErrorCode implements ErrorCode {
             HttpStatus.BAD_REQUEST,
             "INVALID_LEAGUE_CODE",
             "유효하지 않은 리그 코드입니다."
+    ),
+
+    INVALID_TEAM_API_ID(
+            HttpStatus.BAD_REQUEST,
+            "INVALID_TEAM_API_ID",
+            "유효하지 않은 팀 API (외부) 아이디입니다."
     );
 
 

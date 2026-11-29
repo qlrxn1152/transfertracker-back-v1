@@ -12,8 +12,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/admin/football-data")
 public class FootballDataSyncController {
 
-    private final FootballDataSyncOrchestrationService
-            footballDataSyncOrchestrationService;
+    private final FootballDataSyncOrchestrationService footballDataSyncOrchestrationService;
 
     @PostMapping("/sync/all")
     public FootballDataSyncResponse syncAll() {

@@ -1,8 +1,12 @@
 package com.dhoon.transfertracker.internal.team.sync.service.impl;
 
 import com.dhoon.transfertracker.external.football.client.ApiFootballHttpClient;
+import com.dhoon.transfertracker.external.football.dto.response.ApiFootballTeamResponse;
+import com.dhoon.transfertracker.external.football.exception.InvalidApiFootballResponseException;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
+import com.dhoon.transfertracker.internal.team.exception.InvalidTeamApiIdException;
 import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamItemResponseDto;
+import com.dhoon.transfertracker.internal.team.sync.dto.record.TeamSyncData;
 import com.dhoon.transfertracker.internal.team.sync.dto.response.LeagueTeamsResponseDto;
 import com.dhoon.transfertracker.internal.team.sync.dto.response.TeamSaveResponseDto;
 import lombok.RequiredArgsConstructor;
@@ -21,14 +25,25 @@ public class TeamSyncOrchestrationService {
     private final TeamSyncTxService txService;
     private final ApiFootballHttpClient apiFootballHttpClient;
 
+
     /**
      * 외부 API 를 호출해서, 해당 팀 데이터를 DB 에 저장하는 작업.
      * @param teamApiId -> 외부 API ID
      */
     public TeamSaveResponseDto syncTeam(Long teamApiId) {
-        JsonNode teamData = apiFootballHttpClient.callExternalTeamApi(teamApiId);
+        if ( teamApiId == null || teamApiId <= 0 ) {
+            throw new InvalidTeamApiIdException();
+        }
 
-        return txService.getOrCreateTeamResponse(teamData);
+        // TeamData 에 대한 검증 -> httpClient 에서 진행
+        ApiFootballTeamResponse.TeamData teamData = apiFootballHttpClient.callExternalTeamApi(teamApiId);
+
+        if (!teamApiId.equals(teamData.id())) {
+            throw new InvalidApiFootballResponseException();
+        }
+
+        // teamApiId, teamName
+        return txService.getOrCreateTeamResponse(new TeamSyncData(teamData.id(), teamData.name()));
     }
 
     /**
@@ -40,7 +55,6 @@ public class TeamSyncOrchestrationService {
 
         List<TeamItemResponseDto> teams = new ArrayList<>();
 
-        // 2024 년 기준으로 설정합니다. 리그 처음 만들때에만 설정하고, 이후에는 실행하지않는것을 권장합니다.
         node.get("response")
                 .forEach(responseData -> {
                     JsonNode teamData = responseData.get("team");

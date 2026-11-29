@@ -1,9 +1,11 @@
-package com.dhoon.transfertracker.internal.team.tx.service;
+package com.dhoon.transfertracker.internal.team.sync.service;
 
+import com.dhoon.transfertracker.external.football.dto.response.ApiFootballTeamResponse;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.domain.Team;
 import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamItemResponseDto;
 import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
+import com.dhoon.transfertracker.internal.team.sync.dto.record.TeamSyncData;
 import com.dhoon.transfertracker.internal.team.sync.dto.response.TeamSaveResponseDto;
 import com.dhoon.transfertracker.internal.team.sync.service.impl.TeamSyncTxService;
 import lombok.extern.slf4j.Slf4j;
@@ -54,12 +56,14 @@ public class TeamSyncTxServiceTest {
                 .willReturn(Optional.of(team));
 
         // when
-        TeamSaveResponseDto response = teamSyncTxService.getOrCreateTeamResponse(teamData);
+        TeamSaveResponseDto response = teamSyncTxService.getOrCreateTeamResponse(new TeamSyncData(123L, "diffTeam"));
 
         // then
         assertThat(response.getTeamName()).isEqualTo("testTeam");
         assertThat(response.getTeamAPIId()).isEqualTo(123L);
-        verify(teamRepository, times(1)).findByApiFootballId(123L);
+        assertThat(team.getTeamName()).isEqualTo("testTeam");
+
+        verify(teamRepository).findByApiFootballId(123L);
         verify(teamRepository, never()).save(any(Team.class));
     }
 
@@ -73,21 +77,25 @@ public class TeamSyncTxServiceTest {
         given(teamRepository.save(any(Team.class)))
                 .willAnswer(invocation -> invocation.getArgument(0));
         // when
-        TeamSaveResponseDto response = teamSyncTxService.getOrCreateTeamResponse(teamData);
+        TeamSaveResponseDto response = teamSyncTxService.getOrCreateTeamResponse(new TeamSyncData(123L, "testTeam"));
 
         ArgumentCaptor<Team> captor = ArgumentCaptor.forClass(Team.class);
 
         // then
         assertThat(response.getTeamName()).isEqualTo("testTeam");
         assertThat(response.getTeamAPIId()).isEqualTo(123L);
-        verify(teamRepository, times(1)).findByApiFootballId(123L);
-        verify(teamRepository, times(1)).save(captor.capture());
+
+        verify(teamRepository).findByApiFootballId(123L);
+        verify(teamRepository).save(captor.capture());
 
         Team savedTeam = captor.getValue();
 
         assertThat(savedTeam.getApiFootballId()).isEqualTo(123L);
         assertThat(savedTeam.getTeamName()).isEqualTo("testTeam");
     }
+
+
+    // =================================== //
 
     @Test
     @DisplayName(value = "해당 팀이 존재하는경우, 특정 리그 소속으로 할당한다.")

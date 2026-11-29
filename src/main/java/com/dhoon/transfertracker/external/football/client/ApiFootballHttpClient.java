@@ -1,5 +1,8 @@
 package com.dhoon.transfertracker.external.football.client;
 
+import com.dhoon.transfertracker.external.football.dto.response.ApiFootballTeamResponse;
+import com.dhoon.transfertracker.external.football.exception.ApiFootballResponseException;
+import com.dhoon.transfertracker.external.football.exception.InvalidApiFootballResponseException;
 import com.dhoon.transfertracker.internal.player.domain.PlayerRankingType;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.monitoring.ExternalApiMetrics;
@@ -10,6 +13,9 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
+
+import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Component
@@ -41,19 +47,71 @@ public class ApiFootballHttpClient {
         });
     }
 
-    public JsonNode callExternalTeamApi(Long teamApiID) {
+
+
+
+    // Team
+    public ApiFootballTeamResponse.TeamData callExternalTeamApi(Long teamApiId) {
+
         return record("team_profile", () -> {
-            JsonNode node = footballRestClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/teams")
-                        .queryParam("id", teamApiID)
-                        .build()
-                )
-                .retrieve()
-                .body(JsonNode.class);
-            return node.get("response").get(0).get("team");
+            ApiFootballTeamResponse response = footballRestClient.get()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/teams")
+                            .queryParam("id", teamApiId)
+                            .build()
+                    )
+                    .retrieve()
+                    .body(ApiFootballTeamResponse.class);
+
+            return validateTeamResponse(response);
         });
     }
+
+    // 단일 팀 정보
+    private ApiFootballTeamResponse.TeamData validateTeamResponse(ApiFootballTeamResponse response) {
+        if (response == null) {
+            throw new InvalidApiFootballResponseException();
+        }
+
+        validateApiErrors(response.errors());
+
+        if (response.response() == null || response.response().size() != 1) {
+            throw new InvalidApiFootballResponseException();
+        }
+
+        ApiFootballTeamResponse.ResponseItem item =
+                response.response().getFirst();
+
+        if (item == null || item.team() == null) {
+            throw new InvalidApiFootballResponseException();
+        }
+
+        ApiFootballTeamResponse.TeamData team = item.team();
+
+        if (team.id() == null || team.id() <= 0
+                || team.name() == null || team.name().isBlank()) {
+            throw new InvalidApiFootballResponseException();
+        }
+
+        return team;
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     public JsonNode callExternalPlayerTransferApi(Long playerApiId) {
         return record("player_transfers", () -> footballRestClient.get()
@@ -237,7 +295,24 @@ public class ApiFootballHttpClient {
 
 
 
+    private void validateApiErrors(Object errors) {
+        switch (errors) {
+            case List<?> list -> {
+                if (!list.isEmpty()) {
+                    throw new ApiFootballResponseException();
+                }
+            }
 
+            case Map<?, ?> map -> {
+                if (!map.isEmpty()) {
+                    throw new ApiFootballResponseException();
+                }
+            }
+
+            case null, default ->
+                    throw new InvalidApiFootballResponseException();
+        }
+    }
 
 
 }
