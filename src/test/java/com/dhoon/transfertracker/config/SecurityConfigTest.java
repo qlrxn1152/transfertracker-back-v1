@@ -65,6 +65,12 @@ public class SecurityConfigTest {
     @RestController
     static class TestController {
 
+        @PostMapping("/api/auth/refresh")
+        public String refresh() { return "OK"; }
+
+        @GetMapping("/api/members/me")
+        public String me() { return "OK"; }
+
         @PostMapping("/external/test")
         public String externalTest() {
             return "OK";
@@ -130,4 +136,18 @@ public class SecurityConfigTest {
 
 
 
+
+    @Test
+    void refreshCanReachControllerWithoutAccessToken() throws Exception {
+        mockMvc.perform(post("/api/auth/refresh"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void privateMemberEndpointRequiresAuthentication() throws Exception {
+        mockMvc.perform(get("/api/members/me"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/members/me").with(user("user").roles("USER")))
+                .andExpect(status().isOk());
+    }
 }
