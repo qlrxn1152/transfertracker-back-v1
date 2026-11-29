@@ -20,9 +20,12 @@ public class ProductionPostSyncRunner {
 
     public void syncAllJournalists() {
 
+        log.info("운영 게시물 수집 시작. journalistCount={}", PostJournalist.values().length);
+
         for (PostJournalist journalist : PostJournalist.values()) {
             try {
                 postSaveOrchestrationService.syncPosts(journalist);
+                log.info("운영 게시물 수집 완료. journalist={}", journalist);
             } catch (RuntimeException exception) {
                 // A failed source must not prevent the next source from being
                 // collected in the same run. The next interval retries it.
@@ -33,5 +36,7 @@ public class ProductionPostSyncRunner {
                 );
             }
         }
+
+        log.info("운영 게시물 수집 작업 완료.");
     }
 }

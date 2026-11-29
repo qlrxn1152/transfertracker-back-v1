@@ -31,6 +31,8 @@ public class ProductionPostSyncScheduler {
     )
     public void syncNewPosts() {
 
+        log.info("운영 게시물 자동 수집을 시작합니다.");
+
         boolean executed = lockExecutor.runIfAvailable(
                 LOCK_NAME,
                 postSyncRunner::syncAllJournalists
@@ -38,6 +40,9 @@ public class ProductionPostSyncScheduler {
 
         if (!executed) {
             log.info("다른 인스턴스에서 운영 게시물 수집을 실행 중입니다.");
+            return;
         }
+
+        log.info("운영 게시물 자동 수집을 완료했습니다.");
     }
 }
