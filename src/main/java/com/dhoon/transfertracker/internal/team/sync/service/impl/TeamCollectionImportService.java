@@ -1,6 +1,7 @@
 package com.dhoon.transfertracker.internal.team.sync.service.impl;
 
 import com.dhoon.transfertracker.internal.team.domain.Team;
+import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
 import com.dhoon.transfertracker.internal.team.sync.dto.request.TeamCollectionImportItem;
 import com.dhoon.transfertracker.internal.team.sync.dto.request.TeamCollectionImportRequest;
@@ -50,6 +51,9 @@ public class TeamCollectionImportService {
 
             team.updateTeamMetadata(item.country(), item.national());
             team.assignCollectionLeague(item.collectionLeagueCode());
+            LeagueCode.fromCollectionLeague(item.collectionLeagueCode())
+                    .filter(LeagueCode::isDomesticLeague)
+                    .ifPresent(team::assignTeamLeague);
         }
 
         return new TeamCollectionImportResponse(

@@ -6,6 +6,8 @@ import lombok.RequiredArgsConstructor;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 @Getter
 @RequiredArgsConstructor
@@ -18,6 +20,21 @@ public enum LeagueCode {
     SERIE_A(135L),
     LIGUE_1(61L),
     K_LEAGUE(292L),
+
+    // 유럽 주요 리그 및 J리그
+    PRIMEIRA_LIGA(94L),
+    EREDIVISIE(88L),
+    BELGIAN_PRO_LEAGUE(144L),
+    SUPER_LIG(203L),
+    AUSTRIAN_BUNDESLIGA(218L),
+    SWISS_SUPER_LEAGUE(207L),
+    SCOTTISH_PREMIERSHIP(179L),
+    GREEK_SUPER_LEAGUE(197L),
+    CZECH_LIGA(345L),
+    DANISH_SUPERLIGA(119L),
+    ELITESERIEN(103L),
+    ALLSVENSKAN(113L),
+    J_LEAGUE(98L),
 
     // 유럽 클럽 대항전
     CHAMPIONS_LEAGUE(2L),
@@ -52,11 +69,50 @@ public enum LeagueCode {
         );
     }
 
+    public static Optional<LeagueCode> findByApiFootballLeagueId(
+            Long leagueApiId
+    ) {
+
+        return Arrays.stream(values())
+                .filter(leagueCode -> Objects.equals(
+                        leagueCode.getApiFootballLeagueId(),
+                        leagueApiId
+                ))
+                .findFirst();
+    }
+
+    /**
+     * Extended domestic leagues use the canonical LeagueCode in addition to
+     * their collection grouping, so existing team/fixture/player queries all
+     * see the same league assignment.
+     */
+    public static Optional<LeagueCode> fromCollectionLeague(
+            TeamCollectionLeague collectionLeague
+    ) {
+
+        if (collectionLeague == null) {
+            return Optional.empty();
+        }
+
+        return findByApiFootballLeagueId(
+                collectionLeague.getApiFootballLeagueId()
+        );
+    }
+
+    public static Stream<LeagueCode> automaticSyncTargets() {
+
+        return Arrays.stream(values())
+                .filter(LeagueCode::isAutomaticSyncTarget);
+    }
+
     public int resolveSeason(LocalDate date) {
 
         int year = date.getYear();
 
-        if (this == K_LEAGUE) {
+        if (this == K_LEAGUE
+                || this == J_LEAGUE
+                || this == ELITESERIEN
+                || this == ALLSVENSKAN) {
             return year;
         }
 
@@ -86,7 +142,24 @@ public enum LeagueCode {
 
         return switch (this) {
             case EPL, LA_LIGA, BUNDESLIGA,
-                 SERIE_A, LIGUE_1, K_LEAGUE -> true;
+                 SERIE_A, LIGUE_1, K_LEAGUE,
+                 PRIMEIRA_LIGA, EREDIVISIE, BELGIAN_PRO_LEAGUE,
+                 SUPER_LIG, AUSTRIAN_BUNDESLIGA, SWISS_SUPER_LEAGUE,
+                 SCOTTISH_PREMIERSHIP, GREEK_SUPER_LEAGUE, CZECH_LIGA,
+                 DANISH_SUPERLIGA, ELITESERIEN, ALLSVENSKAN, J_LEAGUE -> true;
+
+            default -> false;
+        };
+    }
+
+    private boolean isAutomaticSyncTarget() {
+
+        return switch (this) {
+            case EPL, LA_LIGA, BUNDESLIGA,
+                 SERIE_A, LIGUE_1, K_LEAGUE,
+                 CHAMPIONS_LEAGUE, EUROPA_LEAGUE,
+                 CONFERENCE_LEAGUE, FA_CUP, EFL_CUP,
+                 WORLD_CUP -> true;
 
             default -> false;
         };

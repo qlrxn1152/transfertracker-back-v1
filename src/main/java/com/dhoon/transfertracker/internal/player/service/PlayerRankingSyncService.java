@@ -36,7 +36,7 @@ public class PlayerRankingSyncService {
     }
     public void syncAll() {
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
-        for (LeagueCode league : LeagueCode.values()) for (PlayerRankingType type : PlayerRankingType.values()) {
+        for (LeagueCode league : LeagueCode.automaticSyncTargets().toList()) for (PlayerRankingType type : PlayerRankingType.values()) {
             try { sync(league, league.resolveSeason(today), type); } catch (Exception e) { log.error("Ranking sync failed: {} {}", league, type, e); }
         }
     }
