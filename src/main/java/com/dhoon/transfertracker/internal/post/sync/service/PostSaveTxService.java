@@ -70,7 +70,6 @@ public class PostSaveTxService {
 
         int createdTeamMappings = assignResult.teamNames().stream()
                 .filter(teamName -> teamName != null && !teamName.isBlank())
-                .distinct()
                 .map(String::trim)
                 .distinct()
                 .map(this::resolveTeam)
@@ -85,7 +84,6 @@ public class PostSaveTxService {
 
         int createdPlayerMappings = assignResult.playerNames().stream()
                 .filter(playerName -> playerName != null && !playerName.isBlank())
-                .distinct()
                 .map(String::trim)
                 .distinct()
                 .map(this::resolvePlayer)
@@ -165,7 +163,13 @@ public class PostSaveTxService {
             status.start();
         }
 
-        return Optional.of(new StepClaim(postId, status.getPost().getContent(), step, status.getRetryCount()));
+        String content = status.getPost().getContent();
+        if (PostContentPolicy.isNonNews(content)) {
+            status.fail(PostContentPolicy.NON_NEWS_ERROR);
+            log.warn("축구 소식이 아닌 게시물은 후속 처리하지 않습니다. postId={}", postId);
+            return Optional.empty();
+        }
+        return Optional.of(new StepClaim(postId, content, step, status.getRetryCount()));
     }
 
     @Transactional(readOnly = true)
