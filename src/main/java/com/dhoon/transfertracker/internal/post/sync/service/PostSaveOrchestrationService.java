@@ -1,21 +1,16 @@
 package com.dhoon.transfertracker.internal.post.sync.service;
 
 import com.dhoon.transfertracker.external.openai.client.OpenAiClient;
-import com.dhoon.transfertracker.external.openai.dto.request.TranslationTarget;
-import com.dhoon.transfertracker.external.openai.dto.response.TranslationBatchResult;
-import com.dhoon.transfertracker.external.openai.exception.OpenAiApiException;
 import com.dhoon.transfertracker.external.x.client.XClient;
 import com.dhoon.transfertracker.internal.post.domain.Post;
 import com.dhoon.transfertracker.internal.post.domain.PostJournalist;
-import com.dhoon.transfertracker.internal.post.domain.PostSyncStatus;
-import com.dhoon.transfertracker.internal.post.domain.PostSyncStep;
-import com.dhoon.transfertracker.internal.post.notification.PostMemberNotificationService;
-import com.dhoon.transfertracker.internal.post.record.*;
+import com.dhoon.transfertracker.internal.post.record.PostGenerationBatchResult;
+import com.dhoon.transfertracker.internal.post.record.PostGenerationBatchTarget;
+import com.dhoon.transfertracker.internal.post.record.PostGenerationResult;
+import com.dhoon.transfertracker.internal.post.record.PostGenerationTarget;
 import com.dhoon.transfertracker.internal.post.sync.event.PostCreatedEvent;
 import com.dhoon.transfertracker.internal.post.sync.event.PostCreatedProducer;
 import com.dhoon.transfertracker.internal.post.sync.event.PostEventData;
-import com.dhoon.transfertracker.monitoring.PostRetryMetrics;
-import com.dhoon.transfertracker.monitoring.PostSyncMetrics;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -23,63 +18,117 @@ import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
-
-import static com.dhoon.transfertracker.internal.post.sync.service.PostSaveTxService.*;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 @RequiredArgsConstructor
 @Slf4j
 @Service
 public class PostSaveOrchestrationService {
 
+    private static final int GENERATION_BATCH_SIZE = 20;
+
     private final XClient xClient;
     private final OpenAiClient openAiClient;
     private final PostSaveTxService txService;
-
     private final ObjectProvider<PostCreatedProducer> kafkaProducerProvider;
     private final PostProcessingService postProcessingService;
 
-
-
     public String syncPosts(PostJournalist journalist) {
-        JsonNode userPosts = getJournalistPosts(journalist);
+        JsonNode response = xClient.getJournalistPosts(journalist);
+        if (response == null) {
+            throw new IllegalStateException("X returned an empty response");
+        }
+        JsonNode userPosts = response.get("data");
+        if (userPosts == null || userPosts.isNull()) {
+            log.info("X 신규 게시물 없음. journalist={}", journalist);
+            return "성공";
+        }
+        if (!userPosts.isArray()) {
+            throw new IllegalStateException("Invalid X post data");
+        }
 
-        // Open AI 포스트생성 -> 저장
-        // 저장작업 완료 -> 팀 & 플레이어 할당 요청
-        // 저장작업 완료 & 팀 - 플레이어 할당 완료 -> 게시물 번역작업 요청
-        syncPosts(journalist, userPosts);
+        Map<String, PostGenerationTarget> newPosts = new LinkedHashMap<>();
+        for (JsonNode source : userPosts) {
+            JsonNode id = source.get("id");
+            JsonNode text = source.get("text");
+            if (id == null || id.isNull() || text == null || text.isNull()
+                    || id.asString().isBlank() || text.asString().isBlank()) {
+                log.warn("X 게시물 필수 필드 누락. journalist={}", journalist);
+                continue;
+            }
+            String externalId = id.asString();
+            if (!newPosts.containsKey(externalId) && !txService.checkExistPost(externalId)) {
+                newPosts.put(externalId, new PostGenerationTarget(externalId,
+                        journalist.getDisplayerName(), text.asString()));
+            }
+        }
+
+        List<PostGenerationTarget> targets = new ArrayList<>(newPosts.values());
+        if (targets.isEmpty()) {
+            log.info("신규 게시물이 없습니다. journalist={}", journalist);
+            return "성공";
+        }
+        for (int i = 0; i < targets.size(); i += GENERATION_BATCH_SIZE) {
+            List<PostGenerationTarget> batch = targets.subList(i, Math.min(i + GENERATION_BATCH_SIZE, targets.size()));
+            try {
+                generateSaveAndDispatch(journalist, batch);
+            } catch (RuntimeException e) {
+                log.error("게시물 생성 배치 실패. journalist={}, externalIds={}", journalist,
+                        batch.stream().map(PostGenerationTarget::externalPostId).toList(), e);
+            }
+        }
         return "성공";
     }
 
-
-
-
-
-    // ===================================================================================== //
-    private JsonNode getJournalistPosts(PostJournalist journalist) {
-        JsonNode externalResponse = xClient.getJournalistPosts(journalist);
-        return externalResponse.get("data");
-    }
-
-    private void syncPosts(PostJournalist journalist, JsonNode userPosts) {
-        List<PostEventData> posts = new ArrayList<>();
-
-        List<PostGenerationResult> generatedPosts = generateReconstructedPosts(journalist, userPosts).posts(); // 재구성포스트
-
-        if (generatedPosts.isEmpty()) {
-            log.info("신규 게시물이 없습니다. journalist = {}", journalist);
-            return;
+    private void generateSaveAndDispatch(PostJournalist journalist, List<PostGenerationTarget> targets) {
+        PostGenerationBatchResult response = openAiClient.generatePosts(new PostGenerationBatchTarget(targets));
+        Map<String, PostGenerationResult> matched = new HashMap<>();
+        Set<String> duplicates = new HashSet<>();
+        Set<String> requested = new HashSet<>(targets.stream().map(PostGenerationTarget::externalPostId).toList());
+        if (response != null && response.posts() != null) {
+            for (PostGenerationResult result : response.posts()) {
+                if (result == null || !requested.contains(result.externalPostId())) {
+                    log.warn("OpenAI 게시물 생성 응답에 요청하지 않은 ID 포함");
+                    continue;
+                }
+                if (matched.putIfAbsent(result.externalPostId(), result) != null) {
+                    duplicates.add(result.externalPostId());
+                }
+            }
         }
 
-        // 포스트 저장
-        generatedPosts.forEach(generatedPost -> {
-            Post savedPost = txService.savePost(generatedPost, journalist); // DB
+        List<PostEventData> posts = new ArrayList<>();
+        for (PostGenerationTarget target : targets) {
+            String id = target.externalPostId();
+            PostGenerationResult result = matched.get(id);
+            if (result == null || duplicates.contains(id) || result.transferRelated() == null
+                    || result.generationContent() == null || result.generationContent().isBlank()) {
+                log.warn("유효하지 않은 게시물 생성 응답. externalPostId={}", id);
+                continue;
+            }
+            String normalized = result.generationContent().strip().toLowerCase(Locale.ROOT);
+            if (normalized.startsWith("no substantive football news")) {
+                log.info("실질적인 축구 소식 없음. externalPostId={}", id);
+                continue;
+            }
+            try {
+                Post saved = txService.savePost(result, journalist);
+                posts.add(new PostEventData(saved.getId(), saved.getContent()));
+            } catch (RuntimeException e) {
+                log.error("게시물 저장 실패. externalPostId={}", id, e);
+            }
+        }
 
-            posts.add(new PostEventData(savedPost.getId(), savedPost.getContent()));
-        });
-
+        if (posts.isEmpty()) {
+            return;
+        }
         PostCreatedProducer producer = kafkaProducerProvider.getIfAvailable();
-
         if (producer != null) {
             producer.send(new PostCreatedEvent(posts));
         } else {
@@ -87,33 +136,7 @@ public class PostSaveOrchestrationService {
         }
     }
 
-
-    private PostGenerationBatchResult generateReconstructedPosts(PostJournalist journalist, JsonNode userPosts) {
-        List<PostGenerationTarget> generationTargets = new ArrayList<>();
-
-        userPosts.forEach(post -> addGenerationTargetIfNew(journalist, post, generationTargets));
-
-        PostGenerationBatchTarget generationBatchTarget = new PostGenerationBatchTarget(generationTargets);
-        return openAiClient.generatePosts(generationBatchTarget);
-    }
-
-    private void addGenerationTargetIfNew(PostJournalist journalist, JsonNode post, List<PostGenerationTarget> generationTargets) {
-        String externalPostId = post.get("id").asString();
-        String content = post.get("text").asString();
-
-        boolean isExistPost = txService.checkExistPost(externalPostId);
-
-        if (isExistPost) {
-            log.info("이미 존재하는 게시물입니다. external Post ID = {}", externalPostId);
-            return;
-        }
-
-        generationTargets.add(new PostGenerationTarget(externalPostId, journalist.getDisplayerName(), content));
-    }
-
     public void retryPost(Long postId) {
         postProcessingService.retryPost(postId);
     }
-
-
 }
