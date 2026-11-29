@@ -15,13 +15,14 @@ import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
 import com.dhoon.transfertracker.internal.team.domain.Team;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 import java.util.Objects;
-import org.springframework.transaction.annotation.Transactional;
+import java.util.Optional;
 
 @Service
 @Slf4j
@@ -54,7 +55,7 @@ public class PostSaveTxService {
                         ))
                 );
 
-        PostSyncStatus postSyncStatus = postSyncStatusRepository.findByPostId(savedPost.getId())
+        postSyncStatusRepository.findByPostId(savedPost.getId())
                 .orElseGet(() -> postSyncStatusRepository.save(PostSyncStatus.createPostSyncStatus(savedPost)));
 
         return savedPost;
@@ -67,7 +68,10 @@ public class PostSaveTxService {
     public PostMappingAssignmentCount assignTeamPlayerForBackfill(TeamAssignPostResult assignResult) {
         Post post = postRepository.findById(assignResult.postId())
                 .orElseThrow(NotFoundPostException::new);
+        return assignMappings(post, assignResult);
+    }
 
+    private PostMappingAssignmentCount assignMappings(Post post, TeamAssignPostResult assignResult) {
         int createdTeamMappings = assignResult.teamNames().stream()
                 .filter(teamName -> teamName != null && !teamName.isBlank())
                 .map(String::trim)
@@ -152,7 +156,8 @@ public class PostSaveTxService {
             // FCM has no exactly-once guarantee; partial sends cannot be safely replayed.
             if (step == PostSyncStep.NOTIFICATION || mode == ClaimMode.NEW
                     || (mode == ClaimMode.RECOVERY && (status.getRetryCount() >= maxRetries
-                    || !status.getUpdatedAt().isBefore(retryBefore)))) {
+                    || !status.getUpdatedAt().isBefore(retryBefore)
+                    || PostContentPolicy.NON_NEWS_ERROR.equals(status.getErrorMessage())))) {
                 return Optional.empty();
             }
             status.retry();
@@ -187,7 +192,7 @@ public class PostSaveTxService {
             throw new IllegalArgumentException("Invalid assignment result");
         }
         PostSyncStatus status = requireActiveClaim(claim);
-        assignTeamPlayerForBackfill(result);
+        assignMappings(status.getPost(), result);
         status.complete();
     }
 
