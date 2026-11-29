@@ -43,9 +43,22 @@ public class KakaoOAuthController {
     @Value("${app.oauth.kakao.redirect-uri:}")
     private String redirectUri;
 
+    @Value("${app.oauth.kakao.web-redirect-uri:}")
+    private String webRedirectUri;
+
     @GetMapping("/authorize")
-    public ResponseEntity<Void> authorize(HttpServletResponse response) {
-        String state = UUID.randomUUID().toString();
+    public ResponseEntity<Void> authorize(
+            @RequestParam(defaultValue = "false") boolean web,
+            HttpServletResponse response) {
+        String callback = web ? webCallbackUri() : redirectUri;
+        if (web && callback == null) {
+            // No new callback registered yet. Start the entire legacy flow on its own origin
+            // so its state cookie still reaches the old callback. Never mix the two origins.
+            return ResponseEntity.status(302).cacheControl(CacheControl.noStore())
+                    .location(URI.create(redirectUri).resolve("/api/auth/kakao/authorize"))
+                    .build();
+        }
+        String state = (web ? "web." : "") + UUID.randomUUID();
         ResponseCookie cookie = ResponseCookie.from(STATE_COOKIE, state)
                 .httpOnly(true)
                 .secure(frontendUrl.startsWith("https://"))
@@ -58,7 +71,7 @@ public class KakaoOAuthController {
 
         return ResponseEntity.status(302)
                 .cacheControl(CacheControl.noStore())
-                .location(URI.create(kakaoOAuthClient.authorizationUrl(state)))
+                .location(URI.create(kakaoOAuthClient.authorizationUrl(state, callback)))
                 .build();
     }
 
@@ -78,9 +91,12 @@ public class KakaoOAuthController {
         }
 
         try {
-            String kakaoId = kakaoOAuthClient.getKakaoId(code);
+            boolean web = state.startsWith("web.");
+            String callback = web ? webCallbackUri() : redirectUri;
+            if (callback == null) return redirectToLoginError("카카오 로그인 설정이 변경되었습니다. 다시 시도해 주세요.");
+            String kakaoId = kakaoOAuthClient.getKakaoId(code, callback);
             MemberLoginResponseDto login = memberService.loginWithKakao(kakaoId);
-            if (usesFrontendCallback()) {
+            if (web) {
                 var issued = refreshTokenService.issue(login.getMemberId(), previousToken);
                 response.addHeader(HttpHeaders.SET_COOKIE,
                         cookies.issue(issued.token(), issued.expiresAt()).toString());
@@ -104,13 +120,19 @@ public class KakaoOAuthController {
         }
     }
 
-    private boolean usesFrontendCallback() {
+    private String webCallbackUri() {
+        String configured = webRedirectUri.isBlank() ? redirectUri : webRedirectUri;
         URI frontend = URI.create(frontendUrl);
-        URI callback = URI.create(redirectUri);
-        return frontend.getHost() != null && frontend.getHost().equalsIgnoreCase(callback.getHost())
+        URI callback = URI.create(configured);
+        boolean sameOrigin = frontend.getHost() != null && frontend.getHost().equalsIgnoreCase(callback.getHost())
                 && frontend.getScheme().equalsIgnoreCase(callback.getScheme())
                 && frontend.getPort() == callback.getPort()
-                && "/api/auth/kakao/callback".equals(callback.getPath());
+                && "/api/auth/kakao/callback".equals(callback.getPath())
+                && callback.getRawQuery() == null && callback.getFragment() == null;
+        if (!sameOrigin && !webRedirectUri.isBlank()) {
+            throw new IllegalStateException("KAKAO_WEB_REDIRECT_URI must be the frontend callback URL");
+        }
+        return sameOrigin ? configured : null;
     }
 
     private ResponseEntity<Void> redirectToLoginError(String message) {
