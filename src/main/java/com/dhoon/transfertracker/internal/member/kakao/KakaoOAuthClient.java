@@ -35,21 +35,29 @@ public class KakaoOAuthClient {
     private String redirectUri;
 
     public String authorizationUrl(String state) {
-        requireConfiguration();
+        return authorizationUrl(state, redirectUri);
+    }
+
+    public String authorizationUrl(String state, String callbackUri) {
+        requireConfiguration(callbackUri);
 
         return AUTHORIZE_URL + "?response_type=code"
                 + "&client_id=" + encode(clientId)
-                + "&redirect_uri=" + encode(redirectUri)
+                + "&redirect_uri=" + encode(callbackUri)
                 + "&state=" + encode(state);
     }
 
     public String getKakaoId(String authorizationCode) {
-        requireConfiguration();
+        return getKakaoId(authorizationCode, redirectUri);
+    }
+
+    public String getKakaoId(String authorizationCode, String callbackUri) {
+        requireConfiguration(callbackUri);
 
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("grant_type", "authorization_code");
         form.add("client_id", clientId);
-        form.add("redirect_uri", redirectUri);
+        form.add("redirect_uri", callbackUri);
         form.add("code", authorizationCode);
         if (!clientSecret.isBlank()) form.add("client_secret", clientSecret);
 
@@ -79,8 +87,8 @@ public class KakaoOAuthClient {
         return kakaoId;
     }
 
-    private void requireConfiguration() {
-        if (clientId.isBlank() || redirectUri.isBlank()) {
+    private void requireConfiguration(String callbackUri) {
+        if (clientId.isBlank() || callbackUri.isBlank()) {
             throw new ResponseStatusException(SERVICE_UNAVAILABLE, "카카오 로그인이 아직 설정되지 않았습니다.");
         }
     }
