@@ -15,8 +15,14 @@ import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
 import com.dhoon.transfertracker.internal.team.domain.Team;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 @Service
 @Slf4j
@@ -49,41 +55,10 @@ public class PostSaveTxService {
                         ))
                 );
 
-        PostSyncStatus postSyncStatus = postSyncStatusRepository.findByPostId(savedPost.getId())
+        postSyncStatusRepository.findByPostId(savedPost.getId())
                 .orElseGet(() -> postSyncStatusRepository.save(PostSyncStatus.createPostSyncStatus(savedPost)));
 
         return savedPost;
-    }
-
-    public void assignTeamPlayer(TeamAssignPostResult assignResult) {
-        Long postId = assignResult.postId();
-
-        Post post = postRepository.findById(postId)
-                .orElseThrow(NotFoundPostException::new);
-
-        PostSyncStatus postSyncStatus = postSyncStatusRepository.findByPostId(postId).orElseThrow();
-
-
-        assignResult.teamNames()
-                        .forEach(teamName ->
-                                teamRepository.findAllByAnyDisplayName(teamName)
-                                    .forEach(team ->
-                                            postTeamRepository.findByTeamIdAndPostId(team.getId(), post.getId())
-                                                    .orElseGet(() -> postTeamRepository.save(PostTeam.postAssignTeam(team, post)))
-                                    )
-                        );
-
-
-        assignResult.playerNames()
-                .forEach(playerName ->
-                        playerRepository.findByPlayerName(playerName)
-                                .ifPresent(
-                                        player -> postPlayerRepository.findByPlayerIdAndPostId(player.getId(), post.getId())
-                                                .orElseGet(() -> postPlayerRepository.save(PostPlayer.postAssignPlayer(player, post)))
-                                )
-                );
-
-        postSyncStatus.complete();
     }
 
     /**
@@ -93,9 +68,13 @@ public class PostSaveTxService {
     public PostMappingAssignmentCount assignTeamPlayerForBackfill(TeamAssignPostResult assignResult) {
         Post post = postRepository.findById(assignResult.postId())
                 .orElseThrow(NotFoundPostException::new);
+        return assignMappings(post, assignResult);
+    }
 
+    private PostMappingAssignmentCount assignMappings(Post post, TeamAssignPostResult assignResult) {
         int createdTeamMappings = assignResult.teamNames().stream()
                 .filter(teamName -> teamName != null && !teamName.isBlank())
+                .map(String::trim)
                 .distinct()
                 .map(this::resolveTeam)
                 .flatMap(java.util.Optional::stream)
@@ -109,6 +88,7 @@ public class PostSaveTxService {
 
         int createdPlayerMappings = assignResult.playerNames().stream()
                 .filter(playerName -> playerName != null && !playerName.isBlank())
+                .map(String::trim)
                 .distinct()
                 .map(this::resolvePlayer)
                 .flatMap(java.util.Optional::stream)
@@ -125,75 +105,140 @@ public class PostSaveTxService {
 
     private java.util.Optional<Team> resolveTeam(String teamName) {
         java.util.List<Team> matches = teamRepository.findAllByAnyDisplayName(teamName);
-        return matches.size() == 1 ? java.util.Optional.of(matches.getFirst()) : java.util.Optional.empty();
+        if (matches.size() != 1) {
+            log.warn("팀 이름 매칭 생략. name={}, matches={}", teamName, matches.size());
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(matches.getFirst());
     }
 
     private java.util.Optional<Player> resolvePlayer(String playerName) {
         java.util.List<Player> matches = playerRepository.findAllByAnyDisplayName(playerName);
-        return matches.size() == 1 ? java.util.Optional.of(matches.getFirst()) : java.util.Optional.empty();
-    }
-
-    public void translateContent(TranslationResult translationResult) {
-        Long postId = translationResult.getPostId();
-        String translatedText = translationResult.getTranslatedContent();
-
-        PostSyncStatus postSyncStatus = postSyncStatusRepository.findByPostId(postId).orElseThrow();
-
-
-        postRepository.findById(postId)
-                .ifPresent(post -> post.translate(translatedText));
-
-        postSyncStatus.complete();
+        if (matches.size() != 1) {
+            log.warn("선수 이름 매칭 생략. name={}, matches={}", playerName, matches.size());
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(matches.getFirst());
     }
 
     public boolean checkExistPost(String externalPostId) {
         return postRepository.existsByExternalPostId(externalPostId);
     }
 
-    public void startStep(Long postId, PostSyncStep step) {
-        PostSyncStatus postSyncStatus = postSyncStatusRepository.findByPostId(postId)
-                .orElseThrow();
+    public enum ClaimMode { NEW, RECOVERY, MANUAL }
 
-        if (step != postSyncStatus.getCurrentStep()) {
-            throw new IllegalStateException("Step 값이 다릅니다.");
+    // The step + retry count identifies a processing attempt. A stale worker
+    // cannot commit changes after a recovery worker has claimed a new attempt.
+    public record StepClaim(Long postId, String content, PostSyncStep step, int attempt) { }
+
+    public Optional<StepClaim> claimStep(Long postId, PostSyncStep step, ClaimMode mode,
+                                         LocalDateTime retryBefore, LocalDateTime staleBefore,
+                                         int maxRetries) {
+        PostSyncStatus status = postSyncStatusRepository.findLockedByPostId(postId).orElse(null);
+        if (status == null || status.getCurrentStep() != step
+                || status.getCurrentStepStatus() == PostSyncStatusType.COMPLETED) {
+            return Optional.empty();
         }
 
-        postSyncStatus.start();
-    }
-
-    public void completeStep(Long postId, PostSyncStep step) {
-        PostSyncStatus postSyncStatus = postSyncStatusRepository.findByPostId(postId)
-                .orElseThrow();
-
-        if (step != postSyncStatus.getCurrentStep()) {
-            throw new IllegalStateException("Step 값이 다릅니다.");
+        if (status.getCurrentStepStatus() == PostSyncStatusType.PROCESSING) {
+            if (mode != ClaimMode.RECOVERY || !status.getUpdatedAt().isBefore(staleBefore)) {
+                return Optional.empty();
+            }
+            status.fail(step == PostSyncStep.NOTIFICATION
+                    ? "Stale notification: delivery uncertain; manual review required"
+                    : "Stale processing attempt");
+            if (step == PostSyncStep.NOTIFICATION || status.getRetryCount() >= maxRetries) {
+                log.warn("게시물 자동 복구 중단. postId={}, step={}, attempts={}", postId, step, status.getRetryCount());
+                return Optional.empty();
+            }
+            status.retry();
+        } else if (status.getCurrentStepStatus() == PostSyncStatusType.FAILED) {
+            // FCM has no exactly-once guarantee; partial sends cannot be safely replayed.
+            if (step == PostSyncStep.NOTIFICATION || mode == ClaimMode.NEW
+                    || (mode == ClaimMode.RECOVERY && (status.getRetryCount() >= maxRetries
+                    || !status.getUpdatedAt().isBefore(retryBefore)
+                    || PostContentPolicy.NON_NEWS_ERROR.equals(status.getErrorMessage())))) {
+                return Optional.empty();
+            }
+            status.retry();
+        } else {
+            if (mode == ClaimMode.MANUAL) {
+                return Optional.empty();
+            }
+            status.start();
         }
 
-        postSyncStatus.complete();
-    }
-
-    public void failStep(Long postId, PostSyncStep step, String errorMessage) {
-        PostSyncStatus postSyncStatus = postSyncStatusRepository.findByPostId(postId)
-                .orElseThrow();
-
-        if (step != postSyncStatus.getCurrentStep()) {
-            throw new IllegalStateException("Step 값이 다릅니다.");
+        String content = status.getPost().getContent();
+        if (PostContentPolicy.isNonNews(content)) {
+            status.fail(PostContentPolicy.NON_NEWS_ERROR);
+            log.warn("축구 소식이 아닌 게시물은 후속 처리하지 않습니다. postId={}", postId);
+            return Optional.empty();
         }
-
-        postSyncStatus.fail(errorMessage);
+        return Optional.of(new StepClaim(postId, content, step, status.getRetryCount()));
     }
 
-    public void retryStep(Long postId, PostSyncStep step) {
-        PostSyncStatus postSyncStatus = postSyncStatusRepository.findByPostId(postId)
-                .orElseThrow();
+    @Transactional(readOnly = true)
+    public List<Long> getRecoveryIds(PostSyncStep step, LocalDateTime retryBefore,
+                                      LocalDateTime staleBefore, int maxRetries, int limit) {
+        return postSyncStatusRepository.findRecoveryIds(step, PostSyncStatusType.PENDING,
+                PostSyncStatusType.FAILED, PostSyncStatusType.PROCESSING,
+                maxRetries, retryBefore, staleBefore, step != PostSyncStep.NOTIFICATION,
+                PageRequest.of(0, limit));
+    }
 
-        if ( step != postSyncStatus.getCurrentStep()) {
-            throw new IllegalStateException("Step 값이 다릅니다.");
+    public void completeAssignment(StepClaim claim, TeamAssignPostResult result) {
+        if (claim.step() != PostSyncStep.ASSIGN || !Objects.equals(claim.postId(), result.postId())
+                || result.teamNames() == null || result.playerNames() == null) {
+            throw new IllegalArgumentException("Invalid assignment result");
         }
-
-        postSyncStatus.retry();
+        PostSyncStatus status = requireActiveClaim(claim);
+        assignMappings(status.getPost(), result);
+        status.complete();
     }
 
+    public void completeTranslation(StepClaim claim, TranslationResult result) {
+        if (claim.step() != PostSyncStep.TRANSLATE || !Objects.equals(claim.postId(), result.getPostId())
+                || result.getTranslatedContent() == null || result.getTranslatedContent().isBlank()) {
+            throw new IllegalArgumentException("Invalid translation result");
+        }
+        PostSyncStatus status = requireActiveClaim(claim);
+        status.getPost().translate(result.getTranslatedContent());
+        status.complete();
+    }
+
+    public void completeNotification(StepClaim claim) {
+        if (claim.step() != PostSyncStep.NOTIFICATION) {
+            throw new IllegalArgumentException("Invalid notification claim");
+        }
+        requireActiveClaim(claim).complete();
+    }
+
+    public boolean failClaim(StepClaim claim, String errorMessage) {
+        PostSyncStatus status = postSyncStatusRepository.findLockedByPostId(claim.postId()).orElse(null);
+        if (!matchesClaim(status, claim)) {
+            return false;
+        }
+        String message = errorMessage == null ? "Unknown processing failure" : errorMessage;
+        int length = Math.min(message.codePointCount(0, message.length()), 255);
+        status.fail(message.substring(0, message.offsetByCodePoints(0, length)));
+        return true;
+    }
+
+    private PostSyncStatus requireActiveClaim(StepClaim claim) {
+        PostSyncStatus status = postSyncStatusRepository.findLockedByPostId(claim.postId()).orElse(null);
+        if (!matchesClaim(status, claim)) {
+            throw new IllegalStateException("Post processing claim is no longer active");
+        }
+        return status;
+    }
+
+    private boolean matchesClaim(PostSyncStatus status, StepClaim claim) {
+        return status != null && status.getCurrentStep() == claim.step()
+                && status.getCurrentStepStatus() == PostSyncStatusType.PROCESSING
+                && status.getRetryCount() == claim.attempt();
+    }
+
+    @Transactional(readOnly = true)
     public PostRetryData getPostRetryData(Long postId) {
         PostSyncStatus postSyncStatus = postSyncStatusRepository.findByPostId(postId).orElseThrow();
 

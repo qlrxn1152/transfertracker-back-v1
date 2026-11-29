@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 )
 public class ProductionPostSyncScheduler {
 
-    private static final String LOCK_NAME = "veyro.production.post-sync";
+    static final String LOCK_NAME = "veyro.production.post-sync";
 
     private final ProductionSchedulerLockExecutor lockExecutor;
     private final ProductionPostSyncRunner postSyncRunner;
