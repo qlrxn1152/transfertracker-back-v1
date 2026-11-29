@@ -51,6 +51,8 @@ public class SecurityConfig {
                                     .requestMatchers(
                                             "/api/members/signup",
                                             "/api/members/login",
+                                            "/api/auth/refresh",
+                                            "/api/auth/logout",
                                             "/api/auth/kakao/**"
                                     )
                                     .permitAll()
@@ -92,10 +94,12 @@ public class SecurityConfig {
 
 
 
+                                    .requestMatchers("/api/members/**")
+                                    .authenticated()
+
                         // 일반 API
                                     .requestMatchers(
                                             "/api/teams/**",
-                                            "/api/members/**",
                                             "/api/players/**",
                                             "/api/team-players/**",
                                             "/api/transfers/**",
@@ -135,7 +139,7 @@ public class SecurityConfig {
         originPatterns.add("http://127.0.0.1:*");
         configuration.setAllowedOriginPatterns(originPatterns.stream().distinct().toList());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Veyro-Auth"));
         configuration.setExposedHeaders(List.of("Authorization", "X-Request-ID"));
         configuration.setMaxAge(3600L);
 
