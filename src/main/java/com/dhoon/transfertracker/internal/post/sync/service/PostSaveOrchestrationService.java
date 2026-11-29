@@ -22,7 +22,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -74,14 +73,19 @@ public class PostSaveOrchestrationService {
             log.info("신규 게시물이 없습니다. journalist={}", journalist);
             return "성공";
         }
+        int failedBatches = 0;
         for (int i = 0; i < targets.size(); i += GENERATION_BATCH_SIZE) {
             List<PostGenerationTarget> batch = targets.subList(i, Math.min(i + GENERATION_BATCH_SIZE, targets.size()));
             try {
                 generateSaveAndDispatch(journalist, batch);
             } catch (RuntimeException e) {
+                failedBatches++;
                 log.error("게시물 생성 배치 실패. journalist={}, externalIds={}", journalist,
                         batch.stream().map(PostGenerationTarget::externalPostId).toList(), e);
             }
+        }
+        if (failedBatches > 0) {
+            throw new IllegalStateException("Post generation/save failed in " + failedBatches + " batch(es)");
         }
         return "성공";
     }
@@ -103,17 +107,18 @@ public class PostSaveOrchestrationService {
             }
         }
 
+        int invalidResults = 0;
         List<PostEventData> posts = new ArrayList<>();
         for (PostGenerationTarget target : targets) {
             String id = target.externalPostId();
             PostGenerationResult result = matched.get(id);
             if (result == null || duplicates.contains(id) || result.transferRelated() == null
                     || result.generationContent() == null || result.generationContent().isBlank()) {
+                invalidResults++;
                 log.warn("유효하지 않은 게시물 생성 응답. externalPostId={}", id);
                 continue;
             }
-            String normalized = result.generationContent().strip().toLowerCase(Locale.ROOT);
-            if (normalized.startsWith("no substantive football news")) {
+            if (PostContentPolicy.isNonNews(result.generationContent())) {
                 log.info("실질적인 축구 소식 없음. externalPostId={}", id);
                 continue;
             }
@@ -121,18 +126,21 @@ public class PostSaveOrchestrationService {
                 Post saved = txService.savePost(result, journalist);
                 posts.add(new PostEventData(saved.getId(), saved.getContent()));
             } catch (RuntimeException e) {
+                invalidResults++;
                 log.error("게시물 저장 실패. externalPostId={}", id, e);
             }
         }
 
-        if (posts.isEmpty()) {
-            return;
+        if (!posts.isEmpty()) {
+            PostCreatedProducer producer = kafkaProducerProvider.getIfAvailable();
+            if (producer != null) {
+                producer.send(new PostCreatedEvent(posts));
+            } else {
+                postProcessingService.process(posts);
+            }
         }
-        PostCreatedProducer producer = kafkaProducerProvider.getIfAvailable();
-        if (producer != null) {
-            producer.send(new PostCreatedEvent(posts));
-        } else {
-            postProcessingService.process(posts);
+        if (invalidResults > 0) {
+            throw new IllegalStateException("Missing/invalid generation or save results: " + invalidResults);
         }
     }
 
