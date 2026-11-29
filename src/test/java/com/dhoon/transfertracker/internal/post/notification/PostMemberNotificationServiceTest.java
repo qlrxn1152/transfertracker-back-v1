@@ -1,6 +1,8 @@
 package com.dhoon.transfertracker.internal.post.notification;
 
 import com.dhoon.transfertracker.external.fcm.FcmNotificationService;
+import com.dhoon.transfertracker.internal.notification.service.NotificationInboxService;
+import static org.assertj.core.api.Assertions.assertThat;
 import com.dhoon.transfertracker.internal.member.domain.Member;
 import com.dhoon.transfertracker.internal.member.domain.MemberFavoriteSourcer;
 import com.dhoon.transfertracker.internal.member.domain.MemberFavoriteTeam;
@@ -44,6 +46,7 @@ class PostMemberNotificationServiceTest {
     @Mock private MemberFavoriteSourcerRepository memberFavoriteSourcerRepository;
     @Mock private MemberFcmTokenRepository memberFcmTokenRepository;
     @Mock private FcmNotificationService fcmNotificationService;
+    @Mock private NotificationInboxService inbox;
     @InjectMocks private PostMemberNotificationService service;
 
     @Test
@@ -66,6 +69,7 @@ class PostMemberNotificationServiceTest {
         verify(fcmNotificationService).sendJournalistPostCreatedNotification(JOURNALIST, "device-a", POST_ID);
         verify(fcmNotificationService, never()).sendTeamPostNotification("device-a", "Arsenal", POST_ID);
         verify(memberFcmTokenRepository, times(1)).findAllByMemberId(1L);
+        verify(inbox).save(eq(POST_ID), argThat(rows -> rows.size() == 1 && rows.iterator().next().type() == NotificationInboxService.Type.JOURNALIST));
     }
 
     @Test
@@ -82,6 +86,9 @@ class PostMemberNotificationServiceTest {
                 .hasMessageContaining("1 of 2");
 
         verify(fcmNotificationService).sendJournalistPostCreatedNotification(JOURNALIST, "device-b", POST_ID);
+        var order = inOrder(inbox, fcmNotificationService);
+        order.verify(inbox).save(eq(POST_ID), anyCollection());
+        order.verify(fcmNotificationService).sendJournalistPostCreatedNotification(JOURNALIST, "device-a", POST_ID);
     }
 
     @Test
@@ -91,6 +98,33 @@ class PostMemberNotificationServiceTest {
         assertThatThrownBy(() -> service.sendNotification(List.of(POST_ID)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("failed or skipped");
+    }
+
+    @Test
+    void followerWithoutDeviceStillReceivesInboxItem() {
+        journalistFollower();
+        service.sendNotification(List.of(POST_ID));
+        verify(inbox).save(eq(POST_ID), argThat(rows -> rows.size() == 1 && rows.iterator().next().memberId().equals(1L)));
+        verifyNoInteractions(fcmNotificationService);
+    }
+
+    @Test
+    void inboxFailurePreventsExternalDelivery() {
+        journalistFollowerWithoutTokenLookup();
+        doThrow(new IllegalStateException("database unavailable")).when(inbox).save(eq(POST_ID), anyCollection());
+        assertThatThrownBy(() -> service.sendNotification(List.of(POST_ID))).isInstanceOf(IllegalStateException.class);
+        verifyNoInteractions(memberFcmTokenRepository, fcmNotificationService);
+    }
+
+    private void journalistFollowerWithoutTokenLookup() {
+        Post post = mock(Post.class);
+        when(post.getJournalist()).thenReturn(JOURNALIST);
+        when(postRepository.findById(POST_ID)).thenReturn(Optional.of(post));
+        Member member = mock(Member.class);
+        when(member.getId()).thenReturn(1L);
+        MemberFavoriteSourcer favorite = mock(MemberFavoriteSourcer.class);
+        when(favorite.getMember()).thenReturn(member);
+        when(memberFavoriteSourcerRepository.findAllByJournalist(JOURNALIST)).thenReturn(List.of(favorite));
     }
 
     private Member journalistFollower(String... deviceTokens) {
