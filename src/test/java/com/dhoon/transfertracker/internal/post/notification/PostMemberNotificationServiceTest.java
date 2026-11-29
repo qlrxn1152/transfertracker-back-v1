@@ -2,7 +2,6 @@ package com.dhoon.transfertracker.internal.post.notification;
 
 import com.dhoon.transfertracker.external.fcm.FcmNotificationService;
 import com.dhoon.transfertracker.internal.notification.service.NotificationInboxService;
-import static org.assertj.core.api.Assertions.assertThat;
 import com.dhoon.transfertracker.internal.member.domain.Member;
 import com.dhoon.transfertracker.internal.member.domain.MemberFavoriteSourcer;
 import com.dhoon.transfertracker.internal.member.domain.MemberFavoriteTeam;
