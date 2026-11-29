@@ -27,7 +27,8 @@ public interface PostSyncStatusRepository extends JpaRepository<PostSyncStatus, 
             where s.currentStep = :step
               and ((s.currentStepStatus = :pending)
                 or (s.currentStepStatus = :failed and s.retryCount < :maxRetries
-                    and s.updatedAt < :retryBefore and :allowRetry = true)
+                    and s.updatedAt < :retryBefore and :allowRetry = true
+                    and (s.errorMessage is null or s.errorMessage <> 'NON_NEWS_CONTENT'))
                 or (s.currentStepStatus = :processing and s.updatedAt < :staleBefore))
             order by s.updatedAt asc, s.id asc
             """)
