@@ -1,6 +1,11 @@
 package com.dhoon.transfertracker.internal.member.kakao;
 
+import com.dhoon.transfertracker.internal.member.auth.RefreshTokenCookieProvider;
+import com.dhoon.transfertracker.internal.member.service.RefreshTokenService;
 import com.dhoon.transfertracker.internal.member.dto.response.MemberLoginResponseDto;
+import org.springframework.http.CacheControl;
+
+import static com.dhoon.transfertracker.internal.member.auth.RefreshTokenCookieProvider.COOKIE_NAME;
 import com.dhoon.transfertracker.internal.member.service.MemberService;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -29,9 +34,14 @@ public class KakaoOAuthController {
 
     private final KakaoOAuthClient kakaoOAuthClient;
     private final MemberService memberService;
+    private final RefreshTokenService refreshTokenService;
+    private final RefreshTokenCookieProvider cookies;
 
     @Value("${app.oauth.frontend-url:http://localhost:5173}")
     private String frontendUrl;
+
+    @Value("${app.oauth.kakao.redirect-uri:}")
+    private String redirectUri;
 
     @GetMapping("/authorize")
     public ResponseEntity<Void> authorize(HttpServletResponse response) {
@@ -47,6 +57,7 @@ public class KakaoOAuthController {
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
 
         return ResponseEntity.status(302)
+                .cacheControl(CacheControl.noStore())
                 .location(URI.create(kakaoOAuthClient.authorizationUrl(state)))
                 .build();
     }
@@ -57,6 +68,7 @@ public class KakaoOAuthController {
             @RequestParam(required = false) String state,
             @RequestParam(required = false) String error,
             @CookieValue(value = STATE_COOKIE, required = false) String expectedState,
+            @CookieValue(value = COOKIE_NAME, required = false) String previousToken,
             HttpServletResponse response
     ) {
         clearStateCookie(response);
@@ -68,12 +80,23 @@ public class KakaoOAuthController {
         try {
             String kakaoId = kakaoOAuthClient.getKakaoId(code);
             MemberLoginResponseDto login = memberService.loginWithKakao(kakaoId);
+            if (usesFrontendCallback()) {
+                var issued = refreshTokenService.issue(login.getMemberId(), previousToken);
+                response.addHeader(HttpHeaders.SET_COOKIE,
+                        cookies.issue(issued.token(), issued.expiresAt()).toString());
+                return ResponseEntity.status(302)
+                        .cacheControl(CacheControl.noStore())
+                        .location(URI.create(frontendUrl + "/auth/kakao/callback?session=1"))
+                        .build();
+            }
+            // Transitional compatibility until the Kakao redirect URI is moved to the web origin.
             String fragment = "accessToken=" + encode(login.getAccessToken())
                     + "&memberId=" + login.getMemberId()
                     + "&loginId=" + encode(login.getLoginId())
                     + "&memberGrade=" + encode(login.getMemberGrade().name());
 
             return ResponseEntity.status(302)
+                    .cacheControl(CacheControl.noStore())
                     .location(URI.create(frontendUrl + "/auth/kakao/callback#" + fragment))
                     .build();
         } catch (Exception exception) {
@@ -81,8 +104,18 @@ public class KakaoOAuthController {
         }
     }
 
+    private boolean usesFrontendCallback() {
+        URI frontend = URI.create(frontendUrl);
+        URI callback = URI.create(redirectUri);
+        return frontend.getHost() != null && frontend.getHost().equalsIgnoreCase(callback.getHost())
+                && frontend.getScheme().equalsIgnoreCase(callback.getScheme())
+                && frontend.getPort() == callback.getPort()
+                && "/api/auth/kakao/callback".equals(callback.getPath());
+    }
+
     private ResponseEntity<Void> redirectToLoginError(String message) {
         return ResponseEntity.status(302)
+                .cacheControl(CacheControl.noStore())
                 .location(URI.create(frontendUrl + "/login?kakaoError=" + encode(message)))
                 .build();
     }
