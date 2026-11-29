@@ -74,6 +74,18 @@ public class FootballDataSyncOrchestrationService {
         );
     }
 
+    public FootballDataSyncResponse syncLeagueTeams(Long leagueApiId) {
+        if (!getAllTargetLeagueIds().contains(leagueApiId)) {
+            throw new IllegalArgumentException("지원하지 않는 수집 대상 리그입니다.");
+        }
+
+        return syncFootballData(
+                Set.of(leagueApiId),
+                false,
+                false
+        );
+    }
+
     public FootballDataSyncResponse syncPlayers() {
 
         return syncFootballData(

@@ -12,7 +12,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -28,17 +27,16 @@ public class TeamQueryOrchestrationService {
         return txService.getTeam(teamId);
     }
 
-    // 리그에 속해있는 모든팀들
+    // 리그에 속해있는 모든 팀들
     public TeamsResponseDto getTeams() {
         return txService.getTeams();
     }
-
-
 
     public TeamsResponseDto getLeagueTeams(LeagueCode leagueCode) {
         if (leagueCode == null || !leagueCode.isDomesticLeague()) {
             throw new InvalidLeagueCodeValueException();
         }
+
         return txService.getLeagueTeams(leagueCode);
     }
 
@@ -51,23 +49,19 @@ public class TeamQueryOrchestrationService {
         return txService.getTeamInfo(teamId, pageable);
     }
 
-
-
-    // =============
-
-    public TeamsResponseDto getCollectionLeagueTeams(TeamCollectionLeague leagueCode) {
+    public TeamsResponseDto getCollectionLeagueTeams(
+            TeamCollectionLeague leagueCode
+    ) {
         validateLeagueCode(leagueCode);
+
         return txService.getCollectionLeagueTeams(leagueCode);
     }
-
-
 
     private void validatePage(int page) {
         if (page < 0) {
             throw new InvalidPageException();
         }
     }
-
 
     private void validateTeamId(Long teamId) {
         if (teamId == null || teamId <= 0) {
@@ -80,5 +74,4 @@ public class TeamQueryOrchestrationService {
             throw new InvalidLeagueCodeValueException();
         }
     }
-
 }

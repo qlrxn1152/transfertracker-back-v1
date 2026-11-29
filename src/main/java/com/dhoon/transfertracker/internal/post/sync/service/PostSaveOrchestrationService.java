@@ -41,7 +41,7 @@ public class PostSaveOrchestrationService {
 
 
 
-    public String syncPosts(PostJournalist journalist, Long memberId) {
+    public String syncPosts(PostJournalist journalist) {
         JsonNode userPosts = getJournalistPosts(journalist);
 
         // Open AI 포스트생성 -> 저장

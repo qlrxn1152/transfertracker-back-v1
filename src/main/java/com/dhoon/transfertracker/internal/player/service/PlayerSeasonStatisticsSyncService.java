@@ -60,7 +60,7 @@ public class PlayerSeasonStatisticsSyncService {
 
     public void syncAllLeagues() {
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
-        for (LeagueCode league : LeagueCode.values()) {
+        for (LeagueCode league : LeagueCode.automaticSyncTargets().toList()) {
             try { syncLeague(league, league.resolveSeason(today)); }
             catch (Exception e) { log.error("Season statistics sync failed: {}", league, e); }
         }

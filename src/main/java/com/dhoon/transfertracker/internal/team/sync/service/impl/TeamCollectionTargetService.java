@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 @Slf4j
@@ -129,13 +128,8 @@ public class TeamCollectionTargetService {
 
     private LeagueCode resolveDomesticLeague(Long leagueApiId) {
 
-        return Arrays.stream(LeagueCode.values())
+        return LeagueCode.findByApiFootballLeagueId(leagueApiId)
                 .filter(LeagueCode::isDomesticLeague)
-                .filter(leagueCode ->
-                        leagueCode.getApiFootballLeagueId()
-                                == leagueApiId
-                )
-                .findFirst()
                 .orElse(null);
     }
 

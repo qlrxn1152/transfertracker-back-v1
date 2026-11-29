@@ -67,7 +67,7 @@ public class FixtureScheduler {
     public void syncSeasonFixtures() {
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
 
-        for (LeagueCode leagueCode : LeagueCode.values()) {
+        for (LeagueCode leagueCode : LeagueCode.automaticSyncTargets().toList()) {
             int season = leagueCode.resolveSeason(today);
 
             log.info("시즌 경기 동기화 league={}, season={}",

@@ -54,7 +54,9 @@ public class XClient {
     }
 
     public JsonNode getJournalistPosts(PostJournalist journalist) {
-        return getUserPosts(journalist.getXUserId(), 10, null);
+        // 운영 비용을 제어하면서 최근 소식을 처리할 수 있도록 기자당
+        // 최근 15개 게시물만 확인한다.
+        return getUserPosts(journalist.getXUserId(), 15, null);
     }
 
     private <T> T record(String operation, java.util.function.Supplier<T> call) {

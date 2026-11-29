@@ -107,7 +107,7 @@ public class LeagueStandingSyncService {
                 ZoneId.of("Asia/Seoul")
         );
 
-        for (LeagueCode leagueCode : LeagueCode.values()) {
+        for (LeagueCode leagueCode : LeagueCode.automaticSyncTargets().toList()) {
 
             try {
                 int season = leagueCode.resolveSeason(today);

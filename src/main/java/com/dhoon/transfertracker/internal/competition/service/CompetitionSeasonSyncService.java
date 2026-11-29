@@ -84,7 +84,7 @@ public class CompetitionSeasonSyncService {
 
     public void syncAllCompetitionSeasons() {
 
-        for (LeagueCode leagueCode : LeagueCode.values()) {
+        for (LeagueCode leagueCode : LeagueCode.automaticSyncTargets().toList()) {
 
             try {
                 syncCompetitionSeasons(leagueCode);
