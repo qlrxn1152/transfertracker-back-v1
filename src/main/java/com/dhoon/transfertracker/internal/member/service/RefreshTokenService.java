@@ -104,6 +104,8 @@ public class RefreshTokenService {
     }
 
     // Never log these records: they contain the raw credential.
-    public record IssuedToken(String token, Instant expiresAt) {}
+    public record IssuedToken(String token, Instant expiresAt) {
+        @Override public String toString() { return "IssuedToken[redacted, expiresAt=" + expiresAt + "]"; }
+    }
     public record RefreshResult(MemberLoginResponseDto response, IssuedToken refreshToken) {}
 }
