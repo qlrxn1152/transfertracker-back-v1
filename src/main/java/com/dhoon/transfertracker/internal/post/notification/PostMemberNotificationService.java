@@ -1,6 +1,9 @@
 package com.dhoon.transfertracker.internal.post.notification;
 
 import com.dhoon.transfertracker.external.fcm.FcmNotificationService;
+import com.dhoon.transfertracker.internal.notification.service.NotificationInboxService;
+import com.dhoon.transfertracker.internal.notification.service.NotificationInboxService.Recipient;
+import com.dhoon.transfertracker.internal.notification.service.NotificationInboxService.Type;
 import com.dhoon.transfertracker.internal.member.repository.MemberFavoritePlayerRepository;
 import com.dhoon.transfertracker.internal.member.repository.MemberFavoriteSourcerRepository;
 import com.dhoon.transfertracker.internal.member.repository.MemberFavoriteTeamRepository;
@@ -17,11 +20,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 
 @Service
 @RequiredArgsConstructor
@@ -36,6 +37,7 @@ public class PostMemberNotificationService {
     private final MemberFavoriteSourcerRepository memberFavoriteSourcerRepository;
     private final MemberFcmTokenRepository memberFcmTokenRepository;
     private final FcmNotificationService fcmNotificationService;
+    private final NotificationInboxService inbox;
 
     @Value("${production.post-sync.enabled:false}")
     private boolean productionSyncEnabled;
@@ -53,36 +55,44 @@ public class PostMemberNotificationService {
         Post post = postRepository.findById(postId).orElseThrow(NotFoundPostException::new);
         PostJournalist journalist = post.getJournalist();
 
-        // Resolve the entire recipient set before making any external sends.
-        // One push per device per post; priority: journalist, team, player.
-        Map<String, NotificationTarget> targets = new LinkedHashMap<>();
-        Map<Long, List<String>> tokenCache = new HashMap<>();
-        Function<Long, List<String>> tokens = memberId -> tokenCache.computeIfAbsent(memberId,
-                id -> memberFcmTokenRepository.findAllByMemberId(id).stream()
-                        .map(token -> token.getToken()).filter(token -> token != null && !token.isBlank()).toList());
-
-        memberFavoriteSourcerRepository.findAllByJournalist(journalist).forEach(favorite ->
-                tokens.apply(favorite.getMember().getId()).forEach(token ->
-                        targets.putIfAbsent(token, () -> fcmNotificationService
-                                .sendJournalistPostCreatedNotification(journalist, token, postId))));
-
+        // Resolve members independently of device registration. First matching reason wins.
+        Map<Long, Recipient> recipients = new LinkedHashMap<>();
+        Map<Long, DeviceNotification> sends = new LinkedHashMap<>();
+        memberFavoriteSourcerRepository.findAllByJournalist(journalist).forEach(favorite -> {
+            Long id = favorite.getMember().getId();
+            recipients.putIfAbsent(id, new Recipient(id, Type.JOURNALIST,
+                    "[" + journalist.getDisplayerName() + "] 기자의 새로운 소식이 등록됐습니다!"));
+            sends.putIfAbsent(id, token -> fcmNotificationService.sendJournalistPostCreatedNotification(journalist, token, postId));
+        });
         postTeamRepository.findAllByPostId(postId).forEach(mapping -> {
             Long teamId = mapping.getTeam().getId();
             String name = mapping.getTeam().getDisplayName();
-            memberFavoriteTeamRepository.findAllByTeamId(teamId).forEach(favorite ->
-                    tokens.apply(favorite.getMember().getId()).forEach(token ->
-                            targets.putIfAbsent(token, () -> fcmNotificationService
-                                    .sendTeamPostNotification(token, name, postId))));
+            memberFavoriteTeamRepository.findAllByTeamId(teamId).forEach(favorite -> {
+                Long id = favorite.getMember().getId();
+                recipients.putIfAbsent(id, new Recipient(id, Type.TEAM,
+                        "[" + name + "] 팀에 새로운 소식이 등록됐습니다!"));
+                sends.putIfAbsent(id, token -> fcmNotificationService.sendTeamPostNotification(token, name, postId));
+            });
         });
-
         postPlayerRepository.findAllByPostId(postId).forEach(mapping -> {
             Long playerId = mapping.getPlayer().getId();
             String name = mapping.getPlayer().getDisplayName();
-            memberFavoritePlayerRepository.findAllByPlayerId(playerId).forEach(favorite ->
-                    tokens.apply(favorite.getMember().getId()).forEach(token ->
-                            targets.putIfAbsent(token, () -> fcmNotificationService
-                                    .sendPlayerPostNotification(token, name, postId))));
+            memberFavoritePlayerRepository.findAllByPlayerId(playerId).forEach(favorite -> {
+                Long id = favorite.getMember().getId();
+                recipients.putIfAbsent(id, new Recipient(id, Type.PLAYER,
+                        "[" + name + "] 선수에 새로운 소식이 등록됐습니다!"));
+                sends.putIfAbsent(id, token -> fcmNotificationService.sendPlayerPostNotification(token, name, postId));
+            });
         });
+
+        // Persist before looking up device tokens or sending any external requests.
+        inbox.save(postId, recipients.values());
+        Map<String, NotificationTarget> targets = new LinkedHashMap<>();
+        sends.forEach((memberId, send) -> memberFcmTokenRepository.findAllByMemberId(memberId)
+                .forEach(device -> {
+                    String token = device.getToken();
+                    if (token != null && !token.isBlank()) targets.putIfAbsent(token, () -> send.send(token));
+                }));
 
         int failures = 0;
         for (NotificationTarget target : targets.values()) {
@@ -107,6 +117,11 @@ public class PostMemberNotificationService {
             throw new IllegalStateException("FCM notification failed or skipped for " + failures
                     + " of " + targets.size() + " devices; manual review required");
         }
+    }
+
+    @FunctionalInterface
+    private interface DeviceNotification {
+        String send(String token) throws FirebaseMessagingException;
     }
 
     @FunctionalInterface
