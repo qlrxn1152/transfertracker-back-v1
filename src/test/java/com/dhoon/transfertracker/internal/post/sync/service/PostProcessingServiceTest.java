@@ -48,7 +48,13 @@ class PostProcessingServiceTest {
         StepClaim n1 = claim(1L, NOTIFICATION, ClaimMode.NEW);
         StepClaim n3 = claim(3L, NOTIFICATION, ClaimMode.NEW);
         when(openAiClient.classifyTeamsAndPlayers(any())).thenReturn(assignments(1L, 2L, 3L));
-        doThrow(new IllegalStateException("DB constraint")).when(txService).completeAssignment(eq(a2), any());
+        doAnswer(invocation -> {
+            StepClaim attempted = invocation.getArgument(0);
+            if (attempted.equals(a2)) {
+                throw new IllegalStateException("DB constraint");
+            }
+            return null;
+        }).when(txService).completeAssignment(any(StepClaim.class), any(TeamAssignPostResult.class));
         when(txService.failClaim(eq(a2), contains("DB constraint"))).thenReturn(true);
         when(openAiClient.translate(anyList())).thenReturn(translations(1L, 3L));
 
@@ -58,6 +64,8 @@ class PostProcessingServiceTest {
         verify(txService).completeAssignment(eq(a3), any());
         verify(txService).failClaim(eq(a2), contains("DB constraint"));
         verify(postSyncMetrics).failure(ASSIGN);
+        verify(txService, never()).failClaim(eq(a1), anyString());
+        verify(txService, never()).failClaim(eq(a3), anyString());
         verify(openAiClient).translate(argThat(targets -> targets.stream()
                 .map(TranslationTarget::getPostId).toList().equals(List.of(1L, 3L))));
         verify(txService).completeTranslation(eq(t1), any());
@@ -142,8 +150,10 @@ class PostProcessingServiceTest {
 
     @Test
     void pendingTranslationResumesWithoutReassignment() {
-        when(txService.getRecoveryIds(eq(TRANSLATE), any(LocalDateTime.class),
-                any(LocalDateTime.class), eq(3), eq(20))).thenReturn(List.of(7L));
+        when(txService.getRecoveryIds(any(PostSyncStep.class), any(LocalDateTime.class),
+                any(LocalDateTime.class), eq(3), eq(20)))
+                .thenAnswer(invocation -> invocation.getArgument(0) == TRANSLATE
+                        ? List.of(7L) : List.of());
         claim(7L, TRANSLATE, ClaimMode.RECOVERY);
         StepClaim n = claim(7L, NOTIFICATION, ClaimMode.NEW);
         when(openAiClient.translate(anyList())).thenReturn(translations(7L));
