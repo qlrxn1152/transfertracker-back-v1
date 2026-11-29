@@ -54,7 +54,9 @@ public class XClient {
     }
 
     public JsonNode getJournalistPosts(PostJournalist journalist) {
-        return getUserPosts(journalist.getXUserId(), 10, null);
+        // 운영 수집 주기가 길어도 활발한 기자의 새 글을 놓치지 않도록
+        // X API가 허용하는 한 번의 최대 페이지 크기로 조회한다.
+        return getUserPosts(journalist.getXUserId(), 100, null);
     }
 
     private <T> T record(String operation, java.util.function.Supplier<T> call) {
