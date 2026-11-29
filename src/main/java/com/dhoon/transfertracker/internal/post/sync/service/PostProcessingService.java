@@ -67,16 +67,15 @@ public class PostProcessingService {
     }
 
     private List<Long> processFrom(PostSyncStep first, List<Long> ids, ClaimMode mode) {
-        List<Long> completed = ids;
-        if (first == PostSyncStep.ASSIGN) {
-            completed = executeAssign(claim(completed, PostSyncStep.ASSIGN, mode));
-            mode = ClaimMode.NEW;
-        }
-        if (first == PostSyncStep.ASSIGN || first == PostSyncStep.TRANSLATE) {
-            completed = executeTranslate(claim(completed, PostSyncStep.TRANSLATE, mode));
-            mode = ClaimMode.NEW;
-        }
-        return executeNotification(claim(completed, PostSyncStep.NOTIFICATION, mode));
+        return processClaimedFrom(first, claim(ids, first, mode));
+    }
+
+    private List<Long> processClaimedFrom(PostSyncStep first, List<StepClaim> claims) {
+        return switch (first) {
+            case ASSIGN -> processFrom(PostSyncStep.TRANSLATE, executeAssign(claims), ClaimMode.NEW);
+            case TRANSLATE -> processFrom(PostSyncStep.NOTIFICATION, executeTranslate(claims), ClaimMode.NEW);
+            case NOTIFICATION -> executeNotification(claims);
+        };
     }
 
     private List<StepClaim> claim(List<Long> ids, PostSyncStep step, ClaimMode mode) {
@@ -212,10 +211,7 @@ public class PostProcessingService {
             throw new IllegalStateException("Post is not eligible for retry");
         }
         postRetryMetrics.accepted(step);
-        List<Long> completed = step == PostSyncStep.ASSIGN
-                ? executeNotification(claim(executeTranslate(claim(executeAssign(claims),
-                        PostSyncStep.TRANSLATE, ClaimMode.NEW)), PostSyncStep.NOTIFICATION, ClaimMode.NEW))
-                : executeNotification(claim(executeTranslate(claims), PostSyncStep.NOTIFICATION, ClaimMode.NEW));
+        List<Long> completed = processClaimedFrom(step, claims);
         if (completed.contains(postId)) {
             postRetryMetrics.completed(step);
         } else {
