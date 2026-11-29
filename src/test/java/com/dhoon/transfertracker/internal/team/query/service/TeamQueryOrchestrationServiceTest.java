@@ -1,14 +1,15 @@
 package com.dhoon.transfertracker.internal.team.query.service;
 
+import com.dhoon.transfertracker.global.exception.InvalidPageException;
 import com.dhoon.transfertracker.internal.player.domain.Player;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.domain.Team;
 import com.dhoon.transfertracker.internal.team.exception.InvalidLeagueCodeValueException;
 import com.dhoon.transfertracker.internal.team.exception.InvalidTeamIdException;
-import com.dhoon.transfertracker.internal.team.query.dto.response.TeamItemResponseDto;
-import com.dhoon.transfertracker.internal.team.query.dto.response.TeamPageInfoForTeamResponseDto;
-import com.dhoon.transfertracker.internal.team.query.dto.response.TeamPageInfosResponseDto;
-import com.dhoon.transfertracker.internal.team.query.dto.response.TeamsResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamDetailResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamItemResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamSummaryResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamsResponseDto;
 import com.dhoon.transfertracker.internal.team.query.service.impl.TeamQueryOrchestrationService;
 import com.dhoon.transfertracker.internal.team.query.service.impl.TeamQueryTxService;
 import com.dhoon.transfertracker.internal.teamplayer.domain.TeamPlayer;
@@ -22,9 +23,15 @@ import com.dhoon.transfertracker.internal.post.dto.response.PostsResponseDto;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -52,7 +59,7 @@ public class TeamQueryOrchestrationServiceTest {
         String teamName = "testTeam";
         Long teamApiId = 111L;
         Long teamId = 1L;
-        Team team = Team.of(teamName, teamApiId);
+        Team team = Team.createTeam(teamName, teamApiId);
         ReflectionTestUtils.setField(team, "id", teamId);
 
         TeamItemResponseDto expect = TeamItemResponseDto.of(team);
@@ -66,49 +73,42 @@ public class TeamQueryOrchestrationServiceTest {
         // then
         assertThat(response).isEqualTo(expect);
 
-        assertThat(response.getTeamId()).isEqualTo(1L);
-        assertThat(response.getTeamName()).isEqualTo("testTeam");
+        assertThat(response.teamId()).isEqualTo(1L);
+        assertThat(response.teamName()).isEqualTo("testTeam");
 
         verify(txService, times(1)).getTeam(1L);
     }
 
-    @Test
-    @DisplayName(value = "팀 ID 가 null 이거나, 0 이하인 경우, 예외가 발생한다.")
-    void getTeam_invalid_teamId() throws Exception {
-        // given
-        String teamName = "testTeam";
-        Long teamApiId = 111L;
-        Team team = Team.of(teamName, teamApiId);
-        ReflectionTestUtils.setField(team, "id", 1L);
-
-        Long nullTeamId = null;
-        Long zeroTeamId = 0L;
-        Long negativeTeamId = -1L;
-
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = {0L, -1L})
+    @DisplayName(value = "팀 Id 가 Null 이거나, 0 이하인경우 예외가 발생한다.")
+    void getTeam_invalidTeamId(Long teamId) throws Exception {
         // when && then
-        assertThatThrownBy(() -> orchestrationService.getTeam(nullTeamId))
-                .isInstanceOf(InvalidTeamIdException.class);
-
-        assertThatThrownBy(() -> orchestrationService.getTeam(zeroTeamId))
-                .isInstanceOf(InvalidTeamIdException.class);
-
-        assertThatThrownBy(() -> orchestrationService.getTeam(negativeTeamId))
+        assertThatThrownBy(() -> orchestrationService.getTeam(teamId))
                 .isInstanceOf(InvalidTeamIdException.class);
 
         verifyNoInteractions(txService);
     }
 
+
+
+
+
+
+
+
     @Test
     @DisplayName(value = "존재하는 리그에 속한 모든팀들을 조회할 수 있다.")
     void getTeams() throws Exception {
         // given
-        Team t1 = Team.of("team-1", 111L);
+        Team t1 = Team.createTeam("team-1", 111L);
         t1.assignTeamLeague(LeagueCode.LA_LIGA);
 
-        Team t2 = Team.of("team-2", 222L);
+        Team t2 = Team.createTeam("team-2", 222L);
         t2.assignTeamLeague(LeagueCode.EPL);
 
-        Team t3 = Team.of("team-3", 333L);
+        Team t3 = Team.createTeam("team-3", 333L);
 
         TeamsResponseDto expect = TeamsResponseDto.of(List.of(
                 TeamItemResponseDto.of(t1),
@@ -124,8 +124,8 @@ public class TeamQueryOrchestrationServiceTest {
         // then
         assertThat(response).isEqualTo(expect);
 
-        assertThat(response.getTeams()).hasSize(2);
-        assertThat(response.getTeams()).extracting(TeamItemResponseDto::getTeamName)
+        assertThat(response.teams()).hasSize(2);
+        assertThat(response.teams()).extracting(TeamItemResponseDto::teamName)
                 .containsExactlyInAnyOrder("team-1", "team-2");
 
         verify(txService, times(1)).getTeams();
@@ -135,9 +135,9 @@ public class TeamQueryOrchestrationServiceTest {
     @DisplayName(value = "리그에 존재하는 팀이 없을경우, 빈 리스트를 반환한다.")
     void getTeams_empty() throws Exception {
         // given
-        Team t1 = Team.of("team-1", 111L);
-        Team t2 = Team.of("team-2", 222L);
-        Team t3 = Team.of("team-3", 333L);
+        Team t1 = Team.createTeam("team-1", 111L);
+        Team t2 = Team.createTeam("team-2", 222L);
+        Team t3 = Team.createTeam("team-3", 333L);
 
         TeamsResponseDto expect = TeamsResponseDto.of(List.of());
 
@@ -149,21 +149,25 @@ public class TeamQueryOrchestrationServiceTest {
 
         // then
         assertThat(response).isEqualTo(expect);
-        assertThat(response.getTeams()).isEmpty();
+        assertThat(response.teams()).isEmpty();
 
         verify(txService, times(1)).getTeams();
     }
+
+
+
+
 
     @Test
     @DisplayName(value = "특정 리그에 존재하는 팀만 조회할 수 있다.")
     void getLeagueTeams() throws Exception {
         // given
-        Team t1 = Team.of("team-1", 111L);
-        Team t2 = Team.of("team-2", 222L);
+        Team t1 = Team.createTeam("team-1", 111L);
+        Team t2 = Team.createTeam("team-2", 222L);
         t1.assignTeamLeague(LeagueCode.LA_LIGA);
         t2.assignTeamLeague(LeagueCode.LA_LIGA);
 
-        Team t3 = Team.of("team-3", 333L);
+        Team t3 = Team.createTeam("team-3", 333L);
         t3.assignTeamLeague(LeagueCode.K_LEAGUE);
 
         TeamsResponseDto expect = TeamsResponseDto.of(List.of(
@@ -180,8 +184,8 @@ public class TeamQueryOrchestrationServiceTest {
         // then
         assertThat(response).isEqualTo(expect);
 
-        assertThat(response.getTeams()).hasSize(2);
-        assertThat(response.getTeams()).extracting(TeamItemResponseDto::getTeamName)
+        assertThat(response.teams()).hasSize(2);
+        assertThat(response.teams()).extracting(TeamItemResponseDto::teamName)
                 .containsExactlyInAnyOrder("team-1", "team-2");
 
         verify(txService, times(1)).getLeagueTeams(LeagueCode.LA_LIGA);
@@ -191,12 +195,12 @@ public class TeamQueryOrchestrationServiceTest {
     @DisplayName(value = "특정 리그에 존재하는 팀이 없을경우, 빈 리스트를 반환한다.")
     void getLeagueTeams_empty() throws Exception {
         // given
-        Team t1 = Team.of("team-1", 111L);
-        Team t2 = Team.of("team-2", 222L);
+        Team t1 = Team.createTeam("team-1", 111L);
+        Team t2 = Team.createTeam("team-2", 222L);
         t1.assignTeamLeague(LeagueCode.LA_LIGA);
         t2.assignTeamLeague(LeagueCode.LA_LIGA);
 
-        Team t3 = Team.of("team-3", 333L);
+        Team t3 = Team.createTeam("team-3", 333L);
         t3.assignTeamLeague(LeagueCode.K_LEAGUE);
 
         TeamsResponseDto expect = TeamsResponseDto.of(List.of());
@@ -209,7 +213,7 @@ public class TeamQueryOrchestrationServiceTest {
 
         // then
         assertThat(response).isEqualTo(expect);
-        assertThat(response.getTeams()).isEmpty();
+        assertThat(response.teams()).isEmpty();
 
         verify(txService, times(1)).getLeagueTeams(LeagueCode.EPL);
     }
@@ -224,13 +228,38 @@ public class TeamQueryOrchestrationServiceTest {
         verifyNoInteractions(txService);
     }
 
+    @ParameterizedTest
+    @EnumSource(
+            value = LeagueCode.class,
+            names = {
+                    "CHAMPIONS_LEAGUE",
+                    "EUROPA_LEAGUE",
+                    "CONFERENCE_LEAGUE",
+                    "FA_CUP",
+                    "EFL_CUP",
+                    "WORLD_CUP"
+            }
+    )
+    @DisplayName(value = "지원하지 않는 리그인경우, 예외가 발생한다.")
+    void getLeagueTeams_notSupportLeagues_AndNull(LeagueCode leagueCode) throws Exception {
+        // when
+        assertThatThrownBy(() -> orchestrationService.getLeagueTeams(leagueCode))
+                .isInstanceOf(InvalidLeagueCodeValueException.class);
+
+        verifyNoInteractions(txService);
+    }
+
+
+
+
+
     @Test
     @DisplayName(value = "존재하는 팀에대해서, 팀 정보들을 확인할 수 있다.")
     void getTeamInfo() throws Exception {
         // given
         Instant now = Instant.parse("2026-11-08T12:00:00Z");
 
-        Team team = Team.of("testTeam", 111L);
+        Team team = Team.createTeam("testTeam", 111L);
         ReflectionTestUtils.setField(team, "id", 1L);
 
         TeamPlayer tp1 = TeamPlayer.of(team, Player.of("player-1", 33L));
@@ -255,94 +284,79 @@ public class TeamQueryOrchestrationServiceTest {
                         false
                 ));
 
-        TeamPageInfosResponseDto expect = TeamPageInfosResponseDto.of(
-                TeamPageInfoForTeamResponseDto.of(team, 2),
+        Page<PostItemResponseDto> postPage = new PageImpl<>(List.of(
+                PostItemResponseDto.createTeamPost(tpt2),
+                PostItemResponseDto.createTeamPost(tpt1)
+        ));
+
+        TeamDetailResponseDto expect = TeamDetailResponseDto.of(
+                TeamSummaryResponseDto.of(team),
                 TeamPlayersResponseDto.of(List.of(
                         TeamPlayerItemResponseDto.of(tp1),
                         TeamPlayerItemResponseDto.of(tp2)
                 )),
-                PostsResponseDto.of(
-                        List.of(
-                                PostItemResponseDto.createTeamPost(tpt2),
-                        PostItemResponseDto.createTeamPost(tpt1)),
-                        2,
-                        2,
-                        false,
-                        false
-                )
+                PostsResponseDto.of(postPage)
         );
 
         int page = 0;
 
-        PageRequest pageable = PageRequest.of(
-                page,
-                20,
-                Sort.by(
-                        Sort.Order.desc("post.contentCreatedAt"),
-                        Sort.Order.desc("post.id")
-                )
-        );
+        PageRequest pageable = PageRequest.of(page, 20);
 
         given(txService.getTeamInfo(1L, pageable))
                 .willReturn(expect);
 
 
         // when
-        TeamPageInfosResponseDto response = orchestrationService.getTeamInfo(1L, page);
+        TeamDetailResponseDto response = orchestrationService.getTeamInfo(1L, page);
 
         // then
         assertThat(response).isEqualTo(expect);
 
-        assertThat(response.getPlayers().getTeamPlayers()).hasSize(2);
-        assertThat(response.getPlayers().getTeamPlayers()).extracting(TeamPlayerItemResponseDto::getPlayerName)
+        assertThat(response.players().getTeamPlayers()).hasSize(2);
+        assertThat(response.players().getTeamPlayers()).extracting(TeamPlayerItemResponseDto::getPlayerName)
                 .containsExactlyInAnyOrder("player-1", "player-2");
+        assertThat(response.players().getTeamPlayerCount()).isEqualTo(2);
 
-        assertThat(response.getTeams().getTeamPlayerCount()).isEqualTo(2);
-        assertThat(response.getTeams().getTeamId()).isEqualTo(1L);
-        assertThat(response.getTeams().getTeamName()).isEqualTo("testTeam");
+        assertThat(response.teams().teamId()).isEqualTo(1L);
+        assertThat(response.teams().teamName()).isEqualTo("testTeam");
 
-        assertThat(response.getPosts().getPosts()).hasSize(2);
-        assertThat(response.getPosts().isHasNext()).isFalse();
-        assertThat(response.getPosts().isHasPrevious()).isFalse();
-        assertThat(response.getPosts().getTotalPostCount()).isEqualTo(2L);
-        assertThat(response.getPosts().getTotalPageCount()).isEqualTo(2);
+        assertThat(response.posts().getPosts()).hasSize(2);
+        assertThat(response.posts().isHasNext()).isFalse();
+        assertThat(response.posts().isHasPrevious()).isFalse();
+        assertThat(response.posts().getTotalPostCount()).isEqualTo(2L);
+        assertThat(response.posts().getTotalPageCount()).isEqualTo(1);
 
-        assertThat(response.getPosts().getPosts()).extracting(PostItemResponseDto::getExternalPostId)
+        assertThat(response.posts().getPosts()).extracting(PostItemResponseDto::getExternalPostId)
                 .containsExactly("post-101", "post-100");
     }
 
-    @Test
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = {0L, -1L})
     @DisplayName(value = "teamId 의 값이 null 이거나, 0 이하인경우 팀 상세 조회시 예외가 발생한다.")
-    void getTeamInfo_invalid_teamId() throws Exception {
-        // given
-        Long nullTeamId = null;
-        Long zeroTeamId = 0L;
-        Long negativeTeamId = -1L;
-
+    void getTeamInfo_invalid_teamId(Long teamId) throws Exception {
         // when && then
-        assertThatThrownBy(() -> orchestrationService.getTeamInfo(nullTeamId, 0))
+        assertThatThrownBy(() -> orchestrationService.getTeamInfo(teamId, 0))
                 .isInstanceOf(InvalidTeamIdException.class);
 
-        assertThatThrownBy(() -> orchestrationService.getTeamInfo(zeroTeamId, 0))
+        assertThatThrownBy(() -> orchestrationService.getTeamInfo(teamId, 0))
                 .isInstanceOf(InvalidTeamIdException.class);
 
-        assertThatThrownBy(() -> orchestrationService.getTeamInfo(negativeTeamId, 0))
+        assertThatThrownBy(() -> orchestrationService.getTeamInfo(teamId, 0))
                 .isInstanceOf(InvalidTeamIdException.class);
     }
 
-    @Test
-    @DisplayName(value = "page 의 값이 음수인경우, 팀 상세 조회시 예외가 발생한다.")
-    void getTeamInfo_invalid_page() throws Exception {
+    @ParameterizedTest
+    @ValueSource(ints = {-1, -10})
+    @DisplayName("페이지 번호가 음수이면 InvalidPageException이 발생한다.")
+    void getTeamInfo_invalidPage(int page) {
         // given
-        Team team = Team.of("teamName", 111L);
-        ReflectionTestUtils.setField(team, "id", 1L);
-
-        int negativePage = -1;
+        Long teamId = 1L;
 
         // when && then
-        assertThatThrownBy(() -> orchestrationService.getTeamInfo(1L, negativePage))
-                .isInstanceOf(IllegalArgumentException.class);
-    }
+        assertThatThrownBy(() -> orchestrationService.getTeamInfo(teamId, page)).isInstanceOf(InvalidPageException.class);
 
+        verifyNoInteractions(txService);
+    }
 
 }

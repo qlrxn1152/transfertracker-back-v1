@@ -3,14 +3,18 @@ package com.dhoon.transfertracker.internal.team.sync.service.impl;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.domain.TeamCollectionLeague;
 import com.dhoon.transfertracker.internal.team.domain.Team;
-import com.dhoon.transfertracker.internal.team.query.dto.response.TeamItemResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamItemResponseDto;
 import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
+import com.dhoon.transfertracker.internal.team.sync.dto.record.TeamSyncData;
 import com.dhoon.transfertracker.internal.team.sync.dto.response.TeamSaveResponseDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @RequiredArgsConstructor
 @Slf4j
@@ -21,19 +25,55 @@ public class TeamSyncTxService {
     private final TeamRepository teamRepository;
 
 
-    public TeamSaveResponseDto getOrCreateTeamResponse(JsonNode teamData) {
-        Team team = getOrCreateTeam(teamData);
+    public TeamSaveResponseDto getOrCreateTeamResponse(TeamSyncData teamSyncData) {
+        Team team = getOrCreateTeam(teamSyncData);
 
         return TeamSaveResponseDto.of(team);
     }
 
 
-    private Team getOrCreateTeam(JsonNode teamData) {
+
+    public List<TeamItemResponseDto> getOrCreateTeamAndAssignLeagueResponse(List<TeamSyncData> teamSyncDatas, LeagueCode leagueCode) {
+
+        List<TeamItemResponseDto> responses = new ArrayList<>();
+
+        teamSyncDatas.forEach(teamSyncData -> {
+            Team team = getOrCreateTeam(teamSyncData);
+
+            team.assignTeamLeague(leagueCode);
+
+            responses.add(TeamItemResponseDto.of(team));
+        });
+
+        return responses;
+    }
+
+
+    private Team getOrCreateTeam(TeamSyncData teamSyncData) {
+
+        Long teamApiId = teamSyncData.teamApiId();
+        String teamName = teamSyncData.teamName();
+
+        return teamRepository.findByApiFootballId(teamApiId)
+                .orElseGet(() -> teamRepository.save(
+                        Team.createTeam(
+                                teamName,
+                                teamApiId
+                        )
+                ));
+    }
+
+
+
+
+    // ======================================= //
+
+    private Team getOrCreateTeamOld(JsonNode teamData) {
         long teamApiId = teamData.get("id").asLong();
 
         return teamRepository.findByApiFootballId(teamApiId)
                 .orElseGet(() -> teamRepository.save(
-                        Team.of(
+                        Team.createTeam(
                                 teamData.get("name").asString(),
                                 teamData.get("id").asLong()
                         )
@@ -41,30 +81,14 @@ public class TeamSyncTxService {
     }
 
 
-    // 실행하지 않기를 권장합니다. ( 2024 년 기준 데이터이므로, 새로만든 리그가 아니라, 기존에 있던 리그면 팀 데이터가 왜곡됨.)
-    public TeamItemResponseDto getOrCreateTeamAndAssignLeagueResponse(JsonNode teamData, LeagueCode leagueCode) {
-        TeamItemResponseDto responseDto = getOrCreateTeamAndAssignLeague(teamData, leagueCode);
-
-        return responseDto;
-    }
-
-    private TeamItemResponseDto getOrCreateTeamAndAssignLeague(JsonNode teamData, LeagueCode leagueCode) {
-        Team team = getOrCreateTeam(teamData);
-
-        if (leagueCode.isDomesticLeague()) {
-            team.assignTeamLeague(leagueCode);
-        }
-
-        return TeamItemResponseDto.of(team);
-    }
-
+    // ========================================= //
     public void syncCollectionTeam(
             JsonNode teamData,
             LeagueCode domesticLeague,
             TeamCollectionLeague collectionLeague
     ) {
 
-        Team team = getOrCreateTeam(teamData);
+        Team team = getOrCreateTeamOld(teamData);
 
         String country = teamData.path("country").isTextual()
                 ? teamData.path("country").asText()

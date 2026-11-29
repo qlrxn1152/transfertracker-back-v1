@@ -29,21 +29,19 @@ public class TeamCollectionImportService {
                 skippedNational++;
                 continue;
             }
-
-            Optional<Team> existingByApiFootballId = teamRepository
+            Optional<Team> existingTeam = teamRepository
                     .findByApiFootballId(item.apiFootballId());
-            Optional<Team> existingByName = existingByApiFootballId.isEmpty()
-                    // Historical data can have the same club stored under a prior provider ID.
-                    // Preserve that record and attach the current collection classification.
-                    ? teamRepository.findByTeamName(item.teamName().strip())
-                    : Optional.empty();
-            Team team = existingByApiFootballId
-                    .or(() -> existingByName)
-                    .orElseGet(() -> teamRepository.save(
-                            Team.of(item.teamName(), item.apiFootballId())
-                    ));
 
-            if (existingByApiFootballId.isEmpty() && existingByName.isEmpty()) {
+            Team team = existingTeam.orElseGet(() ->
+                    teamRepository.save(
+                            Team.createTeam(
+                                    item.teamName(),
+                                    item.apiFootballId()
+                            )
+                    )
+            );
+
+            if (existingTeam.isEmpty()) {
                 created++;
             } else {
                 updated++;
@@ -51,6 +49,7 @@ public class TeamCollectionImportService {
 
             team.updateTeamMetadata(item.country(), item.national());
             team.assignCollectionLeague(item.collectionLeagueCode());
+
             LeagueCode.fromCollectionLeague(item.collectionLeagueCode())
                     .filter(LeagueCode::isDomesticLeague)
                     .ifPresent(team::assignTeamLeague);

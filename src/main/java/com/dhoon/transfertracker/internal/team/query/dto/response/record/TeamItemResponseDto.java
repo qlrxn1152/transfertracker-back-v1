@@ -1,23 +1,20 @@
-package com.dhoon.transfertracker.internal.team.query.dto.response;
+package com.dhoon.transfertracker.internal.team.query.dto.response.record;
 
 import com.dhoon.transfertracker.internal.team.domain.Team;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.domain.TeamCollectionLeague;
-import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
 
-@Getter
-@AllArgsConstructor(access = AccessLevel.PRIVATE)
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class TeamItemResponseDto {
+public record TeamItemResponseDto(
+        Long teamId,
+        String teamName,
+        String logoUrl,
+        LeagueCode leagueCode,
+        TeamCollectionLeague collectionLeagueCode
+) {
 
-    private Long teamId;
-    private String teamName;
-    private String logoUrl;
-    private LeagueCode leagueCode;
-    private TeamCollectionLeague collectionLeagueCode;
+    public TeamItemResponseDto(Long teamId, String teamName, String logoUrl) {
+        this(teamId, teamName, logoUrl, null, null);
+    }
 
     public static TeamItemResponseDto of(Team team) {
         return new TeamItemResponseDto(
@@ -26,7 +23,7 @@ public class TeamItemResponseDto {
                 "https://media.api-sports.io/football/teams/" + team.getApiFootballId() + ".png",
                 team.getLeagueCode(),
                 team.getCollectionLeagueCode()
-                );
+        );
     }
 
 }

@@ -109,22 +109,18 @@ public enum LeagueCode {
 
         int year = date.getYear();
 
-        if (this == K_LEAGUE
-                || this == J_LEAGUE
-                || this == ELITESERIEN
-                || this == ALLSVENSKAN) {
-            return year;
-        }
+        return switch (this) {
 
-        if (this == WORLD_CUP) {
-            throw new IllegalStateException(
+            case K_LEAGUE, J_LEAGUE, ELITESERIEN, ALLSVENSKAN -> year;
+
+            case WORLD_CUP -> throw new IllegalStateException(
                     "월드컵은 대회 시즌 정보를 조회해야 합니다."
             );
-        }
 
-        return date.getMonthValue() < 7
-                ? year - 1
-                : year;
+            default -> date.getMonthValue() < 7
+                    ? year - 1
+                    : year;
+        };
     }
 
     public static boolean isSupported(Long leagueApiId) {
