@@ -1,6 +1,5 @@
 package com.dhoon.transfertracker.internal.team.sync.service.impl;
 
-import com.dhoon.transfertracker.external.football.dto.response.ApiFootballTeamResponse;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.domain.TeamCollectionLeague;
 import com.dhoon.transfertracker.internal.team.domain.Team;
@@ -14,6 +13,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @RequiredArgsConstructor
 @Slf4j
 @Transactional
@@ -24,50 +26,50 @@ public class TeamSyncTxService {
 
 
     public TeamSaveResponseDto getOrCreateTeamResponse(TeamSyncData teamSyncData) {
-        Long teamApiId = teamSyncData.teamApiId();
-        String teamName = teamSyncData.teamName();
-
-        Team team = teamRepository.findByApiFootballId(teamApiId)
-                .orElseGet(() -> teamRepository.save(
-                        Team.createTeam(
-                                teamName,
-                                teamApiId
-                        )
-                ));
+        Team team = getOrCreateTeam(teamSyncData);
 
         return TeamSaveResponseDto.of(team);
     }
 
 
 
+    public List<TeamItemResponseDto> getOrCreateTeamAndAssignLeagueResponse(List<TeamSyncData> teamSyncDatas, LeagueCode leagueCode) {
 
+        List<TeamItemResponseDto> responses = new ArrayList<>();
 
+        teamSyncDatas.forEach(teamSyncData -> {
+            Team team = getOrCreateTeam(teamSyncData);
 
-
-    public TeamItemResponseDto getOrCreateTeamAndAssignLeagueResponse(JsonNode teamData, LeagueCode leagueCode) {
-        TeamItemResponseDto responseDto = getOrCreateTeamAndAssignLeague(teamData, leagueCode);
-
-        return responseDto;
-    }
-
-
-
-
-    private TeamItemResponseDto getOrCreateTeamAndAssignLeague(JsonNode teamData, LeagueCode leagueCode) {
-        Team team = getOrCreateTeam(teamData);
-
-        if (leagueCode.isDomesticLeague()) {
             team.assignTeamLeague(leagueCode);
-        }
 
-        return TeamItemResponseDto.of(team);
+            responses.add(TeamItemResponseDto.of(team));
+        });
+
+        return responses;
     }
 
-    private Team getOrCreateTeam(JsonNode teamData) {
+
+    private Team getOrCreateTeam(TeamSyncData teamSyncData) {
+
+        Long teamApiId = teamSyncData.teamApiId();
+        String teamName = teamSyncData.teamName();
+
+        return teamRepository.findByApiFootballId(teamApiId)
+                .orElseGet(() -> teamRepository.save(
+                        Team.createTeam(
+                                teamName,
+                                teamApiId
+                        )
+                ));
+    }
+
+
+
+
+    // ======================================= //
+
+    private Team getOrCreateTeamOld(JsonNode teamData) {
         long teamApiId = teamData.get("id").asLong();
-
-        // 이미 존재하면 예외를 발생시켜야할까? 그냥 넘어가나 ? 로그찍고 넘어가야하나?
-
 
         return teamRepository.findByApiFootballId(teamApiId)
                 .orElseGet(() -> teamRepository.save(
@@ -86,7 +88,7 @@ public class TeamSyncTxService {
             TeamCollectionLeague collectionLeague
     ) {
 
-        Team team = getOrCreateTeam(teamData);
+        Team team = getOrCreateTeamOld(teamData);
 
         String country = teamData.path("country").isTextual()
                 ? teamData.path("country").asText()

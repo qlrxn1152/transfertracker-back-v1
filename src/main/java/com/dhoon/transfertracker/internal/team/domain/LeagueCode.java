@@ -19,6 +19,19 @@ public enum LeagueCode {
     LIGUE_1(61L),
     K_LEAGUE(292L),
 
+    PRIMEIRA_LIGA(94L),
+    EREDIVISIE(88L),
+    BELGIAN_PRO_LEAGUE(144L),
+    SUPER_LIG(203L),
+    AUSTRIAN_BUNDESLIGA(218L),
+    SWISS_SUPER_LEAGUE(207L),
+    SCOTTISH_PREMIERSHIP(179L),
+    GREEK_SUPER_LEAGUE(197L),
+    CZECH_LIGA(345L),
+    DANISH_SUPERLIGA(119L),
+    ELITESERIEN(103L),
+    ALLSVENSKAN(113L),
+
     // 유럽 클럽 대항전
     CHAMPIONS_LEAGUE(2L),
     EUROPA_LEAGUE(3L),
@@ -32,6 +45,7 @@ public enum LeagueCode {
     WORLD_CUP(1L);
 
     private final long apiFootballLeagueId;
+
 
     public static LeagueCode fromApiFootballLeagueId(Long leagueApiId) {
 
@@ -48,22 +62,19 @@ public enum LeagueCode {
     }
 
     public int resolveSeason(LocalDate date) {
-
         int year = date.getYear();
 
-        if (this == K_LEAGUE) {
-            return year;
-        }
+        return switch (this) {
+            case K_LEAGUE, ELITESERIEN, ALLSVENSKAN -> year;
 
-        if (this == WORLD_CUP) {
-            throw new IllegalStateException(
+            case WORLD_CUP -> throw new IllegalStateException(
                     "월드컵은 대회 시즌 정보를 조회해야 합니다."
             );
-        }
 
-        return date.getMonthValue() < 7
-                ? year - 1
-                : year;
+            default -> date.getMonthValue() < 7
+                    ? year - 1
+                    : year;
+        };
     }
 
     public static boolean isSupported(Long leagueApiId) {
@@ -75,14 +86,20 @@ public enum LeagueCode {
                                 leagueApiId
                         )
                 );
+
     }
 
     public boolean isDomesticLeague() {
         return switch (this) {
             case EPL, LA_LIGA, BUNDESLIGA,
-                 SERIE_A, LIGUE_1, K_LEAGUE -> true;
+                 SERIE_A, LIGUE_1, K_LEAGUE,
+                 PRIMEIRA_LIGA, EREDIVISIE, BELGIAN_PRO_LEAGUE,
+                 SUPER_LIG, AUSTRIAN_BUNDESLIGA, SWISS_SUPER_LEAGUE,
+                 SCOTTISH_PREMIERSHIP,GREEK_SUPER_LEAGUE, CZECH_LIGA,
+                 DANISH_SUPERLIGA, ELITESERIEN, ALLSVENSKAN-> true;
 
             default -> false;
         };
     }
+
 }

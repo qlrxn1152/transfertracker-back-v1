@@ -14,8 +14,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Slf4j
 @Component
@@ -96,6 +95,70 @@ public class ApiFootballHttpClient {
         return team;
     }
 
+    public List<ApiFootballTeamResponse.TeamData> callExternalLeagueTeamsApi(LeagueCode leagueCode, Integer season) {
+        return record("league_teams", () -> {
+            ApiFootballTeamResponse response = footballRestClient.get()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/teams")
+                            .queryParam("league", leagueCode.getApiFootballLeagueId())
+                            .queryParam("season", season)
+                            .build()
+                    )
+                    .retrieve()
+                    .body(ApiFootballTeamResponse.class);
+
+            return validateLeagueTeamsResponse(response);
+        });
+    }
+
+
+
+    private List<ApiFootballTeamResponse.TeamData> validateLeagueTeamsResponse(ApiFootballTeamResponse response) {
+        validateResponse(response);
+
+        Set<Long> teamApiIds = new HashSet<>();
+
+        List<ApiFootballTeamResponse.TeamData> teams = new ArrayList<>();
+
+        for (ApiFootballTeamResponse.ResponseItem item : response.response()) {
+            ApiFootballTeamResponse.TeamData team = validateTeamData(item);
+
+            if (!teamApiIds.add(team.id())) {
+                throw new InvalidApiFootballResponseException();
+            }
+
+            teams.add(team);
+        }
+
+        return teams;
+    }
+
+    private void validateResponse(ApiFootballTeamResponse response) {
+        if (response == null) {
+            throw new InvalidApiFootballResponseException();
+        }
+
+        validateApiErrors(response.errors());
+
+        if (response.response() == null || response.response().isEmpty()) {
+            throw new InvalidApiFootballResponseException();
+        }
+    }
+
+    private ApiFootballTeamResponse.TeamData validateTeamData(ApiFootballTeamResponse.ResponseItem item) {
+        if (item == null || item.team() == null) {
+            throw new InvalidApiFootballResponseException();
+        }
+
+        ApiFootballTeamResponse.TeamData team = item.team();
+
+        if (team.id() == null || team.id() <= 0
+                || team.name() == null || team.name().isBlank()) {
+            throw new InvalidApiFootballResponseException();
+        }
+
+        return team;
+    }
 
 
 
@@ -141,18 +204,6 @@ public class ApiFootballHttpClient {
                 .uri(uriBuilder -> uriBuilder
                         .path("/transfers")
                         .queryParam("team", teamIdApiId)
-                        .build()
-                )
-                .retrieve()
-                .body(JsonNode.class));
-    }
-
-    public JsonNode callExternalLeagueTeamsApi(LeagueCode leagueCode, Integer season) {
-        return record("league_teams", () -> footballRestClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/teams")
-                        .queryParam("league", leagueCode.getApiFootballLeagueId())
-                        .queryParam("season", season)
                         .build()
                 )
                 .retrieve()
