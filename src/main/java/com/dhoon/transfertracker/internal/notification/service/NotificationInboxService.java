@@ -31,7 +31,7 @@ public class NotificationInboxService {
     public record UnreadCount(long count) {}
 
     // Called through a separate Spring bean; commit before any external FCM request.
-    @Transactional
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void save(Long postId, Collection<Recipient> recipients) {
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
         recipients.stream().sorted(Comparator.comparing(Recipient::memberId)).forEach(r ->
