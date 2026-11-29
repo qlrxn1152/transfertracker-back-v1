@@ -51,7 +51,7 @@ class MemberControllerRefreshTest {
 
         var response = controller.login(credentials, null, new MockHttpServletRequest());
         assertThat(response.getBody().getAccessToken()).isEqualTo("access");
-        assertThat(response.getHeaders().containsKey(HttpHeaders.SET_COOKIE)).isFalse();
+        assertThat(response.getHeaders().getFirst(HttpHeaders.SET_COOKIE)).isNull();
         verifyNoInteractions(refresh);
     }
 
