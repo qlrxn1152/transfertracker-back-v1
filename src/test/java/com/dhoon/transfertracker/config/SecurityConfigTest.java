@@ -68,6 +68,12 @@ public class SecurityConfigTest {
         @PostMapping("/api/auth/refresh")
         public String refresh() { return "OK"; }
 
+        @GetMapping("/api/members/me/notifications")
+        public String inbox() { return "OK"; }
+
+        @org.springframework.web.bind.annotation.PatchMapping("/api/members/me/notifications/read-all")
+        public String readAll() { return "OK"; }
+
         @GetMapping("/api/members/me")
         public String me() { return "OK"; }
 
@@ -149,5 +155,12 @@ public class SecurityConfigTest {
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/members/me").with(user("user").roles("USER")))
                 .andExpect(status().isOk());
+    }
+    @Test
+    void inboxAndReadAllRequireAuthentication() throws Exception {
+        mockMvc.perform(get("/api/members/me/notifications")).andExpect(status().isUnauthorized());
+        mockMvc.perform(patch("/api/members/me/notifications/read-all")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/members/me/notifications").with(user("member").roles("USER"))).andExpect(status().isOk());
+        mockMvc.perform(patch("/api/members/me/notifications/read-all").with(user("member").roles("USER"))).andExpect(status().isOk());
     }
 }
