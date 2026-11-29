@@ -21,13 +21,21 @@ public class AccessTokenProvider {
 
 
     public String createAccessToken(Long memberId) {
+        return createAccessToken(memberId, Instant.MAX);
+    }
+
+    /** Refreshed access tokens must not outlive the absolute login session. */
+    public String createAccessToken(Long memberId, Instant expiresNoLaterThan) {
         Instant now = Instant.now();
+        Instant expiresAt = now.plusSeconds(accessTokenExpirationSeconds);
+        if (expiresNoLaterThan.isBefore(expiresAt)) expiresAt = expiresNoLaterThan;
+        if (!expiresAt.isAfter(now)) throw new IllegalArgumentException("Session expired");
 
         JwtClaimsSet claims =
                 JwtClaimsSet.builder()
                         .subject(memberId.toString())
                         .issuedAt(now)
-                        .expiresAt(now.plusSeconds(accessTokenExpirationSeconds))
+                        .expiresAt(expiresAt)
                         .build();
 
 
