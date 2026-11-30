@@ -34,7 +34,9 @@ public class PlayerSyncTxService {
     public PlayerSaveResponseDto getOrCreatePlayerResponse(PlayerSyncData playerSyncData) {
         Player player = getOrCreatePlayer(playerSyncData);
         playerRepository.registerAliases(player, player.getPlayerName(), player.getPlayerNameKo(),
-                playerSyncData.playerName(), playerSyncData.fullName());
+                playerSyncData.playerName(), playerSyncData.fullName(),
+                com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.shortDisplayName(
+                        player.getPlayerName(), playerSyncData.fullName()));
 
         return PlayerSaveResponseDto.of(player);
     }
