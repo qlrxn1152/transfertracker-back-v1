@@ -2,6 +2,7 @@ package com.dhoon.transfertracker.internal.post.sync.service;
 
 import com.dhoon.transfertracker.external.openai.client.OpenAiClient;
 import com.dhoon.transfertracker.internal.post.domain.Post;
+import com.dhoon.transfertracker.internal.post.domain.PostSyncStatusType;
 import com.dhoon.transfertracker.internal.post.record.TeamAssignPostResult;
 import com.dhoon.transfertracker.internal.post.record.TeamAssignPostTarget;
 import com.dhoon.transfertracker.internal.post.record.TeamAssignPostsResult;
@@ -86,6 +87,27 @@ public class PostMappingBackfillService {
                 completed
         );
     }
+
+    public TransferPreviewBackfillResult backfillTransferPreviews(Long afterPostId, Integer requestedBatchSize) {
+        long cursor = afterPostId == null ? 0L : Math.max(afterPostId, 0L);
+        int size = requestedBatchSize == null ? DEFAULT_BATCH_SIZE : Math.clamp(requestedBatchSize, 1, MAX_BATCH_SIZE);
+        List<Post> candidates = postRepository.findTransferPreviewBackfillTargets(cursor,
+                PostSyncStatusType.COMPLETED, PageRequest.of(0, size + 1));
+        if (candidates.isEmpty()) return new TransferPreviewBackfillResult(0, 0, cursor, true);
+        boolean completed = candidates.size() <= size;
+        List<Post> posts = completed ? candidates : candidates.subList(0, size);
+        var targets = posts.stream().map(post -> new TeamAssignPostTarget(post.getId(), post.getContent())).toList();
+        var assignments = openAiClient.classifyTeamsAndPlayers(new TeamAssignPostsTarget(targets));
+        var results = validateAndIndexResults(posts, assignments);
+        int enriched = 0;
+        for (Post post : posts) {
+            if (postSaveTxService.assignTransferPreviewForBackfill(results.get(post.getId()))) enriched++;
+        }
+        return new TransferPreviewBackfillResult(posts.size(), enriched, posts.getLast().getId(), completed);
+    }
+
+    public record TransferPreviewBackfillResult(int targetedPosts, int enrichedPosts,
+            long nextAfterPostId, boolean completed) {}
 
     private Map<Long, TeamAssignPostResult> validateAndIndexResults(
             List<Post> posts,
