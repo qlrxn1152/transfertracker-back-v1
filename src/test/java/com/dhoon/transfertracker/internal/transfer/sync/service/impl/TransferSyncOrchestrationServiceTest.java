@@ -118,6 +118,7 @@ class TransferSyncOrchestrationServiceTest {
         String teamName = "Barcelona";
         String responseJson = """
         {
+          "errors": [],
           "response": [
             {
               "player": {
@@ -251,7 +252,8 @@ class TransferSyncOrchestrationServiceTest {
 
         return jsonMapper.readTree("""
     {
-      "response": [
+      "errors": [],
+          "response": [
         {
           "player": {
             "id": 111,
@@ -283,6 +285,7 @@ class TransferSyncOrchestrationServiceTest {
     private JsonNode getTeamTransfersNode() {
         return jsonMapper.readTree("""
         {
+          "errors": [],
           "response": [
             {
               "player": {
