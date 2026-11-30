@@ -103,6 +103,8 @@ public class PostMappingBackfillService {
         for (Post post : posts) {
             if (postSaveTxService.assignTransferPreviewForBackfill(results.get(post.getId()))) enriched++;
         }
+        log.info("transfer_preview_backfill targetedPosts={} enrichedPosts={} nextAfterPostId={} completed={}",
+                posts.size(), enriched, posts.getLast().getId(), completed);
         return new TransferPreviewBackfillResult(posts.size(), enriched, posts.getLast().getId(), completed);
     }
 
