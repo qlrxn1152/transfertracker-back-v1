@@ -10,6 +10,7 @@ import com.dhoon.transfertracker.internal.post.domain.PostPlayer;
 import com.dhoon.transfertracker.internal.post.domain.PostTeam;
 import com.dhoon.transfertracker.internal.post.dto.response.PostItemResponseDto;
 import com.dhoon.transfertracker.internal.post.dto.response.PostsResponseDto;
+import com.dhoon.transfertracker.internal.post.dto.response.PostTransferPreview;
 import com.dhoon.transfertracker.internal.post.exception.InvalidPostIdException;
 import com.dhoon.transfertracker.internal.post.exception.NotFoundPostException;
 import com.dhoon.transfertracker.internal.post.repository.PostPlayerRepository;
@@ -30,6 +31,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -51,8 +56,8 @@ public class PostQueryService {
         validatePageNotNegative(page);
         Pageable pageable = createPostPage(page);
 
-        Page<PostItemResponseDto> postPage = queryTxService.getPosts(pageable)
-                .map(PostItemResponseDto::createPost);
+        Page<PostItemResponseDto> postPage = withTransferPreviews(queryTxService.getPosts(pageable),
+                Function.identity(), PostItemResponseDto::createPost);
 
         return PostsResponseDto.of(postPage);
     }
@@ -69,8 +74,8 @@ public class PostQueryService {
                 30
         );
 
-        Page<PostItemResponseDto> postPage = postTeamRepository.findAllByTeamId(teamId, pageable)
-                .map(PostItemResponseDto::createTeamPost);
+        Page<PostItemResponseDto> postPage = withTransferPreviews(postTeamRepository.findAllByTeamId(teamId, pageable),
+                PostTeam::getPost, PostItemResponseDto::createTeamPost);
 
         return PostsResponseDto.of(postPage);
     }
@@ -83,8 +88,8 @@ public class PostQueryService {
         validatePageNotNegative(page);
         Pageable pageable = createPostPage(page);
 
-        Page<PostItemResponseDto> postPage = postRepository.findAllByJournalist(journalist, pageable)
-                .map(PostItemResponseDto::createPost);
+        Page<PostItemResponseDto> postPage = withTransferPreviews(postRepository.findAllByJournalist(journalist, pageable),
+                Function.identity(), PostItemResponseDto::createPost);
 
         return PostsResponseDto.of(postPage);
     }
@@ -102,7 +107,8 @@ public class PostQueryService {
         List<PostTeam> postTeams = postTeamRepository.findAllByPostId(postId);
         List<PostPlayer> postPlayers = postPlayerRepository.findAllByPostId(postId);
 
-        return PostItemResponseDto.createPost(post);
+        return PostItemResponseDto.createPost(post)
+                .withTransferPreview(PostTransferPreview.from(post, postPlayers, postTeams));
     }
 
     public PostsResponseDto getPlayerPosts(Long playerId, int page) {
@@ -123,12 +129,13 @@ public class PostQueryService {
             TeamPlayer teamPlayer = teamPlayerRepository.findByPlayerId(playerId)
                     .orElseThrow(NotFoundPlayerException::new);
 
-            response = postPage.map(postPlayer -> PostItemResponseDto.createTeamPlayer(postPlayer, teamPlayer));
+            response = withTransferPreviews(postPage, PostPlayer::getPost,
+                    postPlayer -> PostItemResponseDto.createTeamPlayer(postPlayer, teamPlayer));
 
             return PostsResponseDto.of(response);
         }
 
-        response = postPage.map(PostItemResponseDto::createFaPlayer);
+        response = withTransferPreviews(postPage, PostPlayer::getPost, PostItemResponseDto::createFaPlayer);
 
         return PostsResponseDto.of(response);
     }
@@ -139,6 +146,28 @@ public class PostQueryService {
 
 
     // ======================================================================================================== //
+
+    // Enrich only transfer posts after pagination; two batched mapping queries
+    // regardless of the number of posts. Do not infer direction from current membership.
+    private <T> Page<PostItemResponseDto> withTransferPreviews(Page<T> page,
+            Function<T, Post> postExtractor, Function<T, PostItemResponseDto> mapper) {
+        List<Long> ids = page.getContent().stream().map(postExtractor)
+                .filter(Post::isTransferRelated).map(Post::getId)
+                .filter(Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) return page.map(mapper);
+
+        Map<Long, List<PostPlayer>> players = postPlayerRepository.findAllByPostIds(ids).stream()
+                .collect(Collectors.groupingBy(mapping -> mapping.getPost().getId()));
+        Map<Long, List<PostTeam>> teams = postTeamRepository.findAllByPostIds(ids).stream()
+                .collect(Collectors.groupingBy(mapping -> mapping.getPost().getId()));
+
+        return page.map(item -> {
+            Post post = postExtractor.apply(item);
+            return mapper.apply(item).withTransferPreview(PostTransferPreview.from(post,
+                    players.getOrDefault(post.getId(), List.of()),
+                    teams.getOrDefault(post.getId(), List.of())));
+        });
+    }
 
     private Pageable createPostPage(int page) {
         return PageRequest.of(
