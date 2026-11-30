@@ -9,7 +9,16 @@ import java.util.Optional;
 final class PlayerNameResolver {
     private PlayerNameResolver() {}
 
-    static Optional<Player> resolve(PlayerRepository repository, String name, Long originTeamId, Long postId) {
+    record Resolution(Optional<Player> player, String reason, int candidateCount) {
+        static Resolution matched(Player player, int count) {
+            return new Resolution(Optional.of(player), null, count);
+        }
+        static Resolution failed(String reason, int count) {
+            return new Resolution(Optional.empty(), reason, count);
+        }
+    }
+
+    static Resolution resolve(PlayerRepository repository, String name, Long originTeamId, Long postId) {
         String normalized = name.strip();
         List<Player> candidates = repository.findAllByAnyDisplayName(normalized);
         if (candidates.isEmpty()) {
@@ -20,19 +29,22 @@ final class PlayerNameResolver {
             String abbreviation = abbreviate(normalized);
             if (abbreviation == null) {
                 log.warn("entity_mapping_failure type=PLAYER postId={} reason=NOT_FOUND name={}", postId, normalized);
-                return Optional.empty();
+                return Resolution.failed("NOT_FOUND", 0);
             }
             candidates = repository.findAllByAnyDisplayName(abbreviation);
+            if (candidates.isEmpty()) candidates = repository.findAllByAliasKey(
+                    com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(abbreviation));
         }
-        if (candidates.size() == 1) return Optional.of(candidates.getFirst());
+        if (candidates.size() == 1) return Resolution.matched(candidates.getFirst(), 1);
         if (candidates.size() > 1 && originTeamId != null) {
             var ids = candidates.stream().map(Player::getId).toList();
             var contextual = repository.findCandidatesOnTeam(originTeamId, ids);
-            if (contextual.size() == 1) return Optional.of(contextual.getFirst());
+            if (contextual.size() == 1) return Resolution.matched(contextual.getFirst(), candidates.size());
+            if (contextual.isEmpty()) return Resolution.failed("CONTEXT_MISMATCH", candidates.size());
         }
         log.warn("entity_mapping_failure type=PLAYER postId={} reason={} name={} candidateCount={} originTeamId={}",
                 postId, candidates.isEmpty() ? "NOT_FOUND" : "AMBIGUOUS", normalized, candidates.size(), originTeamId);
-        return Optional.empty();
+        return Resolution.failed(candidates.isEmpty() ? "NOT_FOUND" : "AMBIGUOUS", candidates.size());
     }
 
     static String abbreviate(String name) {
