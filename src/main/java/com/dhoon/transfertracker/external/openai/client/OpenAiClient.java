@@ -172,6 +172,10 @@ public class OpenAiClient {
                 Extract separate contexts for multiple players or explicitly reported alternative destinations, never combine them.
                 Maximum eight contexts. Use null for unknown roles, stage or uncertain Korean transliteration.
                 Evidence must be a verbatim contiguous quote supporting the player and every supplied role and stage.
+                For fromTeamName and toTeamName use the exact club spelling in that evidence, including Korean names.
+                Include the exact article spelling in playerName or playerNameKo; prefer the full sentence containing the transfer claim.
+                Never use a club mentioned only as a rejected alternative, historical reference, or unrelated comparison.
+                Use a null stage if the quote does not establish the stage. Do not infer OFFICIAL from an agreement.
                 Do not infer current club from memory. Do not treat a journalist report as official confirmation.
                 Stages: INTEREST, NEGOTIATING, BID_SUBMITTED, AGREEMENT, HERE_WE_GO, OFFICIAL, CONTRACT_EXTENSION or null.
                 For contract extensions both direction roles must be null.
