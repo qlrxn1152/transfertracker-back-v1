@@ -33,6 +33,18 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     List<Post> findTransferPreviewBackfillTargets(@Param("afterPostId") Long afterPostId,
             @Param("completed") PostSyncStatusType completed, Pageable pageable);
 
+    @Query(value = """
+            SELECT p.* FROM post p
+            WHERE p.post_id > :cursor AND p.is_transfer_related = 1
+              AND EXISTS (SELECT 1 FROM entity_mapping_failure f
+                  WHERE f.post_id = p.post_id AND f.resolved_at IS NULL)
+              AND (p.transfer_player_id IS NULL OR
+                  ((p.transfer_stage IS NULL OR p.transfer_stage <> 'CONTRACT_EXTENSION')
+                   AND (p.transfer_from_team_id IS NULL OR p.transfer_to_team_id IS NULL OR p.transfer_stage IS NULL)))
+            ORDER BY p.post_id ASC LIMIT :size
+            """, nativeQuery = true)
+    List<Post> findFailedPreviewTargets(@Param("cursor") long cursor, @Param("size") int size);
+
     Optional<Post> findByExternalPostId(String externalPostId);
 
     boolean existsByExternalPostId(String externalPostId);
