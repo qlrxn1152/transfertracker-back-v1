@@ -16,6 +16,15 @@ import java.util.Optional;
 
 public interface PostRepository extends JpaRepository<Post, Long> {
 
+    @Query("""
+            select p from Post p where p.id > :cursor
+              and (p.contextAnalysisStatus is null or p.contextAnalysisStatus <> 'COMPLETED')
+              and not exists (select 1 from PostSyncStatus s where s.post = p and s.currentStepStatus <> :completed)
+            order by p.id
+            """)
+    List<Post> findNewsAnalysisTargets(@Param("cursor") long cursor,
+            @Param("completed") PostSyncStatusType completed, Pageable pageable);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Post p where p.id = :id")
     Optional<Post> findLockedById(@Param("id") Long id);
