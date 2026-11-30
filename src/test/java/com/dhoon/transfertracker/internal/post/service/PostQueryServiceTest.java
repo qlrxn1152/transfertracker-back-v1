@@ -388,7 +388,7 @@ public class PostQueryServiceTest {
         given(playerRepository.findById(1L))
                 .willReturn(Optional.of(player));
 
-        Pageable pageable = getPageable();
+        Pageable pageable = PageRequest.of(0, 10);
         Post post1 = Post.createPost(
                 PostJournalist.FABRIZIO_ROMANO,
                 "content-1",
@@ -457,7 +457,7 @@ public class PostQueryServiceTest {
 
         LocalDateTime postCreatedAt = LocalDateTime.parse("2026-11-20T11:12:00");
 
-        Pageable pageable = getPageable();
+        Pageable pageable = PageRequest.of(0, 10);
         Post post1 = Post.createPost(
                 PostJournalist.FABRIZIO_ROMANO,
                 "content-1",
