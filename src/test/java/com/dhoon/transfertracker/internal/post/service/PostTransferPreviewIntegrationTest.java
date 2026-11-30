@@ -134,7 +134,7 @@ class PostTransferPreviewIntegrationTest {
     }
 
     @Test
-    void historicalEnrichmentOnlyTouchesExistingMappingsAndNeverReopensProcessing() {
+    void historicalEnrichmentAddsMissingMappingsAndNeverReopensProcessing() {
         Player player = Player.of("Preview Player", 990001L);
         Team from = Team.createTeam("Origin FC", 990002L);
         Team to = Team.createTeam("Destination FC", 990003L);
@@ -142,10 +142,9 @@ class PostTransferPreviewIntegrationTest {
         Post legacy = post("historical", true);
         Post active = post("active", true);
         em.persist(PostSyncStatus.createPostSyncStatus(active));
-        for (Post p : List.of(legacy, active)) {
-            em.persist(PostPlayer.postAssignPlayer(player, p));
-            em.persist(PostTeam.postAssignTeam(from, p));
-        }
+        em.persist(PostTeam.postAssignTeam(from, legacy));
+        em.persist(PostPlayer.postAssignPlayer(player, active));
+        em.persist(PostTeam.postAssignTeam(from, active));
         em.flush(); em.clear();
 
         assertThat(postRepository.findTransferPreviewBackfillTargets(0L,
@@ -162,8 +161,9 @@ class PostTransferPreviewIntegrationTest {
 
         var preview = queryService.getPost(legacy.getId()).getTransferPreview();
         assertThat(preview.fromTeam()).isNotNull();
-        assertThat(preview.toTeam()).isNull(); // A DB entity without an existing mapping cannot become a role.
-        assertThat(preview.relatedTeams()).hasSize(1);
+        assertThat(preview.toTeam().teamId()).isEqualTo(to.getId());
+        assertThat(preview.player().playerId()).isEqualTo(player.getId());
+        assertThat(preview.relatedTeams()).hasSize(2);
         assertThat(em.find(Post.class, active.getId()).getTransferPlayerId()).isNull();
     }
 
