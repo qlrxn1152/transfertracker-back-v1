@@ -102,6 +102,16 @@ public class PostMappingBackfillService {
         int enriched = 0;
         for (Post post : posts) {
             var result = results.get(post.getId());
+            if (result.transferContext() == null) {
+                try {
+                    var retry = openAiClient.classifyTeamsAndPlayers(new TeamAssignPostsTarget(
+                            List.of(new TeamAssignPostTarget(post.getId(), post.getContent()))));
+                    var recovered = validateAndIndexResults(List.of(post), retry).get(post.getId());
+                    if (recovered.transferContext() != null) result = recovered;
+                } catch (RuntimeException e) {
+                    log.warn("transfer_context_retry_failed postId={} error={}", post.getId(), e.getClass().getSimpleName());
+                }
+            }
             var reviewed = TransferCandidateReviewService.review(postSaveTxService, openAiClient, post.getContent(), result);
             if (postSaveTxService.assignTransferPreviewForBackfill(reviewed)) enriched++;
         }
