@@ -46,6 +46,7 @@ public class PostNewsContextService {
         boolean nonTransfer = Set.of(PostNewsType.GENERAL_NEWS, PostNewsType.MANAGER_CHANGE, PostNewsType.UNKNOWN).contains(type);
         if (nonTransfer) {
             if (!analysis.transferContexts().isEmpty()) { if (!previouslyCompleted) post.recordNewsAnalysis(null, "FAILED"); return false; }
+            if (previouslyCompleted) return false;
             post.recordNewsAnalysis(type, type == PostNewsType.UNKNOWN ? "UNRESOLVED" : "COMPLETED");
             return true;
         }
@@ -105,12 +106,27 @@ public class PostNewsContextService {
                 if (compatible.size() == 1 && existing.stream().filter(e -> e.compatibleWith(compatible.getFirst())).count() == 1)
                     changed |= old.fillMissingFrom(compatible.getFirst());
             }
+            if (changed) existing.forEach(this::resolveFailureRecords);
             return changed;
         }
         contexts.saveAll(rows);
+        rows.forEach(this::resolveFailureRecords);
         post.recordNewsAnalysis(type, "COMPLETED");
         return true;
     }
+    private void resolveFailureRecords(PostTransferContext row) {
+        if (row.getPlayerId() != null) {
+            markResolved(row.getPostId(), "PLAYER", row.getPlayerName());
+            markResolved(row.getPostId(), "PLAYER", row.getPlayerNameKo());
+        }
+        if (row.getFromTeamId() != null) markResolved(row.getPostId(), "TEAM", row.getFromTeamName());
+        if (row.getToTeamId() != null) markResolved(row.getPostId(), "TEAM", row.getToTeamName());
+    }
+
+    private void markResolved(Long postId, String type, String name) {
+        if (validName(name)) posts.markMappingResolved(postId, type, EntityNameNormalizer.normalize(name));
+    }
+
     private static boolean validName(String name) { return name != null && !name.isBlank() && name.length() <= 255; }
     private static boolean mentioned(String evidence, String name) {
         if (!validName(name)) return false;
