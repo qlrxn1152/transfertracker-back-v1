@@ -1,190 +1,149 @@
-# TransferTracker
+<div align="center">
 
-## 1. 프로젝트 소개
+# VEYRO
 
-### 축구 정보를 수집하고 관리하는 서비스
+**해외 축구 이적 소식과 선수·팀 정보를 한곳에서 제공하는 축구 정보 서비스**
 
-TransferTracker 는 여러 외부 데이터 소스에 분산된 축구 관련 정보들을 수집하고, 선수 & 팀 정보들을 제공하는 서비스입니다.
+![Java 21](https://img.shields.io/badge/Java-21-ED8B00)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.1-6DB33F?logo=springboot&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
-- `API-Football` 을 활용해서 선수 & 팀 & 이적 데이터를 관리
-- `X Api` 를 통해 축구 관련 정보들을 수집합니다.
-- `Open AI Api` 를 통해서는, 외국어로 되어져있는 해외 게시물들을 한국유저들이 편하게 볼 수 있는, 한국어로 번역합니다.
+[서비스 바로가기](https://transfertracker-web.vercel.app) · [프론트엔드 저장소](https://github.com/qlrxn1152/transfertracker-front) · [기술 블로그](https://velog.io/@qlrxn115)
 
+</div>
 
+## 프로젝트 소개
 
+VEYRO(기존 TransferTracker)는 여러 외부 데이터 소스에 분산된 축구 정보를 수집하고, 한국어 사용자에게 선수·팀·이적 정보와 해외 축구 소식을 제공하는 서비스입니다.
 
+백엔드 개발에서는 외부 데이터 동기화, 데이터 정합성, 트랜잭션 경계, 조회 성능 및 테스트 자동화에 중점을 두고 있습니다.
 
+## 핵심 기술 경험
 
-## 2. 핵심 기능 
+| 주제 | 구현 및 검증 |
+| --- | --- |
+| 대용량 조회 최적화 | 게시물 100만 건 환경에서 실행 계획을 분석하고 인덱스를 개선하여 p95 응답 시간 99.48% 감소 |
+| 트랜잭션 설계 | 외부 API 호출과 DB 트랜잭션을 Orchestration Service / Tx Service로 분리 |
+| 데이터 정합성 | 외부 식별자와 UNIQUE 제약조건을 활용한 중복 데이터 방지, Flyway 기반 스키마 관리 |
+| 테스트 | JUnit 5·Mockito 단위 테스트, MockMvc API 테스트, Testcontainers MySQL 통합 테스트 |
+| 성능 검증 환경 | 운영과 분리된 성능 프로필, 시드 데이터 및 k6 기반 반복 측정 |
 
-- 선수 & 팀 조회
-- 이적 데이터 확인
-- 외부 게시물 수집과 번역 
+## 성능 개선 사례: 게시물 100만 건 조회
 
-## 3. 기술 스택
+최신 게시물 30건 조회에서 Full Table Scan 및 Filesort가 발생하는 문제를 확인했습니다. MySQL 실행 계획과 InnoDB Index Extension을 고려하여 `content_created_at` 인덱스를 적용하고 EXPLAIN ANALYZE와 k6로 개선 전후를 비교했습니다.
+
+| 측정 지표 | Before | After |
+| --- | ---: | ---: |
+| SQL 실행 시간 | 340 ms | 0.583 ms |
+| 평균 API 응답 시간 | 8.49 s | 45.33 ms |
+| **p95 API 응답 시간** | **10.37 s** | **53.57 ms** |
+| 실제 처리량 | 20.41 RPS | 49.98 RPS |
+| Dropped Iterations | 1,587 | 0 |
+
+**p95 응답 시간 99.48% 감소** — 기존 로컬 성능 테스트 기록 기준이며 운영 트래픽 측정값은 아닙니다.
+
+[문제 분석 및 개선 과정](https://velog.io/@qlrxn115/VEYRO-성능-개선기-1-게시물-100만건-조회-MySQL-인덱스를-통해-p95-응답-시간-99-단축) · [성능 테스트 재현 가이드](docs/performance-testing.md)
+
+## 주요 기능
+
+| 기능 | 설명 |
+| --- | --- |
+| 선수·팀 조회 | 선수 기본 정보, 현재 소속 팀 및 팀 상세 정보 조회 |
+| 이적 기록 | API-Football 기반 선수 이적 데이터 동기화 및 조회 |
+| 해외 축구 소식 | X API 기반 게시물 수집 및 OpenAI API 기반 한국어 번역 |
+| 회원 인증 | Spring Security 및 JWT 기반 회원 인증과 관리자 접근 제어 |
+| 데이터 관리 | 외부 API 식별자를 활용한 선수·팀 데이터 동기화 |
+
+## 기술 스택
 
 | 분류 | 기술 |
-|---|---|
-| Language | Java 21 |
-| Framework | Spring Boot 4.1.1 |
-| Web | Spring MVC, RestClient |
-| Security | Spring Security, JWT |
+| --- | --- |
+| Language / Framework | Java 21, Spring Boot 4.1.1 |
+| Web / Security | Spring MVC, RestClient, Spring Security, JWT |
 | Persistence | Spring Data JPA, Hibernate, QueryDSL |
-| Database | MySQL 8.4 |
-| Migration | Flyway |
+| Database / Migration | MySQL 8.4, Flyway |
 | Infrastructure | Docker, Docker Compose |
-| Testing | JUnit 5, Mockito, AssertJ, Testcontainers |
+| Testing / Performance | JUnit 5, Mockito, AssertJ, MockMvc, Testcontainers, k6 |
 | External APIs | API-Football, X API, OpenAI API |
 
-## 4. 시스템 전체 아키텍처
+## 시스템 아키텍처
 
-![TransferTracker Standard Architecture](docs/images/standard-diagram.png)
+![VEYRO 시스템 아키텍처](docs/images/standard-diagram.png)
 
+도메인별 패키지를 구성하고 조회(Query), 동기화(Sync), 명령(Command), 번역(Translation) 등의 책임을 분리합니다.
 
-[상세 아키텍처 및 클래스 의존성](docs/architecture.md)
-
-## Database ERD
-
-![TransferTracker ERD](docs/images/erd.png)
-
-자세한 도메인 설계는 [도메인 설계 문서](docs/domain-design.md)를 참고하세요.
-
-
-
-
-## 5. 프로젝트 구조
-
-TransferTracker는 도메인별로 패키지를 분리하고, 각 도메인 내부에서 조회(Query), 동기화(Sync), 명령(Command), 번역(Translation) 등의 기능을 구분하여 관리합니다.
-
-```text
-src/main/java/com/dhoon/transfertracker/
-├── config/                  # Spring Security, JWT 등 공통 설정
-└── internal/
-    ├── member/              # 회원가입, 로그인 및 회원 인증
-    ├── player/              # 선수 정보 조회, 동기화 및 이름 번역
-    │   ├── query/
-    │   ├── sync/
-    │   └── translation/
-    ├── team/                # 팀 정보 조회 및 동기화
-    │   ├── query/
-    │   └── sync/
-    ├── teamplayer/          # 선수의 현재 소속팀 관리
-    │   ├── query/
-    │   └── sync/
-    ├── transfer/            # 선수 이적 기록 조회 및 동기화
-    │   ├── query/
-    │   └── sync/
-    └── transferpost/        # 외부 축구 게시물 수집, 조회 및 번역
-        ├── command/
-        ├── query/
-        ├── sync/
-        └── translation/
+```mermaid
+flowchart TD
+    A[Controller] --> B[Orchestration Service]
+    B --> C[External API Client]
+    B --> D[Tx Service]
+    D --> E[Repository]
+    E --> F[(MySQL)]
 ```
 
-### 주요 계층의 역할
+위 흐름은 외부 API 연동이 필요한 작업의 대표적인 계층 구조입니다. 조회 요청은 외부 API 호출 없이 DB 조회를 수행할 수 있습니다.
 
-| 계층 | 역할 |
-|---|---|
-| Controller | HTTP 요청을 처리하고 응답 반환 |
-| Orchestration Service | 외부 API 호출 및 여러 작업의 실행 흐름 조정 |
-| Tx Service | 데이터베이스 작업과 트랜잭션 경계 관리 |
-| Repository | JPA 기반 데이터 조회 및 저장 |
-| Domain | 엔티티와 도메인 상태 및 규칙 관리 |
+| 계층 | 책임 |
+| --- | --- |
+| Controller | HTTP 요청 처리 및 응답 |
+| Orchestration Service | 작업 흐름 조정, 외부 API 연동 |
+| Tx Service | DB 작업 및 트랜잭션 경계 |
+| Repository | 데이터 조회 및 저장 |
+| Domain | 엔티티 상태 및 도메인 규칙 |
 
-### 설계 방향
+외부 네트워크 호출을 DB 트랜잭션 밖에서 처리하는 설계의 배경은 [ADR-001](docs/decisions/ADR-001-transaction-boundary.md)에 기록했습니다.
 
-- **도메인 중심 구성:** 기능별 책임을 분리해 변경 범위를 명확하게 관리합니다.
-- **작업 유형별 분리:** 조회, 동기화, 명령, 번역을 구분하여 각 기능의 역할을 명확히 합니다.
-- **외부 API와 트랜잭션 분리:** 외부 API 호출 및 작업 흐름을 조정하는 계층과 데이터베이스 트랜잭션을 관리하는 계층을 분리합니다.
-- **유지보수와 확장성 고려:** 새로운 외부 데이터 소스나 기능을 추가할 때 기존 코드에 미치는 영향을 줄이는 방향으로 설계합니다.
+## 데이터베이스 설계
 
-자세한 클래스 의존성 및 호출 구조는 [아키텍처 문서](docs/architecture.md)를 참고하세요.
+![VEYRO ERD](docs/images/erd.png)
 
-## 6. 시작하기 (Getting Started)
+- Player와 TeamPlayer를 분리하여 선수 기본 정보와 현재 소속 팀을 관리합니다.
+- Transfer는 선수의 이적 이력을 별도로 관리합니다.
+- 외부 식별자 및 관계 테이블의 제약조건으로 데이터 정합성을 관리합니다.
+- Flyway를 사용해 데이터베이스 스키마 변경 이력을 관리합니다.
 
-### 실행 환경
+## 테스트 및 검증
 
-- Java 21 / Spring Boot 4.1.1
-- Docker / MySQL 8.4
-- Gradle Wrapper
+| 테스트 유형 | 검증 대상 |
+| --- | --- |
+| 단위 테스트 | 도메인 규칙, 서비스 정상·예외 흐름, 의존성 호출 여부 |
+| MVC 테스트 | HTTP 응답, 요청 검증, 인증·인가 정책 |
+| DB 통합 테스트 | MySQL 기반 조회 조건, 정렬, 페이지네이션 및 DTO 변환 |
+| 부하 테스트 | k6 기반 API 응답 시간, 처리량, 실패율 |
 
-### 로컬 실행
+```bash
+./gradlew test
+```
 
-**1. 프로젝트 클론**
+DB 통합 테스트 실행에는 Docker 환경이 필요합니다. 상세 내용은 [테스트 설계 문서](docs/testing/testing.md)를 참고하세요.
+
+## 로컬 실행
+
+Java 21, Docker 및 Docker Compose가 필요합니다.
 
 ```bash
 git clone https://github.com/qlrxn1152/transfertracker-back-v1.git
 cd transfertracker-back-v1
 ```
 
-**2. 환경변수 설정**
-
-MySQL 접속 정보, JWT Secret 및 외부 API 인증 정보를 설정합니다.
-
-**3. MySQL 실행**
+[로컬 개발 환경 가이드](docs/getting-started.md)에 따라 DB 접속 정보, JWT Secret, 외부 API 인증 정보를 설정한 뒤 실행합니다.
 
 ```bash
 docker compose up -d
-```
-
-**4. Spring Boot 실행**
-
-```bash
 ./gradlew bootRun --args='--spring.profiles.active=local'
 ```
 
-애플리케이션 실행 시 Flyway를 통해 DB 마이그레이션을 적용합니다.
+실제 비밀 키와 인증 정보는 저장소에 커밋하지 않습니다.
 
-> 상세 환경변수 설정 및 실행 방법은 [로컬 개발 환경 가이드](docs/getting-started.md)를 참고하세요.
+## 기술 문서
 
-## 7. 테스트
-
-JUnit 5, Mockito, AssertJ를 활용하여 비즈니스 로직을 검증합니다.
-
-- **단위 테스트:** 외부 의존성을 Mock으로 격리하여 서비스 로직 검증
-- **예외 검증:** 실패 시나리오 및 불필요한 후속 작업 방지 확인
-- **통합 테스트:** Testcontainers 기반 MySQL 통합 테스트 도입 예정
-
-**주요 테스트:** 회원가입 성공·중복 실패, 로그인 성공·비밀번호 불일치·회원 미존재
-
-**실행 방법**
-
-```bash
-./gradlew test
-```
-
-[테스트 설계 및 검증 내용](docs/testing/testing.md)
-
-## 8. 기술적 의사결정
-
-주요 아키텍처 설계 및 기술 선택의 배경을 ADR로 기록합니다.
-
-- [ADR-001: 외부 API 호출과 DB 트랜잭션 분리](docs/decisions/ADR-001-transaction-boundary.md)
-
----
-
-## 9. 트러블슈팅 및 성능 최적화
-
-서비스 개발 과정에서 발생한 기술적 문제를 분석하고, 실제 성능 측정을 기반으로 개선합니다.
-
-### 9-1. 게시물 조회 API 성능 최적화
-
-- **문제:** 게시물 100만 건 환경에서 최신 게시물 30건 조회 시 Full Table Scan 및 Filesort 발생
-- **원인:** 정렬 조건에 적합한 인덱스 부재
-- **해결:** InnoDB의 Index Extension을 고려한 `content_created_at` 단일 인덱스 적용
-- **검증:** MySQL EXPLAIN ANALYZE 및 k6 부하 테스트
-
-| 측정 지표 | Before | After |
-|---|---:|---:|
-| SQL 실행 시간 | 340ms | 0.583ms |
-| 평균 응답 시간 | 8.49s | 45.33ms |
-| p95 응답 시간 | 10.37s | 53.57ms |
-| 실제 처리량 | 20.41 RPS | 49.98 RPS |
-| Dropped Iterations | 1,587건 | 0건 |
-
-**성과: p95 응답 시간 99.48% 감소**
-
-[상세 문제 해결 과정 및 기술 블로그](https://velog.io/@qlrxn115/VEYRO-성능-개선기-1-게시물-100만건-조회-MySQL-인덱스를-통해-p95-응답-시간-99-단축)
-
-성능 테스트 실행 이력과 보고서 보관 방법은 [성능 테스트 가이드](docs/performance-testing.md)에서 확인할 수 있습니다.
+| 문서 | 내용 |
+| --- | --- |
+| [아키텍처](docs/architecture.md) | 시스템 및 데이터베이스 구조 |
+| [도메인 설계](docs/domain-design.md) | 도메인 책임과 비즈니스 규칙 |
+| [ADR-001](docs/decisions/ADR-001-transaction-boundary.md) | 외부 API 호출과 DB 트랜잭션 분리 |
+| [테스트 설계](docs/testing/testing.md) | 테스트 범위 및 검증 전략 |
+| [성능 테스트](docs/performance-testing.md) | 성능 환경 구성, 데이터 시드 및 측정 방법 |
+| [로컬 실행](docs/getting-started.md) | 개발 환경 구성 |
 
