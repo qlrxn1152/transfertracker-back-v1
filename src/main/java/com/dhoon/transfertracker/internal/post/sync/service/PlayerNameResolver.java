@@ -18,7 +18,7 @@ final class PlayerNameResolver {
         }
     }
 
-    static Resolution resolve(PlayerRepository repository, String name, Long originTeamId, Long postId) {
+    static Resolution resolve(PlayerRepository repository, String name, Long originTeamId, Long postId, java.time.LocalDate asOf) {
         String normalized = name.strip();
         List<Player> candidates = repository.findAllByAnyDisplayName(normalized);
         if (candidates.isEmpty()) {
@@ -40,6 +40,11 @@ final class PlayerNameResolver {
             var ids = candidates.stream().map(Player::getId).toList();
             var contextual = repository.findCandidatesOnTeam(originTeamId, ids);
             if (contextual.size() == 1) return Resolution.matched(contextual.getFirst(), candidates.size());
+            if (contextual.isEmpty() && asOf != null) {
+                var historical = repository.findCandidatesOnHistoricalTeam(originTeamId, ids, asOf);
+                if (historical.size() == 1) return Resolution.matched(historical.getFirst(), candidates.size());
+                if (historical.size() > 1) return Resolution.failed("AMBIGUOUS", candidates.size());
+            }
             if (contextual.isEmpty()) return Resolution.failed("CONTEXT_MISMATCH", candidates.size());
         }
         log.warn("entity_mapping_failure type=PLAYER postId={} reason={} name={} candidateCount={} originTeamId={}",
