@@ -138,6 +138,53 @@ public class PostNewsContextService {
         return true;
     }
 
+    public record MissingPlayer(Long contextId, Long postId, String name, Long originId,
+            Long originApiId, java.time.LocalDate asOf, String evidence) {}
+
+    @Transactional(readOnly = true)
+    public List<MissingPlayer> missingPlayers(Long postId) {
+        var post = posts.findById(postId).orElse(null);
+        if (post == null || !"COMPLETED".equals(post.getContextAnalysisStatus())) return List.of();
+        var result = new ArrayList<MissingPlayer>();
+        for (var row : contexts.findAllByPostIdOrderByContextOrderAsc(postId)) {
+            if (row.getPlayerId() != null || row.getFromTeamId() == null
+                    || !mentioned(EntityNameNormalizer.normalize(row.getEvidence()), row.getPlayerName())) continue;
+            var team = teams.findById(row.getFromTeamId()).orElse(null);
+            if (team != null) result.add(new MissingPlayer(row.getId(), postId, row.getPlayerName(),
+                    team.getId(), team.getApiFootballId(), post.getContentCreatedAt().toLocalDate(), row.getEvidence()));
+        }
+        return result;
+    }
+
+    @Transactional
+    public boolean attachVerifiedPlayer(MissingPlayer target,
+            com.dhoon.transfertracker.internal.player.sync.dto.PlayerSyncData data) {
+        var post = posts.findLockedById(target.postId()).orElse(null);
+        if (post == null || !"COMPLETED".equals(post.getContextAnalysisStatus())
+                || !post.getContentCreatedAt().toLocalDate().equals(target.asOf())) return false;
+        var row = contexts.findById(target.contextId()).orElse(null);
+        if (row == null || !Objects.equals(row.getPostId(), target.postId())
+                || row.getPlayerId() != null || !Objects.equals(row.getFromTeamId(), target.originId())
+                || !Objects.equals(row.getPlayerName(), target.name())
+                || !Objects.equals(row.getEvidence(), target.evidence())) return false;
+        var origin = teams.findById(target.originId()).orElse(null);
+        if (origin == null || !Objects.equals(origin.getApiFootballId(), target.originApiId())) return false;
+        var aliases = com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.names(data.playerName(), data.fullName(),
+                com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.shortDisplayName(data.playerName(), data.fullName()));
+        if (!aliases.containsKey(EntityNameNormalizer.normalize(target.name()))) return false;
+        var player = players.findByApiFootballId(data.apiFootballId()).orElseGet(() ->
+                players.saveAndFlush(com.dhoon.transfertracker.internal.player.domain.Player.of(data.playerName(), data.apiFootballId())));
+        players.registerAliases(player, player.getPlayerName(), player.getPlayerNameKo(),
+                data.playerName(), data.fullName(), aliases.get(EntityNameNormalizer.normalize(target.name())));
+        var enriched = new PostTransferContext(row.getPostId(), row.getContextOrder(), player.getId(),
+                row.getFromTeamId(), row.getToTeamId(), row.getPlayerName(), row.getPlayerNameKo(),
+                row.getFromTeamName(), row.getToTeamName(), row.getStage(), row.getEvidence());
+        if (!row.fillMissingFrom(enriched)) return false;
+        linkContexts(target.postId(), List.of(row));
+        resolveFailureRecords(row);
+        return true;
+    }
+
     private void resolveFailureRecords(PostTransferContext row) {
         if (row.getPlayerId() != null) {
             markResolved(row.getPostId(), "PLAYER", row.getPlayerName());
