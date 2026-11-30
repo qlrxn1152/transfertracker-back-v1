@@ -41,6 +41,22 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
     @Query("select tp.player from TeamPlayer tp where tp.team.id = :teamId and tp.player.id in :playerIds")
     List<Player> findCandidatesOnTeam(@Param("teamId") Long teamId, @Param("playerIds") Collection<Long> playerIds);
 
+    @Query("""
+            select distinct t.player from Transfer t
+            where t.player.id in :playerIds
+              and t.transferDate <= :asOf
+              and t.inTeam.id = :teamId
+              and not exists (
+                  select newer.id from Transfer newer
+                  where newer.player = t.player
+                    and newer.transferDate <= :asOf
+                    and (newer.transferDate > t.transferDate
+                      or (newer.transferDate = t.transferDate and newer.inTeam.id <> t.inTeam.id))
+              )
+            """)
+    List<Player> findCandidatesOnHistoricalTeam(@Param("teamId") Long teamId,
+            @Param("playerIds") Collection<Long> playerIds, @Param("asOf") java.time.LocalDate asOf);
+
     List<Player> findAllByApiFootballIdIn(Collection<Long> apiFootballIds);
 
 
