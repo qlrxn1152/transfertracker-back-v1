@@ -54,13 +54,15 @@ public class TeamSyncTxService {
         Long teamApiId = teamSyncData.teamApiId();
         String teamName = teamSyncData.teamName();
 
-        return teamRepository.findByApiFootballId(teamApiId)
+        Team team = teamRepository.findByApiFootballId(teamApiId)
                 .orElseGet(() -> teamRepository.save(
                         Team.createTeam(
                                 teamName,
                                 teamApiId
                         )
                 ));
+        teamRepository.registerAliases(team, team.getTeamName(), team.getTeamNameKo(), teamName);
+        return team;
     }
 
 
