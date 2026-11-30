@@ -36,7 +36,7 @@ public class PostItemResponseDto {
 
     public PostItemResponseDto withNewsAnalysis(Post post, java.util.List<PostTransferPreview> contexts) {
         this.newsType = post.getNewsType() == null ? null : post.getNewsType().name();
-        this.transferContexts = contexts;
+        this.transferContexts = PostTransferPreview.preserveLegacy(contexts, transferPreview);
         return this;
     }
 
