@@ -33,5 +33,15 @@ public class MemberNotificationController {
         inbox.readAll(memberId(jwt));
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        inbox.delete(memberId(jwt), id);
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
+    @DeleteMapping
+    public ResponseEntity<Void> deleteAll(@AuthenticationPrincipal Jwt jwt) {
+        inbox.deleteAll(memberId(jwt));
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
     private Long memberId(Jwt jwt) { return Long.valueOf(jwt.getSubject()); }
 }
