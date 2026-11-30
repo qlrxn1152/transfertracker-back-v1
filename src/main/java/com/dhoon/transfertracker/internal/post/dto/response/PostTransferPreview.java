@@ -56,6 +56,18 @@ public record PostTransferPreview(
                 origin, destination, players, teams);
     }
 
+    public static PostTransferPreview fromContext(com.dhoon.transfertracker.internal.post.domain.PostTransferContext c,
+            java.util.Map<Long, Player> players, java.util.Map<Long, Team> teams) {
+        Player p = c.getPlayerId() == null ? null : players.get(c.getPlayerId());
+        Team f = c.getFromTeamId() == null ? null : teams.get(c.getFromTeamId());
+        Team t = c.getToTeamId() == null ? null : teams.get(c.getToTeamId());
+        var subject = p == null ? new PlayerSummary(null,
+                c.getPlayerNameKo() == null ? c.getPlayerName() : c.getPlayerNameKo(), null) : PlayerSummary.from(p);
+        var origin = f == null ? (c.getFromTeamName() == null ? null : new TeamSummary(null, c.getFromTeamName(), null)) : TeamSummary.from(f);
+        var destination = t == null ? (c.getToTeamName() == null ? null : new TeamSummary(null, c.getToTeamName(), null)) : TeamSummary.from(t);
+        return new PostTransferPreview(c.getStage(), subject, origin, destination, List.of(), List.of());
+    }
+
     private static TeamSummary findTeam(List<TeamSummary> teams, Long id) {
         if (id == null) return null;
         return teams.stream().filter(t -> Objects.equals(t.teamId(), id)).findFirst().orElse(null);
