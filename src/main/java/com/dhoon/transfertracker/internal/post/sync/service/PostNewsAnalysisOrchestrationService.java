@@ -14,6 +14,37 @@ public class PostNewsAnalysisOrchestrationService {
     private final PostRepository posts;
     private final PostNewsContextService writer;
     private final OpenAiClient ai;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ExternalContextPlayerResolver externalPlayers;
+
+    private int enrichPlayers(Long id, java.util.Map<String, java.util.List<tools.jackson.databind.JsonNode>> searches,
+            java.util.Map<Long, tools.jackson.databind.JsonNode> histories) {
+        if (externalPlayers == null) return 0;
+        int count = 0;
+        for (var target : writer.missingPlayers(id)) {
+            try {
+                var match = externalPlayers.resolve(target.name(), target.originApiId(), target.asOf(), searches, histories);
+                if (match.isPresent() && writer.attachVerifiedPlayer(target, match.get())) count++;
+            } catch (RuntimeException ex) {
+                log.warn("external_player_enrichment_failed postId={} contextId={} error={}",
+                        id, target.contextId(), ex.getClass().getSimpleName());
+            }
+        }
+        return count;
+    }
+
+    public Result enrichMissingPlayers(Long afterPostId, Integer batchSize) {
+        long cursor = afterPostId == null ? 0 : Math.max(0, afterPostId);
+        int size = batchSize == null ? 10 : Math.clamp(batchSize, 1, 25);
+        var ids = posts.findMissingContextPlayerTargets(cursor, PostSyncStatusType.COMPLETED, PageRequest.of(0, size + 1));
+        boolean completed = ids.size() <= size;
+        var targets = completed ? ids : ids.subList(0, size);
+        var searches = new java.util.HashMap<String, java.util.List<tools.jackson.databind.JsonNode>>();
+        var histories = new java.util.HashMap<Long, tools.jackson.databind.JsonNode>();
+        int count = 0;
+        for (Long id : targets) if (enrichPlayers(id, searches, histories) > 0) count++;
+        return new Result(targets.size(), count, targets.isEmpty() ? cursor : targets.getLast(), completed);
+    }
 
     public boolean analyze(Long id, String article) {
         return analyze(id, article, false);
@@ -26,7 +57,9 @@ public class PostNewsAnalysisOrchestrationService {
             log.warn("news_analysis_api_failed postId={} error={}", id, e.getClass().getSimpleName());
             result = null;
         }
-        return refresh ? writer.store(id, article, result, true) : writer.store(id, article, result);
+        boolean stored = refresh ? writer.store(id, article, result, true) : writer.store(id, article, result);
+        if (stored) enrichPlayers(id, new java.util.HashMap<>(), new java.util.HashMap<>());
+        return stored;
     }
 
     public Result reconcileLinks(Long afterPostId, Integer batchSize) {
