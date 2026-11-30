@@ -45,6 +45,8 @@ public class PostProcessingService {
     private final OpenAiClient openAiClient;
     private final PostMemberNotificationService postMemberNotificationService;
 
+    private final PostNewsAnalysisOrchestrationService newsAnalysis;
+
     public void process(List<PostEventData> posts) {
         List<Long> ids = posts.stream().map(PostEventData::postId).distinct().toList();
         for (int i = 0; i < ids.size(); i += BATCH_SIZE) {
@@ -108,8 +110,15 @@ public class PostProcessingService {
             return List.of();
         }
         return applyResults(claims, results, TeamAssignPostResult::postId,
-                (claim, result) -> txService.completeAssignment(claim,
-                        TransferCandidateReviewService.review(txService, openAiClient, claim.content(), result)));
+                (claim, result) -> {
+                    txService.completeAssignment(claim,
+                            TransferCandidateReviewService.review(txService, openAiClient, claim.content(), result));
+                    try {
+                        if (newsAnalysis != null) newsAnalysis.analyze(claim.postId(), claim.content());
+                    } catch (RuntimeException e) {
+                        log.warn("Independent news analysis failed postId={}", claim.postId(), e);
+                    }
+                });
     }
 
     private List<Long> executeTranslate(List<StepClaim> claims) {
