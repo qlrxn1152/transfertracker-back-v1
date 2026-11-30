@@ -38,6 +38,11 @@ public class PostQueryController {
 
 
 
+    @GetMapping("/api/posts/transfers")
+    public ResponseEntity<PostsResponseDto> getTransferPosts(@RequestParam(defaultValue = "0") int page) {
+        return ResponseEntity.ok(postQueryService.getTransferPosts(page));
+    }
+
     @GetMapping("/api/posts/sources")
     public ResponseEntity<PostSourcesResponseDto> getPostSources() {
         PostSourcesResponseDto response = PostSourcesResponseDto.of(
