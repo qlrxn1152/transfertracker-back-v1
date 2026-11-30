@@ -78,6 +78,7 @@ public class PostSaveTxService {
                 .distinct()
                 .map(this::resolveTeam)
                 .flatMap(java.util.Optional::stream)
+                .distinct()
                 .mapToInt(team -> postTeamRepository.findByTeamIdAndPostId(team.getId(), post.getId())
                         .map(ignored -> 0)
                         .orElseGet(() -> {
@@ -104,9 +105,9 @@ public class PostSaveTxService {
     }
 
     private java.util.Optional<Team> resolveTeam(String teamName) {
-        java.util.List<Team> matches = teamRepository.findAllByAnyDisplayName(teamName);
+        java.util.List<Team> matches = TeamNameResolver.candidates(teamRepository, teamName);
         if (matches.size() != 1) {
-            log.warn("팀 이름 매칭 생략. name={}, matches={}", teamName, matches.size());
+            log.warn("entity_mapping_failure type=TEAM reason={} name={} candidateCount={}", matches.isEmpty() ? "NOT_FOUND" : "AMBIGUOUS", teamName, matches.size());
             return java.util.Optional.empty();
         }
         return java.util.Optional.of(matches.getFirst());
@@ -114,7 +115,7 @@ public class PostSaveTxService {
 
     private Optional<Player> resolvePlayer(String playerName, Long originId) {
         var match = PlayerNameResolver.resolve(playerRepository, playerName, originId);
-        if (match.isEmpty()) log.warn("선수 이름 매칭 생략. name={}, originId={}", playerName, originId);
+        
         return match;
     }
 
@@ -204,11 +205,17 @@ public class PostSaveTxService {
     private boolean assignTransferPreview(Post post, TeamAssignPostResult result) {
         var context = result.transferContext();
         if (!post.isTransferRelated() || context == null || context.playerName() == null
-                || context.playerName().isBlank() || !result.playerNames().contains(context.playerName())) return false;
+                || context.playerName().isBlank() || !result.playerNames().contains(context.playerName())) {
+            if (post.isTransferRelated()) log.info("transfer_preview_skip postId={} reason=NO_VALID_SUBJECT_CONTEXT", post.getId());
+            return false;
+        }
 
         // Require the same unambiguous entities as the existing assignment step.
         var player = resolvePlayer(context.playerName().trim(), originFor(context.playerName().trim(), result));
-        if (player.isEmpty() || postPlayerRepository.findByPlayerIdAndPostId(player.get().getId(), post.getId()).isEmpty()) return false;
+        if (player.isEmpty() || postPlayerRepository.findByPlayerIdAndPostId(player.get().getId(), post.getId()).isEmpty()) {
+            log.warn("transfer_preview_skip postId={} reason=SUBJECT_NOT_RESOLVED name={}", post.getId(), context.playerName());
+            return false;
+        }
 
         Long fromId = resolveTransferTeam(post.getId(), context.fromTeamName(), result.teamNames());
         Long toId = resolveTransferTeam(post.getId(), context.toTeamName(), result.teamNames());
@@ -242,6 +249,8 @@ public class PostSaveTxService {
                     && Objects.equals(stage, post.getTransferStage())) return false;
         }
         post.assignTransferPreview(playerId, fromId, toId, stage);
+        log.info("transfer_preview_saved postId={} playerId={} fromTeamId={} toTeamId={} stage={}",
+                post.getId(), playerId, fromId, toId, stage);
         return true;
     }
 
