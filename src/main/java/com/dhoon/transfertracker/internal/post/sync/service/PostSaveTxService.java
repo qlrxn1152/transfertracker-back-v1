@@ -90,7 +90,7 @@ public class PostSaveTxService {
                 .filter(playerName -> playerName != null && !playerName.isBlank())
                 .map(String::trim)
                 .distinct()
-                .map(this::resolvePlayer)
+                .map(name -> resolvePlayer(name, originFor(name, assignResult)))
                 .flatMap(java.util.Optional::stream)
                 .mapToInt(player -> postPlayerRepository.findByPlayerIdAndPostId(player.getId(), post.getId())
                         .map(ignored -> 0)
@@ -112,13 +112,17 @@ public class PostSaveTxService {
         return java.util.Optional.of(matches.getFirst());
     }
 
-    private java.util.Optional<Player> resolvePlayer(String playerName) {
-        java.util.List<Player> matches = playerRepository.findAllByAnyDisplayName(playerName);
-        if (matches.size() != 1) {
-            log.warn("선수 이름 매칭 생략. name={}, matches={}", playerName, matches.size());
-            return java.util.Optional.empty();
-        }
-        return java.util.Optional.of(matches.getFirst());
+    private Optional<Player> resolvePlayer(String playerName, Long originId) {
+        var match = PlayerNameResolver.resolve(playerRepository, playerName, originId);
+        if (match.isEmpty()) log.warn("선수 이름 매칭 생략. name={}, originId={}", playerName, originId);
+        return match;
+    }
+
+    private Long originFor(String name, TeamAssignPostResult result) {
+        var context = result.transferContext();
+        if (context == null || context.playerName() == null || !name.equals(context.playerName().trim())
+                || context.fromTeamName() == null || !result.teamNames().contains(context.fromTeamName())) return null;
+        return resolveTeam(context.fromTeamName().trim()).map(Team::getId).orElse(null);
     }
 
     public boolean checkExistPost(String externalPostId) {
@@ -203,7 +207,7 @@ public class PostSaveTxService {
                 || context.playerName().isBlank() || !result.playerNames().contains(context.playerName())) return false;
 
         // Require the same unambiguous entities as the existing assignment step.
-        var player = resolvePlayer(context.playerName().trim());
+        var player = resolvePlayer(context.playerName().trim(), originFor(context.playerName().trim(), result));
         if (player.isEmpty() || postPlayerRepository.findByPlayerIdAndPostId(player.get().getId(), post.getId()).isEmpty()) return false;
 
         Long fromId = resolveTransferTeam(post.getId(), context.fromTeamName(), result.teamNames());
@@ -221,7 +225,22 @@ public class PostSaveTxService {
             fromId = null;
             toId = null;
         }
-        post.assignTransferPreview(player.get().getId(), fromId, toId, stage);
+        Long playerId = player.get().getId();
+        if (post.getTransferPlayerId() != null) {
+            if (!Objects.equals(post.getTransferPlayerId(), playerId)) return false;
+            // Retry only fills missing information; never replace already established roles.
+            if (post.getTransferFromTeamId() != null && fromId != null && !Objects.equals(post.getTransferFromTeamId(), fromId)) return false;
+            if (post.getTransferToTeamId() != null && toId != null && !Objects.equals(post.getTransferToTeamId(), toId)) return false;
+            fromId = post.getTransferFromTeamId() == null ? fromId : post.getTransferFromTeamId();
+            toId = post.getTransferToTeamId() == null ? toId : post.getTransferToTeamId();
+            stage = post.getTransferStage() == null ? stage : post.getTransferStage();
+            if (fromId != null && fromId.equals(toId)) return false;
+            if ("CONTRACT_EXTENSION".equals(stage) && (fromId != null || toId != null)) return false;
+            if (Objects.equals(fromId, post.getTransferFromTeamId())
+                    && Objects.equals(toId, post.getTransferToTeamId())
+                    && Objects.equals(stage, post.getTransferStage())) return false;
+        }
+        post.assignTransferPreview(playerId, fromId, toId, stage);
         return true;
     }
 
@@ -236,7 +255,9 @@ public class PostSaveTxService {
         var status = postSyncStatusRepository.findLockedByPostId(result.postId());
         if (status.isPresent() && status.get().getCurrentStepStatus() != PostSyncStatusType.COMPLETED) return false;
         Post post = postRepository.findLockedById(result.postId()).orElse(null);
-        if (post == null || !post.isTransferRelated() || post.getTransferPlayerId() != null
+        if (post == null || !post.isTransferRelated() || (post.getTransferPlayerId() != null
+                    && ("CONTRACT_EXTENSION".equals(post.getTransferStage())
+                        || (post.getTransferFromTeamId() != null && post.getTransferToTeamId() != null && post.getTransferStage() != null)))
                 || PostContentPolicy.isNonNews(post.getContent())) return false;
         assignMappings(post, result);
         return assignTransferPreview(post, result);
