@@ -38,10 +38,11 @@ public class PlayerProfileAliasService {
             var existing = repository.findByApiFootballId(apiFootballId);
             if (existing.isEmpty()) return new SingleResult(apiFootballId, false, 0);
             var player = existing.get();
+            String fullName = EntityAliasGenerator.fullName(EntityAliasGenerator.text(profile, "firstname"),
+                    EntityAliasGenerator.text(profile, "lastname"));
             var aliases = EntityAliasGenerator.names(player.getPlayerName(), player.getPlayerNameKo(),
-                    EntityAliasGenerator.text(profile, "name"),
-                    EntityAliasGenerator.fullName(EntityAliasGenerator.text(profile, "firstname"),
-                            EntityAliasGenerator.text(profile, "lastname")));
+                    EntityAliasGenerator.text(profile, "name"), fullName,
+                    EntityAliasGenerator.shortDisplayName(player.getPlayerName(), fullName));
             aliases.forEach((key, name) -> repository.upsertAlias(player.getId(), name, key));
             return new SingleResult(apiFootballId, true, aliases.size());
         });
@@ -62,7 +63,8 @@ public class PlayerProfileAliasService {
                         EntityAliasGenerator.text(profile, "firstname"),
                         EntityAliasGenerator.text(profile, "lastname"));
                 EntityAliasGenerator.names(player.getPlayerName(), player.getPlayerNameKo(),
-                                EntityAliasGenerator.text(profile, "name"), fullName)
+                                EntityAliasGenerator.text(profile, "name"), fullName,
+                                EntityAliasGenerator.shortDisplayName(player.getPlayerName(), fullName))
                         .forEach((key, name) -> args.add(new Object[]{player.getId(), name, key}));
             }
             if (!args.isEmpty()) jdbc.batchUpdate("""
