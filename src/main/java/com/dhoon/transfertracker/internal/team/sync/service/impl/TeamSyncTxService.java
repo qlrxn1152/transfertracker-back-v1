@@ -91,6 +91,7 @@ public class TeamSyncTxService {
     ) {
 
         Team team = getOrCreateTeamOld(teamData);
+        teamRepository.registerAliases(team, team.getTeamName(), team.getTeamNameKo(), teamData.get("name").asString());
 
         String country = teamData.path("country").isTextual()
                 ? teamData.path("country").asText()
