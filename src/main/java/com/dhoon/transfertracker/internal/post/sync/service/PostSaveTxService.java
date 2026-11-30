@@ -192,6 +192,47 @@ public class PostSaveTxService {
                 .map(p -> Objects.equals(p.getId(), decision.selectedId())).orElse(false);
     }
 
+    @Transactional(readOnly = true)
+    public com.dhoon.transfertracker.internal.post.record.TransferCandidateReview.Request prepareTeamReview(
+            TeamAssignPostResult result, String article, String name) {
+        var post = postRepository.findById(result.postId()).orElse(null);
+        if (post == null || !post.isTransferRelated() || !Objects.equals(post.getContent(), article)
+                || name == null || name.isBlank() || !result.teamNames().contains(name)) return null;
+        var exact = TeamNameResolver.candidates(teamRepository, name);
+        if (exact.size() == 1) return null;
+        var candidates = new java.util.LinkedHashMap<Long, Team>();
+        exact.forEach(t -> candidates.putIfAbsent(t.getId(), t));
+        if (candidates.isEmpty()) {
+            var key = com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(name);
+            if (key.length() < 3) return null;
+            teamRepository.findReviewPrefix(key, PageRequest.of(0, 26))
+                    .forEach(t -> candidates.putIfAbsent(t.getId(), t));
+            teamRepository.findByTeamNameContainingIgnoreCase(name, PageRequest.of(0, 26))
+                    .forEach(t -> candidates.putIfAbsent(t.getId(), t));
+        }
+        if (candidates.isEmpty() || candidates.size() > 25) return null;
+        var entries = candidates.values().stream().map(t ->
+                new com.dhoon.transfertracker.internal.post.record.TransferCandidateReview.Candidate(
+                        t.getId(), t.getTeamName(), teamRepository.findReviewAliases(t.getId(), PageRequest.of(0, 20)),
+                        false)).toList();
+        return new com.dhoon.transfertracker.internal.post.record.TransferCandidateReview.Request(
+                post.getId(), article, "TEAM", name, entries);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean verifyTeamReview(TeamAssignPostResult result, String originalName,
+            com.dhoon.transfertracker.internal.post.record.TransferCandidateReview.Decision decision) {
+        var post = postRepository.findById(result.postId()).orElse(null);
+        if (post == null || decision == null || decision.canonicalName() == null || result.transferContext() == null) return false;
+        var context = result.transferContext();
+        if (Objects.equals(originalName, context.fromTeamName()) && post.getTransferFromTeamId() != null
+                && !Objects.equals(post.getTransferFromTeamId(), decision.selectedId())) return false;
+        if (Objects.equals(originalName, context.toTeamName()) && post.getTransferToTeamId() != null
+                && !Objects.equals(post.getTransferToTeamId(), decision.selectedId())) return false;
+        var candidates = TeamNameResolver.candidates(teamRepository, decision.canonicalName());
+        return candidates.size() == 1 && Objects.equals(candidates.getFirst().getId(), decision.selectedId());
+    }
+
     private Long reviewOrigin(TeamAssignPostResult result) {
         var context = result.transferContext();
         if (context == null || context.fromTeamName() == null || !result.teamNames().contains(context.fromTeamName())) return null;
