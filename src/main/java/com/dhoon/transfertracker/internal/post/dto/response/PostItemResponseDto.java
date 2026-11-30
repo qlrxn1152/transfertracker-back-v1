@@ -31,6 +31,14 @@ public class PostItemResponseDto {
     private String playerName;
 
     private PostTransferPreview transferPreview;
+    private String newsType;
+    private java.util.List<PostTransferPreview> transferContexts;
+
+    public PostItemResponseDto withNewsAnalysis(Post post, java.util.List<PostTransferPreview> contexts) {
+        this.newsType = post.getNewsType() == null ? null : post.getNewsType().name();
+        this.transferContexts = contexts;
+        return this;
+    }
 
     public PostItemResponseDto withTransferPreview(PostTransferPreview preview) {
         this.transferPreview = preview;
@@ -45,6 +53,8 @@ public class PostItemResponseDto {
                 post.getJournalist(),
                 post.getContentCreatedAt(),
                 post.isTransferRelated(),
+                null,
+                null,
                 null,
                 null,
                 null,
@@ -66,6 +76,8 @@ public class PostItemResponseDto {
                 postTeam.getTeam().getDisplayName(),
                 null,
                 null,
+                null,
+                null,
                 null
         );
     }
@@ -85,6 +97,8 @@ public class PostItemResponseDto {
                 null,
                 postPlayer.getPlayer().getId(),
                 postPlayer.getPlayer().getDisplayName(),
+                null,
+                null,
                 null
         );
 
@@ -106,6 +120,8 @@ public class PostItemResponseDto {
 
                 postPlayer.getPlayer().getId(),
                 postPlayer.getPlayer().getDisplayName(),
+                null,
+                null,
                 null
         );
     }
