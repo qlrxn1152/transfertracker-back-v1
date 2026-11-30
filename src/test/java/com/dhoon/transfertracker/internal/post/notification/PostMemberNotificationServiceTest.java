@@ -68,7 +68,7 @@ class PostMemberNotificationServiceTest {
         verify(fcmNotificationService).sendJournalistPostCreatedNotification(JOURNALIST, "device-a", POST_ID);
         verify(fcmNotificationService, never()).sendTeamPostNotification("device-a", "Arsenal", POST_ID);
         verify(memberFcmTokenRepository, times(1)).findAllByMemberId(1L);
-        verify(inbox).save(eq(POST_ID), argThat(rows -> rows.size() == 1 && rows.iterator().next().type() == NotificationInboxService.Type.JOURNALIST));
+        verify(inbox).save(eq(POST_ID), argThat(rows -> rows.size() == 2 && rows.stream().anyMatch(r -> r.type() == NotificationInboxService.Type.JOURNALIST) && rows.stream().anyMatch(r -> r.type() == NotificationInboxService.Type.TEAM)));
     }
 
     @Test
