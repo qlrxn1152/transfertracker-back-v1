@@ -60,9 +60,6 @@ public class Player {
         return new Player(normalizedPlayerName, apiFootballId);
     }
 
-
-
-
     /**
      * 선수의 한국어 이름을 등록하거나 변경한다.
      *
