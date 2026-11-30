@@ -36,7 +36,7 @@ public record PostTransferPreview(
 
         PlayerSummary explicit = post.getTransferPlayerId() == null ? null : players.stream()
                 .filter(p -> Objects.equals(p.playerId(), post.getTransferPlayerId())).findFirst().orElse(null);
-        PlayerSummary subject = explicit != null ? explicit : players.size() == 1 ? players.getFirst() : null;
+        PlayerSummary subject = explicit;
         TeamSummary origin = explicit == null ? null : findTeam(teams, post.getTransferFromTeamId());
         TeamSummary destination = explicit == null ? null : findTeam(teams, post.getTransferToTeamId());
         if (origin != null && destination != null && Objects.equals(origin.teamId(), destination.teamId())) {
