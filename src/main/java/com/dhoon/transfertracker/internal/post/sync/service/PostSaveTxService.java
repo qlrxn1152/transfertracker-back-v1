@@ -197,17 +197,17 @@ public class PostSaveTxService {
         status.complete();
     }
 
-    private void assignTransferPreview(Post post, TeamAssignPostResult result) {
+    private boolean assignTransferPreview(Post post, TeamAssignPostResult result) {
         var context = result.transferContext();
         if (!post.isTransferRelated() || context == null || context.playerName() == null
-                || !result.playerNames().contains(context.playerName())) return;
+                || context.playerName().isBlank() || !result.playerNames().contains(context.playerName())) return false;
 
         // Require the same unambiguous entities as the existing assignment step.
         var player = resolvePlayer(context.playerName().trim());
-        if (player.isEmpty()) return;
+        if (player.isEmpty() || postPlayerRepository.findByPlayerIdAndPostId(player.get().getId(), post.getId()).isEmpty()) return false;
 
-        Long fromId = resolveTransferTeam(context.fromTeamName(), result.teamNames());
-        Long toId = resolveTransferTeam(context.toTeamName(), result.teamNames());
+        Long fromId = resolveTransferTeam(post.getId(), context.fromTeamName(), result.teamNames());
+        Long toId = resolveTransferTeam(post.getId(), context.toTeamName(), result.teamNames());
         if (fromId != null && fromId.equals(toId)) {
             fromId = null;
             toId = null;
@@ -222,11 +222,23 @@ public class PostSaveTxService {
             toId = null;
         }
         post.assignTransferPreview(player.get().getId(), fromId, toId, stage);
+        return true;
     }
 
-    private Long resolveTransferTeam(String name, List<String> assignedNames) {
+    private Long resolveTransferTeam(Long postId, String name, List<String> assignedNames) {
         if (name == null || name.isBlank() || !assignedNames.contains(name)) return null;
-        return resolveTeam(name.trim()).map(Team::getId).orElse(null);
+        return resolveTeam(name.trim()).map(Team::getId)
+                .filter(id -> postTeamRepository.findByTeamIdAndPostId(id, postId).isPresent()).orElse(null);
+    }
+
+    // Historical enrichment must not restart processing or send notifications.
+    public boolean assignTransferPreviewForBackfill(TeamAssignPostResult result) {
+        var status = postSyncStatusRepository.findLockedByPostId(result.postId());
+        if (status.isPresent() && status.get().getCurrentStepStatus() != PostSyncStatusType.COMPLETED) return false;
+        Post post = postRepository.findLockedById(result.postId()).orElse(null);
+        if (post == null || !post.isTransferRelated() || post.getTransferPlayerId() != null
+                || PostContentPolicy.isNonNews(post.getContent())) return false;
+        return assignTransferPreview(post, result);
     }
 
     public void completeTranslation(StepClaim claim, TranslationResult result) {
