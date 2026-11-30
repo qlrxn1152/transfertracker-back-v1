@@ -205,8 +205,10 @@ public class OpenAiClient {
                     - If no relevant player is identified, return an empty playerNames array.
 
                     Transfer context rules:
-                    - Include transferContext only for a single clearly identified transfer subject.
-                    - Return null for unrelated news or ambiguous/multiple transfer subjects.
+                    - Include transferContext for the single main transfer subject of the lead news, even if a secondary target is mentioned separately.
+                    - Return null for unrelated news or multiple equally important/ambiguous transfer subjects.
+                    - Do not use a secondary target merely because its name is easier to identify.
+                    - Example: Club A bids for Club B's Jack Grealish and also pursues Igor Paixao: main subject Jack Grealish, origin Club B, destination Club A, BID_SUBMITTED.
                     - playerName must exactly match an entry in playerNames.
                     - fromTeamName and toTeamName must exactly match entries in teamNames.
                     - Identify origin and destination ONLY when explicitly supported by the post.
@@ -216,7 +218,7 @@ public class OpenAiClient {
                     - OFFICIAL requires explicit club/official confirmation; a journalist report alone is not official.
                     - HERE_WE_GO requires that exact expression, not merely a confident report.
                     - Do not promote a rumour to a confirmed move.
-                    - Always include transferContext, using JSON null when uncertain.
+                    - Always include transferContext, using JSON null when uncertain. Otherwise return an object with playerName, fromTeamName, toTeamName, stage keys.
 
                     Data integrity rules:
                     - Preserve each postId exactly.
