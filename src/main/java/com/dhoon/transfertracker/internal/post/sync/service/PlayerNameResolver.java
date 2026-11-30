@@ -5,6 +5,7 @@ import com.dhoon.transfertracker.internal.player.repository.PlayerRepository;
 import java.util.List;
 import java.util.Optional;
 
+@lombok.extern.slf4j.Slf4j
 final class PlayerNameResolver {
     private PlayerNameResolver() {}
 
@@ -12,8 +13,15 @@ final class PlayerNameResolver {
         String normalized = name.strip();
         List<Player> candidates = repository.findAllByAnyDisplayName(normalized);
         if (candidates.isEmpty()) {
+            String key = com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(normalized);
+            if (!key.isBlank()) candidates = repository.findAllByAliasKey(key);
+        }
+        if (candidates.isEmpty()) {
             String abbreviation = abbreviate(normalized);
-            if (abbreviation == null) return Optional.empty();
+            if (abbreviation == null) {
+                log.warn("entity_mapping_failure type=PLAYER reason=NOT_FOUND name={}", normalized);
+                return Optional.empty();
+            }
             candidates = repository.findAllByAnyDisplayName(abbreviation);
         }
         if (candidates.size() == 1) return Optional.of(candidates.getFirst());
@@ -22,6 +30,8 @@ final class PlayerNameResolver {
             var contextual = repository.findCandidatesOnTeam(originTeamId, ids);
             if (contextual.size() == 1) return Optional.of(contextual.getFirst());
         }
+        log.warn("entity_mapping_failure type=PLAYER reason={} name={} candidateCount={} originTeamId={}",
+                candidates.isEmpty() ? "NOT_FOUND" : "AMBIGUOUS", normalized, candidates.size(), originTeamId);
         return Optional.empty();
     }
 
