@@ -23,8 +23,9 @@ public class AdminController {
     @PostMapping("/api/admin/posts/news-analysis/backfill")
     public ResponseEntity<com.dhoon.transfertracker.internal.post.sync.service.PostNewsAnalysisOrchestrationService.Result> backfillNewsAnalysis(
             @RequestParam(required = false) Long afterPostId,
-            @RequestParam(required = false) Integer batchSize) {
-        return ResponseEntity.ok(newsAnalysis.backfill(afterPostId, batchSize));
+            @RequestParam(required = false) Integer batchSize,
+            @RequestParam(defaultValue = "false") boolean refresh) {
+        return ResponseEntity.ok(newsAnalysis.backfill(afterPostId, batchSize, refresh));
     }
 
     @PostMapping("/api/admin/posts/{postId}/retry")
