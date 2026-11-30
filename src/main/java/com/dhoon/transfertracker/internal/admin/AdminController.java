@@ -25,6 +25,13 @@ public class AdminController {
         return ResponseEntity.ok().build();
     }
 
+    @PostMapping("/api/admin/posts/transfer-previews/backfill")
+    public ResponseEntity<PostMappingBackfillService.TransferPreviewBackfillResult> backfillTransferPreviews(
+            @RequestParam(required = false) Long afterPostId,
+            @RequestParam(required = false) Integer batchSize) {
+        return ResponseEntity.ok(postMappingBackfillService.backfillTransferPreviews(afterPostId, batchSize));
+    }
+
     @PostMapping("/api/admin/posts/mappings/backfill")
     public ResponseEntity<PostMappingBackfillService.PostMappingBackfillResult> backfillPostMappings(
             @RequestParam(required = false) Long afterPostId,
