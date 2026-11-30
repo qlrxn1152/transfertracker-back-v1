@@ -38,5 +38,13 @@ public interface PostTeamRepository extends JpaRepository<PostTeam, Long> {
             """)
     List<PostTeam> findAllByPostId(Long postId);
 
+    @Query("""
+            select pt from PostTeam pt
+            join fetch pt.team
+            where pt.post.id in :postIds
+            order by pt.id asc
+            """)
+    List<PostTeam> findAllByPostIds(@org.springframework.data.repository.query.Param("postIds") java.util.Collection<Long> postIds);
+
     Optional<PostTeam> findByTeamIdAndPostId(Long teamId, Long postId);
 }
