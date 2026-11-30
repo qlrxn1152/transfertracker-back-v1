@@ -20,6 +20,13 @@ public class AdminController {
 
     private final com.dhoon.transfertracker.internal.post.sync.service.PostNewsAnalysisOrchestrationService newsAnalysis;
 
+    @PostMapping("/api/admin/posts/news-analysis/reconcile-links")
+    public ResponseEntity<com.dhoon.transfertracker.internal.post.sync.service.PostNewsAnalysisOrchestrationService.Result> reconcileNewsLinks(
+            @RequestParam(required = false) Long afterPostId,
+            @RequestParam(required = false) Integer batchSize) {
+        return ResponseEntity.ok(newsAnalysis.reconcileLinks(afterPostId, batchSize));
+    }
+
     @PostMapping("/api/admin/posts/news-analysis/backfill")
     public ResponseEntity<com.dhoon.transfertracker.internal.post.sync.service.PostNewsAnalysisOrchestrationService.Result> backfillNewsAnalysis(
             @RequestParam(required = false) Long afterPostId,
