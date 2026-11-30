@@ -53,4 +53,15 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
 
     @Query("select a.player from PlayerAlias a where a.normalizedName = :normalizedName")
     List<Player> findAllByAliasKey(@org.springframework.data.repository.query.Param("normalizedName") String normalizedName);
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true)
+    @Query(value = "INSERT INTO player_alias (player_id, alias_name, normalized_name) VALUES (:id, :name, :key) ON DUPLICATE KEY UPDATE alias_id = alias_id", nativeQuery = true)
+    int upsertAlias(@org.springframework.data.repository.query.Param("id") Long id,
+                    @org.springframework.data.repository.query.Param("name") String name,
+                    @org.springframework.data.repository.query.Param("key") String key);
+
+    default void registerAliases(Player entity, String... names) {
+        if (entity.getId() == null) return;
+        com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.names(names)
+                .forEach((key, name) -> upsertAlias(entity.getId(), name, key));
+    }
 }
