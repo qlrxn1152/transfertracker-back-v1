@@ -67,25 +67,33 @@ public class TeamPlayerSyncTxService {
     private Player getOrCreatePlayer(JsonNode playerData) {
         long playerApiId = playerData.get("id").asLong();
 
-        return playerRepository.findByApiFootballId(playerApiId)
+        Player player = playerRepository.findByApiFootballId(playerApiId)
                 .orElseGet(() -> playerRepository.save(
                         Player.of(
                                 playerData.get("name").asString(),
                                 playerData.get("id").asLong()
                         ))
                 );
+        playerRepository.registerAliases(player, player.getPlayerName(), player.getPlayerNameKo(),
+                playerData.get("name").asString(),
+                com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.fullName(
+                        com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.text(playerData, "firstname"),
+                        com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.text(playerData, "lastname")));
+        return player;
     }
 
     private Team getOrCreateTeam(JsonNode teamData) {
         long teamApiId = teamData.get("id").asLong();
 
-        return teamRepository.findByApiFootballId(teamApiId)
+        Team team = teamRepository.findByApiFootballId(teamApiId)
                 .orElseGet(() -> teamRepository.save(
                         Team.createTeam(
                                 teamData.get("name").asString(),
                                 teamData.get("id").asLong()
                         )
                 ));
+        teamRepository.registerAliases(team, team.getTeamName(), team.getTeamNameKo(), teamData.get("name").asString());
+        return team;
     }
 
 }
