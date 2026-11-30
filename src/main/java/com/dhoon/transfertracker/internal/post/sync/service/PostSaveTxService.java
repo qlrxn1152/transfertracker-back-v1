@@ -324,48 +324,68 @@ public class PostSaveTxService {
             return false;
         }
 
-        // Require the same unambiguous entities as the existing assignment step.
-        var player = resolvePlayer(context.playerName().trim(), originFor(context.playerName().trim(), result), post.getId(), post.getContentCreatedAt().toLocalDate());
-        if (player.isEmpty() || postPlayerRepository.findByPlayerIdAndPostId(player.get().getId(), post.getId()).isEmpty()) {
-            log.warn("transfer_preview_skip postId={} reason=SUBJECT_NOT_RESOLVED name={}", post.getId(), context.playerName());
-            return false;
-        }
-
-        Long fromId = resolveTransferTeam(post.getId(), context.fromTeamName(), result.teamNames());
-        Long toId = resolveTransferTeam(post.getId(), context.toTeamName(), result.teamNames());
-        if (fromId != null && fromId.equals(toId)) {
-            fromId = null;
-            toId = null;
-        }
+        String playerName = safeContextName(context.playerName(), result.playerNames());
+        if (playerName == null) return false;
+        var player = resolvePlayer(playerName, originFor(playerName, result), post.getId(), post.getContentCreatedAt().toLocalDate());
+        Long playerId = player.filter(p -> postPlayerRepository.findByPlayerIdAndPostId(p.getId(), post.getId()).isPresent())
+                .map(Player::getId).orElse(null);
+        String fromName = safeContextName(context.fromTeamName(), result.teamNames());
+        String toName = safeContextName(context.toTeamName(), result.teamNames());
+        Long fromId = resolveTransferTeam(post.getId(), fromName, result.teamNames());
+        Long toId = resolveTransferTeam(post.getId(), toName, result.teamNames());
         String stage = context.stage();
         if (stage != null && !java.util.Set.of("INTEREST", "NEGOTIATING", "BID_SUBMITTED",
-                "AGREEMENT", "HERE_WE_GO", "OFFICIAL", "CONTRACT_EXTENSION").contains(stage)) {
-            stage = null;
-        }
+                "AGREEMENT", "HERE_WE_GO", "OFFICIAL", "CONTRACT_EXTENSION").contains(stage)) stage = null;
+        // Never merge partial roles across different subjects or conflicting prior evidence.
+        if (conflicts(post.getTransferPlayerId(), playerId)
+                || conflicts(post.getTransferFromTeamId(), fromId)
+                || conflicts(post.getTransferToTeamId(), toId)
+                || conflicts(post.getTransferStage(), stage)
+                || !compatibleName(post.getTransferPlayerName(), playerName, post.getTransferPlayerId(), playerId)
+                || !compatibleName(post.getTransferFromTeamName(), fromName, post.getTransferFromTeamId(), fromId)
+                || !compatibleName(post.getTransferToTeamName(), toName, post.getTransferToTeamId(), toId)) return false;
+        if (post.getTransferPlayerId() != null && playerId == null) return false;
+        if (post.getTransferPlayerId() == null && post.getTransferPlayerName() != null
+                && !sameName(post.getTransferPlayerName(), playerName)) return false;
+        playerId = keep(post.getTransferPlayerId(), playerId);
+        fromId = keep(post.getTransferFromTeamId(), fromId);
+        toId = keep(post.getTransferToTeamId(), toId);
+        stage = keep(post.getTransferStage(), stage);
+        playerName = keep(post.getTransferPlayerName(), playerName);
+        fromName = keep(post.getTransferFromTeamName(), fromName);
+        toName = keep(post.getTransferToTeamName(), toName);
         if ("CONTRACT_EXTENSION".equals(stage)) {
-            fromId = null;
-            toId = null;
-        }
-        Long playerId = player.get().getId();
-        if (post.getTransferPlayerId() != null) {
-            if (!Objects.equals(post.getTransferPlayerId(), playerId)) return false;
-            // Retry only fills missing information; never replace already established roles.
-            if (post.getTransferStage() != null && stage != null && !Objects.equals(post.getTransferStage(), stage)) return false;
-            if (post.getTransferFromTeamId() != null && fromId != null && !Objects.equals(post.getTransferFromTeamId(), fromId)) return false;
-            if (post.getTransferToTeamId() != null && toId != null && !Objects.equals(post.getTransferToTeamId(), toId)) return false;
-            fromId = post.getTransferFromTeamId() == null ? fromId : post.getTransferFromTeamId();
-            toId = post.getTransferToTeamId() == null ? toId : post.getTransferToTeamId();
-            stage = post.getTransferStage() == null ? stage : post.getTransferStage();
-            if (fromId != null && fromId.equals(toId)) return false;
-            if ("CONTRACT_EXTENSION".equals(stage) && (fromId != null || toId != null)) return false;
-            if (Objects.equals(fromId, post.getTransferFromTeamId())
-                    && Objects.equals(toId, post.getTransferToTeamId())
-                    && Objects.equals(stage, post.getTransferStage())) return false;
-        }
-        post.assignTransferPreview(playerId, fromId, toId, stage);
+            if (post.getTransferFromTeamId() != null || post.getTransferToTeamId() != null
+                    || post.getTransferFromTeamName() != null || post.getTransferToTeamName() != null) return false;
+            fromId = null; toId = null; fromName = null; toName = null;
+        } else if ((fromId != null && fromId.equals(toId)) || sameName(fromName, toName)) return false;
+        if (Objects.equals(playerId, post.getTransferPlayerId())
+                && Objects.equals(fromId, post.getTransferFromTeamId())
+                && Objects.equals(toId, post.getTransferToTeamId())
+                && Objects.equals(stage, post.getTransferStage())
+                && Objects.equals(playerName, post.getTransferPlayerName())
+                && Objects.equals(fromName, post.getTransferFromTeamName())
+                && Objects.equals(toName, post.getTransferToTeamName())) return false;
+        post.assignTransferPreview(playerId, fromId, toId, stage, playerName, fromName, toName);
         log.info("transfer_preview_saved postId={} playerId={} fromTeamId={} toTeamId={} stage={}",
                 post.getId(), playerId, fromId, toId, stage);
         return true;
+    }
+
+    private static String safeContextName(String name, List<String> names) {
+        return name == null || name.isBlank() || name.length() > 255 || !names.contains(name) ? null : name.strip();
+    }
+    private static <T> T keep(T existing, T incoming) { return existing == null ? incoming : existing; }
+    private static boolean conflicts(Object existing, Object incoming) {
+        return existing != null && incoming != null && !existing.equals(incoming);
+    }
+    private static boolean sameName(String a, String b) {
+        return a != null && b != null && com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(a)
+                .equals(com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(b));
+    }
+    private static boolean compatibleName(String oldName, String newName, Long oldId, Long newId) {
+        return oldName == null || newName == null || sameName(oldName, newName)
+                || (oldId != null && oldId.equals(newId));
     }
 
     private Long resolveTransferTeam(Long postId, String name, List<String> assignedNames) {
