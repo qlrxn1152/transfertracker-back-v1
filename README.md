@@ -55,6 +55,7 @@ VEYRO(기존 TransferTracker)는 여러 외부 데이터 소스에 분산된 축
 | 경기 (Fixture) | 날짜·리그별 경기 일정, 진행 중 경기, 팀별 최근·예정 경기, 경기 결과 및 상세 이벤트·라인업 조회 |
 | 리그 순위 (Standing) | 리그·시즌별 순위 조회 및 자동 동기화 |
 | 대회 (Competition) | 대회 시즌 정보 관리 및 동기화 |
+| 통계 및 랭킹 | 경기별 팀·선수 통계, 선수 시즌 통계, 득점·도움 랭킹 조회 |
 | 선수·팀 (Player / Team) | 선수 검색, 팀 상세, 현재 소속 선수단, 한국어 표시 이름 및 외부 데이터 동기화 |
 | 이적 (Transfer) | 선수 이적 이력 수집 및 조회 |
 | 뉴스 (Post) | X API 게시물 수집, OpenAI 기반 팀·선수 분류 및 한국어 번역 |
@@ -121,16 +122,14 @@ flowchart LR
 | Persistence | Spring Data JPA, Hibernate, QueryDSL |
 | Database / Migration | MySQL 8.4, Flyway |
 | Infrastructure | Docker, Docker Compose |
-| Messaging / Push | Spring Kafka, Firebase Cloud Messaging |
+| Messaging / Push | Spring Kafka (local 프로필), Firebase Cloud Messaging |
 | Monitoring | Spring Boot Actuator, Micrometer, Prometheus registry |
 | Testing / Performance | JUnit 5, Mockito, AssertJ, MockMvc, Testcontainers, k6 |
 | External APIs | API-Football, X API, OpenAI API |
 
 ## 시스템 아키텍처
 
-![VEYRO 시스템 아키텍처](docs/images/standard-diagram.png)
-
-> 기존 설계 이미지입니다. 최신 기능의 전체 관계를 모두 표현하지 않을 수 있습니다.
+[최신 시스템 아키텍처 및 처리 흐름](docs/architecture.md)
 
 도메인별 패키지를 구성하고 조회(Query), 동기화(Sync), 명령(Command), 번역(Translation) 등의 책임을 분리합니다.
 
@@ -157,9 +156,7 @@ flowchart TD
 
 ## 데이터베이스 설계
 
-![VEYRO ERD](docs/images/erd.png)
-
-> 기존 ERD이며 경기·인증 세션·알림함 등 최신 스키마는 Flyway 마이그레이션을 참고하세요.
+[최신 도메인별 ERD](docs/erd.md)
 
 - Player와 TeamPlayer를 분리하여 선수 기본 정보와 현재 소속 팀을 관리합니다.
 - Transfer는 선수의 이적 이력을 별도로 관리합니다.
@@ -204,7 +201,8 @@ docker compose up -d
 | 문서 | 내용 |
 | --- | --- |
 | [아키텍처](docs/architecture.md) | 시스템 및 데이터베이스 구조 |
-| [도메인 설계](docs/domain-design.md) | 도메인 책임과 비즈니스 규칙 |
+| [ERD](docs/erd.md) | 축구 데이터, 경기, 통계, 게시물, 회원·인증·알림 테이블 관계 |
+| [도메인 설계](docs/domain-design.md) | 초기 도메인 책임과 비즈니스 규칙 |
 | [ADR-001](docs/decisions/ADR-001-transaction-boundary.md) | 외부 API 호출과 DB 트랜잭션 분리 |
 | [인증 세션](docs/auth-refresh-session.md) | Refresh Token Rotation 및 배포 계약 |
 | [테스트 설계](docs/testing/testing.md) | 테스트 범위 및 검증 전략 |
