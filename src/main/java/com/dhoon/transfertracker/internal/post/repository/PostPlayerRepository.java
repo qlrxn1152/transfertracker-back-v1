@@ -11,6 +11,14 @@ import java.util.Optional;
 
 public interface PostPlayerRepository extends JpaRepository<PostPlayer, Long> {
 
+    @Query("""
+            select pp from PostPlayer pp
+            join fetch pp.player
+            where pp.post.id in :postIds
+            order by pp.id asc
+            """)
+    List<PostPlayer> findAllByPostIds(@org.springframework.data.repository.query.Param("postIds") java.util.Collection<Long> postIds);
+
     Optional<PostPlayer> findByPlayerIdAndPostId(Long playerId, Long postId);
 
     @Query("""
