@@ -68,6 +68,14 @@ final class TransferCandidateReviewService {
         if (!Objects.equals(c.name(), decision.canonicalName()) && !c.aliases().contains(decision.canonicalName())) return false;
         String evidence = EntityNameNormalizer.normalize(decision.articleEvidence());
         if (evidence.length() < 3) return false;
+        // The article may mention multiple players/clubs. Evidence must also relate
+        // to the originally extracted subject, not merely another named entity.
+        String extracted = EntityNameNormalizer.normalize(request.extractedName());
+        boolean extractedMatchesCandidate = java.util.stream.Stream.concat(
+                java.util.stream.Stream.of(c.name()), c.aliases().stream())
+                .anyMatch(n -> extracted.equals(EntityNameNormalizer.normalize(n)));
+        if (!evidence.equals(extracted) && !extractedMatchesCandidate
+                && !closeSpelling(extracted, evidence)) return false;
         // A literal name match is strong evidence; otherwise require club evidence plus
         // the same extracted name in the article. The latter never bypasses the resolver.
         var literalMatches = request.candidates().stream().filter(candidateEntry ->
@@ -79,5 +87,16 @@ final class TransferCandidateReviewService {
                 && request.candidates().stream().filter(TransferCandidateReview.Candidate::originEvidence).count() == 1
                 && (literalMatches.stream().anyMatch(m -> Objects.equals(m.id(), c.id()))
                     || evidence.equals(EntityNameNormalizer.normalize(request.extractedName())));
+    }
+    private static boolean closeSpelling(String a, String b) {
+        if (a.length() < 6 || b.length() < 6 || Math.abs(a.length() - b.length()) > 1) return false;
+        int i = 0, j = 0, differences = 0;
+        while (i < a.length() && j < b.length()) {
+            if (a.charAt(i) == b.charAt(j)) { i++; j++; continue; }
+            if (++differences > 1) return false;
+            if (a.length() >= b.length()) i++;
+            if (b.length() >= a.length()) j++;
+        }
+        return differences + a.length() - i + b.length() - j <= 1;
     }
 }
