@@ -198,8 +198,12 @@ public class OpenAiClient {
                     - Identify football players directly relevant to the main news.
                     - Multiple players may be selected for one post.
                     - Extract player names explicitly mentioned in the post.
-                    - Preserve player names exactly as written in the post.
-                    - Do not expand surnames or infer full names.
+                    - Return standard Latin-script football display names when the identity is clear, including for Korean-language posts (e.g. 데클란 라이스 -> Declan Rice).
+                    - Preserve original names as a fallback when transliteration is uncertain.
+                    - Do not expand an ambiguous surname or guess a different player's identity.
+                    - Use the same spelling in playerNames and transferContext.playerName.
+                    - For club names use standard English display names; prefer Paris Saint Germain, AS Roma, Swansea when those clubs are clearly identified.
+                    - Distinguish personal terms agreement from agreement between clubs; do not claim an official transfer without confirmation.
                     - Do not invent player names.
                     - Exclude players mentioned only as unrelated historical context.
                     - If no relevant player is identified, return an empty playerNames array.
