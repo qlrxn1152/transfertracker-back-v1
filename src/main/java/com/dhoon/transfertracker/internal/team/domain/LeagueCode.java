@@ -151,8 +151,15 @@ public enum LeagueCode {
     private boolean isAutomaticSyncTarget() {
 
         return switch (this) {
+
             case EPL, LA_LIGA, BUNDESLIGA,
                  SERIE_A, LIGUE_1, K_LEAGUE,
+                 PRIMEIRA_LIGA, EREDIVISIE,
+                 BELGIAN_PRO_LEAGUE, SUPER_LIG,
+                 AUSTRIAN_BUNDESLIGA, SWISS_SUPER_LEAGUE,
+                 SCOTTISH_PREMIERSHIP, GREEK_SUPER_LEAGUE,
+                 CZECH_LIGA, DANISH_SUPERLIGA,
+                 ELITESERIEN, ALLSVENSKAN, J_LEAGUE,
                  CHAMPIONS_LEAGUE, EUROPA_LEAGUE,
                  CONFERENCE_LEAGUE, FA_CUP, EFL_CUP,
                  WORLD_CUP -> true;
