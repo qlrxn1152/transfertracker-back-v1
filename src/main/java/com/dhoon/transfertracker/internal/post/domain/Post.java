@@ -43,6 +43,26 @@ public class Post {
     @Column(name = "is_transfer_related", nullable = false)
     private boolean transferRelated;
 
+    @Column(name = "transfer_player_id")
+    private Long transferPlayerId;
+
+    @Column(name = "transfer_from_team_id")
+    private Long transferFromTeamId;
+
+    @Column(name = "transfer_to_team_id")
+    private Long transferToTeamId;
+
+    @Column(name = "transfer_stage", length = 32)
+    private String transferStage;
+
+    public void assignTransferPreview(Long playerId, Long fromTeamId, Long toTeamId, String stage) {
+        if (!transferRelated || playerId == null) return;
+        this.transferPlayerId = playerId;
+        this.transferFromTeamId = fromTeamId;
+        this.transferToTeamId = java.util.Objects.equals(fromTeamId, toTeamId) ? null : toTeamId;
+        this.transferStage = stage;
+    }
+
     public static Post createPost(PostJournalist journalist, String content, String externalPostId, boolean transferRelated) {
         return new Post(journalist, content, externalPostId, transferRelated);
     }
