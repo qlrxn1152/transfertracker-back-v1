@@ -4,6 +4,8 @@ import com.dhoon.transfertracker.external.fcm.FcmNotificationService;
 import com.dhoon.transfertracker.internal.notification.service.NotificationInboxService;
 import com.dhoon.transfertracker.internal.notification.service.NotificationInboxService.Recipient;
 import com.dhoon.transfertracker.internal.notification.service.NotificationInboxService.Type;
+import com.dhoon.transfertracker.internal.notification.service.NotificationInboxService.Reason;
+import java.util.ArrayList;
 import com.dhoon.transfertracker.internal.member.repository.MemberFavoritePlayerRepository;
 import com.dhoon.transfertracker.internal.member.repository.MemberFavoriteSourcerRepository;
 import com.dhoon.transfertracker.internal.member.repository.MemberFavoriteTeamRepository;
@@ -55,13 +57,13 @@ public class PostMemberNotificationService {
         Post post = postRepository.findById(postId).orElseThrow(NotFoundPostException::new);
         PostJournalist journalist = post.getJournalist();
 
-        // Resolve members independently of device registration. First matching reason wins.
-        Map<Long, Recipient> recipients = new LinkedHashMap<>();
+        // Resolve members independently of device registration. Collect all matching reasons; keep existing push priority.
+        List<Recipient> recipients = new ArrayList<>();
         Map<Long, DeviceNotification> sends = new LinkedHashMap<>();
         memberFavoriteSourcerRepository.findAllByJournalist(journalist).forEach(favorite -> {
             Long id = favorite.getMember().getId();
-            recipients.putIfAbsent(id, new Recipient(id, Type.JOURNALIST,
-                    "[" + journalist.getDisplayerName() + "] 기자의 새로운 소식이 등록됐습니다!"));
+            recipients.add(new Recipient(id, Type.JOURNALIST,
+                    "[" + journalist.getDisplayerName() + "] 기자의 새로운 소식이 등록됐습니다!", new Reason(Type.JOURNALIST, journalist.name(), journalist.getDisplayerName())));
             sends.putIfAbsent(id, token -> fcmNotificationService.sendJournalistPostCreatedNotification(journalist, token, postId));
         });
         postTeamRepository.findAllByPostId(postId).forEach(mapping -> {
@@ -69,8 +71,8 @@ public class PostMemberNotificationService {
             String name = mapping.getTeam().getDisplayName();
             memberFavoriteTeamRepository.findAllByTeamId(teamId).forEach(favorite -> {
                 Long id = favorite.getMember().getId();
-                recipients.putIfAbsent(id, new Recipient(id, Type.TEAM,
-                        "[" + name + "] 팀에 새로운 소식이 등록됐습니다!"));
+                recipients.add(new Recipient(id, Type.TEAM,
+                        "[" + name + "] 팀에 새로운 소식이 등록됐습니다!", new Reason(Type.TEAM, teamId.toString(), name)));
                 sends.putIfAbsent(id, token -> fcmNotificationService.sendTeamPostNotification(token, name, postId));
             });
         });
@@ -79,14 +81,14 @@ public class PostMemberNotificationService {
             String name = mapping.getPlayer().getDisplayName();
             memberFavoritePlayerRepository.findAllByPlayerId(playerId).forEach(favorite -> {
                 Long id = favorite.getMember().getId();
-                recipients.putIfAbsent(id, new Recipient(id, Type.PLAYER,
-                        "[" + name + "] 선수에 새로운 소식이 등록됐습니다!"));
+                recipients.add(new Recipient(id, Type.PLAYER,
+                        "[" + name + "] 선수에 새로운 소식이 등록됐습니다!", new Reason(Type.PLAYER, playerId.toString(), name)));
                 sends.putIfAbsent(id, token -> fcmNotificationService.sendPlayerPostNotification(token, name, postId));
             });
         });
 
         // Persist before looking up device tokens or sending any external requests.
-        inbox.save(postId, recipients.values());
+        inbox.save(postId, recipients);
         Map<String, NotificationTarget> targets = new LinkedHashMap<>();
         sends.forEach((memberId, send) -> memberFcmTokenRepository.findAllByMemberId(memberId)
                 .forEach(device -> {
