@@ -108,7 +108,8 @@ public class PostProcessingService {
             return List.of();
         }
         return applyResults(claims, results, TeamAssignPostResult::postId,
-                (claim, result) -> txService.completeAssignment(claim, result));
+                (claim, result) -> txService.completeAssignment(claim,
+                        TransferCandidateReviewService.review(txService, openAiClient, claim.content(), result)));
     }
 
     private List<Long> executeTranslate(List<StepClaim> claims) {
