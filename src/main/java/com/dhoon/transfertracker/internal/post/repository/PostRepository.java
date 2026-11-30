@@ -25,6 +25,14 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     List<Post> findNewsAnalysisTargets(@Param("cursor") long cursor,
             @Param("completed") PostSyncStatusType completed, Pageable pageable);
 
+    @Query("""
+            select p from Post p where p.id > :cursor
+              and not exists (select 1 from PostSyncStatus s where s.post = p and s.currentStepStatus <> :completed)
+            order by p.id
+            """)
+    List<Post> findNewsRefreshTargets(@Param("cursor") long cursor,
+            @Param("completed") PostSyncStatusType completed, Pageable pageable);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Post p where p.id = :id")
     Optional<Post> findLockedById(@Param("id") Long id);
