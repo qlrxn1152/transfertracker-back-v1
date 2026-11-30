@@ -238,6 +238,7 @@ public class PostSaveTxService {
         Post post = postRepository.findLockedById(result.postId()).orElse(null);
         if (post == null || !post.isTransferRelated() || post.getTransferPlayerId() != null
                 || PostContentPolicy.isNonNews(post.getContent())) return false;
+        assignMappings(post, result);
         return assignTransferPreview(post, result);
     }
 
