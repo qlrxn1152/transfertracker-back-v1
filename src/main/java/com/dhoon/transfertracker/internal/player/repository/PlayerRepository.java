@@ -38,6 +38,9 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
             """)
     List<Player> findAllByAnyDisplayName(@Param("playerName") String playerName);
 
+    @Query("select tp.player from TeamPlayer tp where tp.team.id = :teamId and tp.player.id in :playerIds")
+    List<Player> findCandidatesOnTeam(@Param("teamId") Long teamId, @Param("playerIds") Collection<Long> playerIds);
+
     List<Player> findAllByApiFootballIdIn(Collection<Long> apiFootballIds);
 
 
