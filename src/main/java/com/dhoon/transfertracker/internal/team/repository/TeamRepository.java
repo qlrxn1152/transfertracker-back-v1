@@ -33,4 +33,6 @@ public interface TeamRepository extends JpaRepository<Team, Long> {
 
 
 
+    @Query("select a.team from TeamAlias a where a.normalizedName = :normalizedName")
+    List<Team> findAllByAliasKey(@org.springframework.data.repository.query.Param("normalizedName") String normalizedName);
 }
