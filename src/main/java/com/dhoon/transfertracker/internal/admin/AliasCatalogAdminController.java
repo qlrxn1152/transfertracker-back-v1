@@ -32,6 +32,13 @@ public class AliasCatalogAdminController {
         return profileService.enrich(page);
     }
 
+    @PostMapping("/short-names/backfill")
+    public AliasCatalogBackfillService.ShortNameResult backfillShortNames(
+            @RequestParam(required = false) Long afterId,
+            @RequestParam(required = false) Integer batchSize) {
+        return service.backfillShortNames(afterId, batchSize);
+    }
+
     @PostMapping("/backfill")
     public AliasCatalogBackfillService.Result backfill(
             @RequestParam AliasCatalogBackfillService.Kind kind,
