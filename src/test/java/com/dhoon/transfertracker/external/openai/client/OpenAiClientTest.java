@@ -11,7 +11,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.web.client.RestClientResponseException;
+import com.dhoon.transfertracker.external.openai.exception.OpenAiApiException;
+import com.dhoon.transfertracker.external.openai.exception.OpenAiErrorType;
 
 import java.util.List;
 
@@ -226,10 +227,10 @@ class OpenAiClientTest {
                 openAiClient.translate(targets)
         )
                 .isInstanceOf(
-                        IllegalStateException.class
+                        OpenAiApiException.class
                 )
                 .hasMessage(
-                        "OpenAI 응답에서 output_text를 찾을 수 없습니다."
+                        "OpenAI API Output Text Not Found"
                 );
 
 
@@ -324,8 +325,8 @@ class OpenAiClientTest {
                 openAiClient.translate(targets)
         )
                 .isInstanceOf(
-                        RestClientResponseException.class
-                );
+                        OpenAiApiException.class
+                ).satisfies(error -> assertThat(((OpenAiApiException) error).getHttpStatusCode()).isEqualTo(500));
 
 
         mockServer.verify();
