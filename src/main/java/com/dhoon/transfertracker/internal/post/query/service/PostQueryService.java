@@ -51,6 +51,7 @@ public class PostQueryService {
     private final TeamPlayerRepository teamPlayerRepository;
 
     private final PostQueryTxService queryTxService;
+    private final com.dhoon.transfertracker.internal.post.repository.PostTransferContextRepository contextRepository;
 
     public PostsResponseDto getPosts(int page) {
         validatePageNotNegative(page);
@@ -108,7 +109,8 @@ public class PostQueryService {
         List<PostPlayer> postPlayers = postPlayerRepository.findAllByPostId(postId);
 
         return PostItemResponseDto.createPost(post)
-                .withTransferPreview(PostTransferPreview.from(post, postPlayers, postTeams));
+                .withTransferPreview(PostTransferPreview.from(post, postPlayers, postTeams))
+                .withNewsAnalysis(post, loadContexts(List.of(post)).getOrDefault(postId, List.of()));
     }
 
     public PostsResponseDto getPlayerPosts(Long playerId, int page) {
@@ -154,7 +156,8 @@ public class PostQueryService {
         List<Long> ids = page.getContent().stream().map(postExtractor)
                 .filter(Post::isTransferRelated).map(Post::getId)
                 .filter(Objects::nonNull).distinct().toList();
-        if (ids.isEmpty()) return page.map(mapper);
+        var contexts = loadContexts(page.getContent().stream().map(postExtractor).toList());
+        if (ids.isEmpty()) return page.map(item -> mapper.apply(item).withNewsAnalysis(postExtractor.apply(item), contexts.getOrDefault(postExtractor.apply(item).getId(), List.of())));
 
         Map<Long, List<PostPlayer>> players = postPlayerRepository.findAllByPostIds(ids).stream()
                 .collect(Collectors.groupingBy(mapping -> mapping.getPost().getId()));
@@ -165,8 +168,25 @@ public class PostQueryService {
             Post post = postExtractor.apply(item);
             return mapper.apply(item).withTransferPreview(PostTransferPreview.from(post,
                     players.getOrDefault(post.getId(), List.of()),
-                    teams.getOrDefault(post.getId(), List.of())));
+                    teams.getOrDefault(post.getId(), List.of())))
+                    .withNewsAnalysis(post, contexts.getOrDefault(post.getId(), List.of()));
         });
+    }
+
+    private Map<Long, List<PostTransferPreview>> loadContexts(List<Post> posts) {
+        var ids = posts.stream().filter(p -> "COMPLETED".equals(p.getContextAnalysisStatus()))
+                .map(Post::getId).filter(Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) return Map.of();
+        var rows = contextRepository.findAllByPostIdInOrderByPostIdAscContextOrderAsc(ids);
+        var playerIds = rows.stream().map(c -> c.getPlayerId()).filter(Objects::nonNull).distinct().toList();
+        var teamIds = rows.stream().flatMap(c -> java.util.stream.Stream.of(c.getFromTeamId(), c.getToTeamId()))
+                .filter(Objects::nonNull).distinct().toList();
+        var players = new java.util.HashMap<Long, com.dhoon.transfertracker.internal.player.domain.Player>();
+        var teams = new java.util.HashMap<Long, com.dhoon.transfertracker.internal.team.domain.Team>();
+        if (!playerIds.isEmpty()) playerRepository.findAllById(playerIds).forEach(p -> players.put(p.getId(), p));
+        if (!teamIds.isEmpty()) teamRepository.findAllById(teamIds).forEach(t -> teams.put(t.getId(), t));
+        return rows.stream().collect(Collectors.groupingBy(c -> c.getPostId(),
+                Collectors.mapping(c -> PostTransferPreview.fromContext(c, players, teams), Collectors.toList())));
     }
 
     private Pageable createPostPage(int page) {
