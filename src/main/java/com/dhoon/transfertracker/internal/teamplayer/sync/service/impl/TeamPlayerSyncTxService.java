@@ -74,11 +74,12 @@ public class TeamPlayerSyncTxService {
                                 playerData.get("id").asLong()
                         ))
                 );
+        String fullName = com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.fullName(
+                com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.text(playerData, "firstname"),
+                com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.text(playerData, "lastname"));
         playerRepository.registerAliases(player, player.getPlayerName(), player.getPlayerNameKo(),
-                playerData.get("name").asString(),
-                com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.fullName(
-                        com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.text(playerData, "firstname"),
-                        com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.text(playerData, "lastname")));
+                playerData.get("name").asString(), fullName,
+                com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.shortDisplayName(player.getPlayerName(), fullName));
         return player;
     }
 
