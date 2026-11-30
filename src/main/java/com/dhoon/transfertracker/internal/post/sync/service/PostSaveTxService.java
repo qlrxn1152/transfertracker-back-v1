@@ -108,15 +108,27 @@ public class PostSaveTxService {
         java.util.List<Team> matches = TeamNameResolver.candidates(teamRepository, teamName);
         if (matches.size() != 1) {
             log.warn("entity_mapping_failure type=TEAM postId={} reason={} name={} candidateCount={}", postId, matches.isEmpty() ? "NOT_FOUND" : "AMBIGUOUS", teamName, matches.size());
+            recordResolution(postId, "TEAM", teamName, matches.isEmpty() ? "NOT_FOUND" : "AMBIGUOUS", matches.size());
             return java.util.Optional.empty();
         }
+        recordResolution(postId, "TEAM", teamName, null, 1);
         return java.util.Optional.of(matches.getFirst());
     }
 
     private Optional<Player> resolvePlayer(String playerName, Long originId, Long postId) {
         var match = PlayerNameResolver.resolve(playerRepository, playerName, originId, postId);
-        
-        return match;
+        recordResolution(postId, "PLAYER", playerName, match.reason(), match.candidateCount());
+        return match.player();
+    }
+
+    private void recordResolution(Long postId, String type, String name, String reason, int count) {
+        String key = com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(name);
+        if (key.isBlank() || key.length() > 255 || name.length() > 255) return;
+        if (reason == null) {
+            postRepository.markMappingResolved(postId, type, key);
+        } else {
+            postRepository.recordMappingFailure(postId, type, key, name, reason, count);
+        }
     }
 
     private Long originFor(String name, TeamAssignPostResult result) {
