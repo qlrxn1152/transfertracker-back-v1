@@ -26,6 +26,10 @@ public class MemberNotification {
     private String message;
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
+    @Column(name = "reason_details", columnDefinition = "TEXT")
+    private String reasonDetails;
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
     @Column(name = "read_at")
     private LocalDateTime readAt;
 }
