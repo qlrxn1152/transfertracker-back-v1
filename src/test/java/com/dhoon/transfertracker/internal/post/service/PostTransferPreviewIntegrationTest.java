@@ -7,6 +7,8 @@ import com.dhoon.transfertracker.internal.post.dto.response.PostTransferPreview;
 import com.dhoon.transfertracker.internal.post.query.service.PostQueryService;
 import com.dhoon.transfertracker.internal.post.query.service.PostQueryTxService;
 import com.dhoon.transfertracker.internal.post.record.TeamAssignPostResult;
+import com.dhoon.transfertracker.internal.post.repository.PostRepository;
+import org.springframework.data.domain.PageRequest;
 import com.dhoon.transfertracker.internal.post.sync.service.PostSaveTxService;
 import com.dhoon.transfertracker.internal.team.domain.Team;
 import jakarta.persistence.EntityManager;
@@ -44,6 +46,7 @@ class PostTransferPreviewIntegrationTest {
     @Autowired EntityManager em;
     @Autowired PostQueryService queryService;
     @Autowired PostSaveTxService saveService;
+    @Autowired PostRepository postRepository;
 
     @Test
     void pageUsesTwoBatchedMappingQueriesAndNeverInfersLegacyDirection() {
@@ -128,6 +131,40 @@ class PostTransferPreviewIntegrationTest {
         assertThat(preview.fromTeam()).isNotNull();
         assertThat(preview.toTeam()).isNull();
         assertThat(preview.stage()).isNull();
+    }
+
+    @Test
+    void historicalEnrichmentOnlyTouchesExistingMappingsAndNeverReopensProcessing() {
+        Player player = Player.of("Preview Player", 990001L);
+        Team from = Team.createTeam("Origin FC", 990002L);
+        Team to = Team.createTeam("Destination FC", 990003L);
+        em.persist(player); em.persist(from); em.persist(to);
+        Post legacy = post("historical", true);
+        Post active = post("active", true);
+        em.persist(PostSyncStatus.createPostSyncStatus(active));
+        for (Post p : List.of(legacy, active)) {
+            em.persist(PostPlayer.postAssignPlayer(player, p));
+            em.persist(PostTeam.postAssignTeam(from, p));
+        }
+        em.flush(); em.clear();
+
+        assertThat(postRepository.findTransferPreviewBackfillTargets(0L,
+                PostSyncStatusType.COMPLETED, PageRequest.of(0, 25)))
+                .extracting(Post::getId).containsExactly(legacy.getId());
+
+        var context = new TeamAssignPostResult.TransferContext("Preview Player", "Origin FC", "Destination FC", "NEGOTIATING");
+        var result = new TeamAssignPostResult(legacy.getId(), List.of("Origin FC", "Destination FC"), List.of("Preview Player"), context);
+        assertThat(saveService.assignTransferPreviewForBackfill(result)).isTrue();
+        assertThat(saveService.assignTransferPreviewForBackfill(result)).isFalse();
+        assertThat(saveService.assignTransferPreviewForBackfill(new TeamAssignPostResult(active.getId(),
+                result.teamNames(), result.playerNames(), context))).isFalse();
+        em.flush(); em.clear();
+
+        var preview = queryService.getPost(legacy.getId()).getTransferPreview();
+        assertThat(preview.fromTeam()).isNotNull();
+        assertThat(preview.toTeam()).isNull(); // A DB entity without an existing mapping cannot become a role.
+        assertThat(preview.relatedTeams()).hasSize(1);
+        assertThat(em.find(Post.class, active.getId()).getTransferPlayerId()).isNull();
     }
 
     private Post post(String id, boolean transfer) {
