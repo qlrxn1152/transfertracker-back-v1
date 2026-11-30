@@ -49,6 +49,35 @@ public class ApiFootballHttpClient {
 
 
 
+    public List<JsonNode> searchPlayerProfiles(String surname) {
+        if (surname == null || surname.strip().length() < 3 || surname.length() > 100) return List.of();
+        return record("player_profile_search", () -> {
+            JsonNode node = footballRestClient.get()
+                    .uri(builder -> builder.path("/players/profiles").queryParam("search", surname.strip()).build())
+                    .retrieve().body(JsonNode.class);
+            if (node == null || !node.isObject()) throw new InvalidApiFootballResponseException();
+            var errors = node.path("errors");
+            if ((!errors.isArray() && !errors.isObject()) || errors.size() != 0)
+                throw new InvalidApiFootballResponseException();
+            var response = node.path("response");
+            // Never select a unique match from an incomplete result set.
+            if (!response.isArray() || !node.path("paging").path("total").isIntegralNumber()
+                    || node.path("paging").path("total").asInt() > 1 || response.size() > 250) return List.of();
+            List<JsonNode> result = new ArrayList<>();
+            Set<Long> ids = new HashSet<>();
+            for (var item : response) {
+                var player = item.path("player");
+                var id = player.path("id");
+                if (!player.isObject() || !id.isIntegralNumber() || !id.canConvertToLong()
+                        || id.asLong() <= 0 || !ids.add(id.asLong())
+                        || !player.path("name").isString() || player.path("name").asString().isBlank())
+                    throw new InvalidApiFootballResponseException();
+                result.add(player);
+            }
+            return List.copyOf(result);
+        });
+    }
+
     public record PlayerProfilePage(int currentPage, int totalPages, List<JsonNode> players) {}
 
     public PlayerProfilePage callExternalPlayerProfilePage(int page) {
