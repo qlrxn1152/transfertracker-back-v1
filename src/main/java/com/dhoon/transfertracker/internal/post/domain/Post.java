@@ -43,6 +43,18 @@ public class Post {
     @Column(name = "is_transfer_related", nullable = false)
     private boolean transferRelated;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "news_type", length = 32)
+    private PostNewsType newsType;
+
+    @Column(name = "context_analysis_status", length = 24)
+    private String contextAnalysisStatus;
+
+    public void recordNewsAnalysis(PostNewsType type, String status) {
+        this.newsType = type;
+        this.contextAnalysisStatus = status;
+    }
+
     @Column(name = "transfer_player_id")
     private Long transferPlayerId;
 
