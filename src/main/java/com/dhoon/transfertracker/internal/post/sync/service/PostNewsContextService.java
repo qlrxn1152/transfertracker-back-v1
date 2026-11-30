@@ -106,14 +106,38 @@ public class PostNewsContextService {
                 if (compatible.size() == 1 && existing.stream().filter(e -> e.compatibleWith(compatible.getFirst())).count() == 1)
                     changed |= old.fillMissingFrom(compatible.getFirst());
             }
+            linkContexts(postId, existing);
             if (changed) existing.forEach(this::resolveFailureRecords);
             return changed;
         }
         contexts.saveAll(rows);
+        linkContexts(postId, rows);
         rows.forEach(this::resolveFailureRecords);
         post.recordNewsAnalysis(type, "COMPLETED");
         return true;
     }
+    private void linkContexts(Long postId, List<PostTransferContext> rows) {
+        var playerIds = new TreeSet<Long>();
+        var teamIds = new TreeSet<Long>();
+        for (var row : rows) {
+            if (row.getPlayerId() != null) playerIds.add(row.getPlayerId());
+            if (row.getFromTeamId() != null) teamIds.add(row.getFromTeamId());
+            if (row.getToTeamId() != null) teamIds.add(row.getToTeamId());
+        }
+        playerIds.forEach(id -> posts.linkContextPlayer(postId, id));
+        teamIds.forEach(id -> posts.linkContextTeam(postId, id));
+    }
+
+    @Transactional
+    public boolean reconcileLinks(Long postId) {
+        var post = posts.findLockedById(postId).orElse(null);
+        if (post == null || !"COMPLETED".equals(post.getContextAnalysisStatus())) return false;
+        var rows = contexts.findAllByPostIdOrderByContextOrderAsc(postId);
+        if (rows.isEmpty()) return false;
+        linkContexts(postId, rows);
+        return true;
+    }
+
     private void resolveFailureRecords(PostTransferContext row) {
         if (row.getPlayerId() != null) {
             markResolved(row.getPostId(), "PLAYER", row.getPlayerName());
