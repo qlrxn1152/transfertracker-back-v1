@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.time.*;
 import java.util.*;
 
@@ -16,7 +17,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class NotificationInboxService {
     private final MemberNotificationRepository repository;
-    private final ObjectMapper objectMapper;
+    private static final ObjectMapper REASON_MAPPER = JsonMapper.builder().build();
     private static final int PAGE_SIZE = 30;
 
     public enum Type { JOURNALIST, TEAM, PLAYER }
@@ -49,7 +50,7 @@ public class NotificationInboxService {
             Map<String, Reason> reasons = new LinkedHashMap<>();
             matches.forEach(r -> reasons.putIfAbsent(r.type().name() + ":" + r.reason().sourceId(), r.reason()));
             repository.insertOnce(memberId, postId, primary.type().name(), "VEYRO", primary.message(), now,
-                    objectMapper.writeValueAsString(reasons.values()));
+                    REASON_MAPPER.writeValueAsString(reasons.values()));
         });
     }
 
@@ -60,7 +61,7 @@ public class NotificationInboxService {
         var page = PageRequest.of(0, PAGE_SIZE + 1);
         var rows = unread ? repository.findUnread(memberId, before, page) : repository.findInbox(memberId, before, page);
         boolean hasNext = rows.size() > PAGE_SIZE;
-        var items = rows.stream().limit(PAGE_SIZE).map(n -> Item.of(n, objectMapper)).toList();
+        var items = rows.stream().limit(PAGE_SIZE).map(n -> Item.of(n, REASON_MAPPER)).toList();
         return new Inbox(items, hasNext ? items.getLast().id() : null, hasNext);
     }
 
