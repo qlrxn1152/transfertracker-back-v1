@@ -91,7 +91,7 @@ flowchart LR
 
 - 단계별 선점 및 완료 상태 관리, 게시물 단위 실패 격리
 - 배치 크기 20, 재시도 최대 3회, 재시도 지연 5분 및 오래된 처리 상태 복구 기준 30분
-- 복구 스케줄러는 명시적 활성화 설정을 사용
+- 복구 스케줄러는 명시적 활성화 설정을 사용하며 실패·오래된 알림 발송을 무조건 재시도하지 않음
 
 [구현 코드](src/main/java/com/dhoon/transfertracker/internal/post/sync/service/PostProcessingService.java) · [복구 개선 PR #3](https://github.com/qlrxn1152/transfertracker-back-v1/pull/3)
 
@@ -123,7 +123,7 @@ flowchart LR
 | Database / Migration | MySQL 8.4, Flyway |
 | Infrastructure | Docker, Docker Compose |
 | Messaging / Push | Spring Kafka (local 프로필), Firebase Cloud Messaging |
-| Monitoring | Spring Boot Actuator, Micrometer, Prometheus registry |
+| Monitoring | Spring Boot Actuator, Micrometer, Prometheus, Grafana, Loki, Alloy (로컬 구성) |
 | Testing / Performance | JUnit 5, Mockito, AssertJ, MockMvc, Testcontainers, k6 |
 | External APIs | API-Football, X API, OpenAI API |
 
@@ -190,7 +190,7 @@ cd transfertracker-back-v1
 [로컬 개발 환경 가이드](docs/getting-started.md)에 따라 DB 접속 정보, JWT Secret, 외부 API 인증 정보를 설정한 뒤 실행합니다.
 
 ```bash
-docker compose up -d
+docker compose up -d mysql
 ./gradlew bootRun --args='--spring.profiles.active=local'
 ```
 
@@ -202,7 +202,7 @@ docker compose up -d
 | --- | --- |
 | [아키텍처](docs/architecture.md) | 시스템 및 데이터베이스 구조 |
 | [ERD](docs/erd.md) | 축구 데이터, 경기, 통계, 게시물, 회원·인증·알림 테이블 관계 |
-| [도메인 설계](docs/domain-design.md) | 초기 도메인 책임과 비즈니스 규칙 |
+| [도메인 설계](docs/domain-design.md) | 도메인 책임과 비즈니스 규칙 |
 | [ADR-001](docs/decisions/ADR-001-transaction-boundary.md) | 외부 API 호출과 DB 트랜잭션 분리 |
 | [인증 세션](docs/auth-refresh-session.md) | Refresh Token Rotation 및 배포 계약 |
 | [테스트 설계](docs/testing/testing.md) | 테스트 범위 및 검증 전략 |
