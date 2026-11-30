@@ -63,6 +63,18 @@ public class PostQueryService {
         return PostsResponseDto.of(postPage);
     }
 
+    public PostsResponseDto getTransferPosts(int page) {
+        validatePageNotNegative(page);
+        var types = java.util.EnumSet.of(
+                com.dhoon.transfertracker.internal.post.domain.PostNewsType.PLAYER_TRANSFER,
+                com.dhoon.transfertracker.internal.post.domain.PostNewsType.PLAYER_LOAN,
+                com.dhoon.transfertracker.internal.post.domain.PostNewsType.CONTRACT_EXTENSION,
+                com.dhoon.transfertracker.internal.post.domain.PostNewsType.TRANSFER_INTEREST,
+                com.dhoon.transfertracker.internal.post.domain.PostNewsType.TRANSFER_UPDATE);
+        return PostsResponseDto.of(withTransferPreviews(postRepository.findTransferNews(types, createPostPage(page)),
+                Function.identity(), PostItemResponseDto::createPost));
+    }
+
     public PostsResponseDto getTeamPosts(Long teamId, int page) {
         validateTeamId(teamId);
         validatePageNotNegative(page);
