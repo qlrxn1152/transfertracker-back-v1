@@ -61,6 +61,17 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     List<Long> findContextLinkTargets(@Param("cursor") long cursor,
             @Param("completed") PostSyncStatusType completed, Pageable pageable);
 
+    @Query("""
+            select p.id from Post p where p.id > :cursor
+              and p.contextAnalysisStatus = 'COMPLETED'
+              and exists (select 1 from PostTransferContext c where c.postId = p.id
+                  and c.playerId is null and c.fromTeamId is not null)
+              and not exists (select 1 from PostSyncStatus s where s.post = p and s.currentStepStatus <> :completed)
+            order by p.id
+            """)
+    List<Long> findMissingContextPlayerTargets(@Param("cursor") long cursor,
+            @Param("completed") PostSyncStatusType completed, Pageable pageable);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Post p where p.id = :id")
     Optional<Post> findLockedById(@Param("id") Long id);
