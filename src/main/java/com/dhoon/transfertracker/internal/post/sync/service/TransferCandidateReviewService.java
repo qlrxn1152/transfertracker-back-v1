@@ -45,8 +45,14 @@ final class TransferCandidateReviewService {
         if (evidence.length() < 3) return false;
         // A literal name match is strong evidence; otherwise require club evidence plus
         // the same extracted name in the article. The latter never bypasses the resolver.
-        boolean literal = java.util.stream.Stream.concat(java.util.stream.Stream.of(c.name()), c.aliases().stream())
-                .anyMatch(n -> evidence.equals(EntityNameNormalizer.normalize(n)));
-        return literal || (c.originEvidence() && evidence.equals(EntityNameNormalizer.normalize(request.extractedName())));
+        var literalMatches = request.candidates().stream().filter(candidateEntry ->
+                java.util.stream.Stream.concat(java.util.stream.Stream.of(candidateEntry.name()), candidateEntry.aliases().stream())
+                        .anyMatch(n -> evidence.equals(EntityNameNormalizer.normalize(n)))).toList();
+        if (literalMatches.size() == 1 && Objects.equals(literalMatches.getFirst().id(), c.id())) return true;
+        // Club evidence may disambiguate only when exactly one supplied candidate has it.
+        return c.originEvidence()
+                && request.candidates().stream().filter(TransferCandidateReview.Candidate::originEvidence).count() == 1
+                && (literalMatches.stream().anyMatch(m -> Objects.equals(m.id(), c.id()))
+                    || evidence.equals(EntityNameNormalizer.normalize(request.extractedName())));
     }
 }
