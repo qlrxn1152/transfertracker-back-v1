@@ -13,6 +13,8 @@ final class TransferCandidateReviewService {
 
     static TeamAssignPostResult review(PostSaveTxService tx, OpenAiClient ai, String article, TeamAssignPostResult result) {
         if (result == null || result.transferContext() == null || result.playerNames() == null || result.teamNames() == null) return result;
+        result = reviewTeam(tx, ai, article, result, true);
+        result = reviewTeam(tx, ai, article, result, false);
         var context = result.transferContext();
         if (context.playerName() == null || !result.playerNames().contains(context.playerName())) return result;
         try {
@@ -29,6 +31,29 @@ final class TransferCandidateReviewService {
                     new TeamAssignPostResult.TransferContext(name, context.fromTeamName(), context.toTeamName(), context.stage()));
         } catch (RuntimeException e) {
             log.warn("transfer_candidate_review_failed postId={} error={}", result.postId(), e.getClass().getSimpleName());
+            return result;
+        }
+    }
+
+    private static TeamAssignPostResult reviewTeam(PostSaveTxService tx, OpenAiClient ai, String article,
+                                                   TeamAssignPostResult result, boolean origin) {
+        var context = result.transferContext();
+        String originalName = origin ? context.fromTeamName() : context.toTeamName();
+        if (originalName == null || !result.teamNames().contains(originalName)) return result;
+        try {
+            var request = tx.prepareTeamReview(result, article, originalName);
+            if (request == null || request.candidates().isEmpty()) return result;
+            var decision = ai.reviewTransferCandidate(request);
+            if (!validDecision(request, decision) || !tx.verifyTeamReview(result, originalName, decision)) return result;
+            String name = decision.canonicalName();
+            String from = origin ? name : context.fromTeamName();
+            String to = origin ? context.toTeamName() : name;
+            if (from != null && to != null && EntityNameNormalizer.normalize(from).equals(EntityNameNormalizer.normalize(to))) return result;
+            var names = result.teamNames().stream().map(n -> Objects.equals(n, originalName) ? name : n).distinct().toList();
+            return new TeamAssignPostResult(result.postId(), names, result.playerNames(),
+                    new TeamAssignPostResult.TransferContext(context.playerName(), from, to, context.stage()));
+        } catch (RuntimeException e) {
+            log.warn("transfer_team_review_failed postId={} error={}", result.postId(), e.getClass().getSimpleName());
             return result;
         }
     }
