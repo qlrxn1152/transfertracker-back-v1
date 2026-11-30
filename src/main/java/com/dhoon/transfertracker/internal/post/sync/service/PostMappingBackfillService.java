@@ -101,7 +101,9 @@ public class PostMappingBackfillService {
         var results = validateAndIndexResults(posts, assignments);
         int enriched = 0;
         for (Post post : posts) {
-            if (postSaveTxService.assignTransferPreviewForBackfill(results.get(post.getId()))) enriched++;
+            var result = results.get(post.getId());
+            var reviewed = TransferCandidateReviewService.review(postSaveTxService, openAiClient, post.getContent(), result);
+            if (postSaveTxService.assignTransferPreviewForBackfill(reviewed)) enriched++;
         }
         log.info("transfer_preview_backfill targetedPosts={} enrichedPosts={} nextAfterPostId={} completed={}",
                 posts.size(), enriched, posts.getLast().getId(), completed);
