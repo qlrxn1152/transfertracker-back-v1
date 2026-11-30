@@ -9,7 +9,7 @@ import java.util.Optional;
 final class PlayerNameResolver {
     private PlayerNameResolver() {}
 
-    static Optional<Player> resolve(PlayerRepository repository, String name, Long originTeamId) {
+    static Optional<Player> resolve(PlayerRepository repository, String name, Long originTeamId, Long postId) {
         String normalized = name.strip();
         List<Player> candidates = repository.findAllByAnyDisplayName(normalized);
         if (candidates.isEmpty()) {
@@ -19,7 +19,7 @@ final class PlayerNameResolver {
         if (candidates.isEmpty()) {
             String abbreviation = abbreviate(normalized);
             if (abbreviation == null) {
-                log.warn("entity_mapping_failure type=PLAYER reason=NOT_FOUND name={}", normalized);
+                log.warn("entity_mapping_failure type=PLAYER postId={} reason=NOT_FOUND name={}", postId, normalized);
                 return Optional.empty();
             }
             candidates = repository.findAllByAnyDisplayName(abbreviation);
@@ -30,8 +30,8 @@ final class PlayerNameResolver {
             var contextual = repository.findCandidatesOnTeam(originTeamId, ids);
             if (contextual.size() == 1) return Optional.of(contextual.getFirst());
         }
-        log.warn("entity_mapping_failure type=PLAYER reason={} name={} candidateCount={} originTeamId={}",
-                candidates.isEmpty() ? "NOT_FOUND" : "AMBIGUOUS", normalized, candidates.size(), originTeamId);
+        log.warn("entity_mapping_failure type=PLAYER postId={} reason={} name={} candidateCount={} originTeamId={}",
+                postId, candidates.isEmpty() ? "NOT_FOUND" : "AMBIGUOUS", normalized, candidates.size(), originTeamId);
         return Optional.empty();
     }
 
