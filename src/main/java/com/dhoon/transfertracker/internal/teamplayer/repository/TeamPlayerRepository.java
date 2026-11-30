@@ -14,14 +14,45 @@ import java.util.Optional;
 
 public interface TeamPlayerRepository extends JpaRepository<TeamPlayer, Long> {
 
+    @Query("""
+    SELECT tp FROM TeamPlayer tp
+    JOIN FETCH tp.team
+    JOIN FETCH tp.player p
+    WHERE p.id = :playerId
+    """)
+    Optional<TeamPlayer> findByPlayerId(Long playerId);
+
+    // =======================
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     @Query("select tp from TeamPlayer tp join fetch tp.player where tp.team.id = :teamId")
     List<TeamPlayer> findAllByTeamIdWithLazyEntity(Long teamId);
 
     @Query("select tp from TeamPlayer tp join fetch tp.player join fetch tp.team where tp.player.id = :playerId and tp.team.id = :teamId")
     Optional<TeamPlayer> findByPlayerIdAndTeamId(Long playerId, Long teamId);
 
-    @Query("select tp from TeamPlayer tp join fetch tp.team where tp.player.id = :playerId")
-    Optional<TeamPlayer> findByPlayerId(Long playerId);
 
     long countByTeamId(Long teamId);
 

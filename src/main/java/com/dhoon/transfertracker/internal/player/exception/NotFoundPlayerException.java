@@ -1,7 +1,9 @@
 package com.dhoon.transfertracker.internal.player.exception;
 
-public class NotFoundPlayerException extends RuntimeException {
+import com.dhoon.transfertracker.global.exception.BusinessException;
+
+public class NotFoundPlayerException extends BusinessException {
     public NotFoundPlayerException() {
-        super("해당 Player 가 존재하지 않습니다.");
+        super(PlayerErrorCode.PLAYER_NOT_FOUND);
     }
 }

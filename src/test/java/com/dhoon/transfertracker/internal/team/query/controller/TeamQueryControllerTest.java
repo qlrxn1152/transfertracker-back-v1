@@ -105,19 +105,16 @@ public class TeamQueryControllerTest {
 
     @ParameterizedTest
     @ValueSource(longs = {0L, -1L})
-    @DisplayName(value = "teamId 가 0 / 음수 인경우, 조회시 HTTP 400, 에러정보를 반환한다.")
+    @DisplayName("팀 ID가 0 또는 음수이면 HTTP 400을 반환한다")
     void getTeam_invalidTeamId(Long teamId) throws Exception {
-        // given
-        given(teamQueryOrchestrationService.getTeam(teamId))
-                .willThrow(new InvalidTeamIdException());
 
-        // when && then
+        // when & then
         mockMvc.perform(get("/api/teams/{teamId}", teamId))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("INVALID_TEAM_ID"))
-                .andExpect(jsonPath("$.message").value("유효하지 않은 팀 아이디입니다."));
+                .andExpect(jsonPath("$.code").value("INVALID_PARAMETER_VALUE"))
+                .andExpect(jsonPath("$.message").value("잘못된 파라미터 값입니다."));
 
-        verify(teamQueryOrchestrationService).getTeam(teamId);
+        verifyNoInteractions(teamQueryOrchestrationService);
     }
 
     @ParameterizedTest
@@ -363,19 +360,15 @@ public class TeamQueryControllerTest {
 
     @ParameterizedTest
     @ValueSource(longs = {0L, -1L})
-    @DisplayName(value = "유효하지 않은 teamID 로 상세정보를 조회하면, 400 & InvalidTeamIdException 이 발생한다.")
+    @DisplayName("유효하지 않은 팀 ID로 상세 정보를 조회하면 HTTP 400을 반환한다")
     void getTeamInfo_invalidTeamId(Long teamId) throws Exception {
-        // given
-        given(teamQueryOrchestrationService.getTeamInfo(teamId, 0))
-                .willThrow(new InvalidTeamIdException());
-
         // when && then
         mockMvc.perform(get("/api/teams/{teamId}/detail", teamId))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("INVALID_TEAM_ID"))
-                .andExpect(jsonPath("$.message").value("유효하지 않은 팀 아이디입니다."));
+                .andExpect(jsonPath("$.code").value("INVALID_PARAMETER_VALUE"))
+                .andExpect(jsonPath("$.message").value("잘못된 파라미터 값입니다."));
 
-        verify(teamQueryOrchestrationService).getTeamInfo(teamId, 0);
+        verifyNoInteractions(teamQueryOrchestrationService);
     }
 
     @ParameterizedTest
@@ -409,20 +402,20 @@ public class TeamQueryControllerTest {
 
     @ParameterizedTest
     @ValueSource(ints = {-1, -10})
-    @DisplayName("페이지 번호가 음수이면 InvalidPageException 이 발생한다")
+    @DisplayName("페이지 번호가 음수이면 HTTP 400을 반환한다")
     void getTeamInfo_invalidPage(int page) throws Exception {
         // given
         Long teamId = 1L;
-        given(teamQueryOrchestrationService.getTeamInfo(teamId, page))
-                .willThrow(new InvalidPageException());
 
-        // when && then
-        mockMvc.perform(get("/api/teams/{teamId}/detail", teamId).param("page", String.valueOf(page)))
+        // when & then
+        mockMvc.perform(get("/api/teams/{teamId}/detail", teamId)
+                        .param("page", String.valueOf(page)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("INVALID_PAGE"))
-                .andExpect(jsonPath("$.message").value("유효하지 않은 페이지 번호입니다."));
-    }
+                .andExpect(jsonPath("$.code").value("INVALID_PARAMETER_VALUE"))
+                .andExpect(jsonPath("$.message").value("잘못된 파라미터 값입니다."));
 
+        verifyNoInteractions(teamQueryOrchestrationService);
+    }
 
     @Test
     @DisplayName("팀 상세 조회 시 선수단, 게시물 및 페이지네이션 정보를 반환한다.")
@@ -551,6 +544,20 @@ public class TeamQueryControllerTest {
         return PostItemResponseDto.createTeamPost(postTeam);
     }
 
+    @Test
+    @DisplayName("팀 ID와 페이지 번호가 모두 유효하지 않으면 HTTP 400을 반환한다")
+    void getTeamInfo_invalidParameters() throws Exception {
+        // when & then
+        mockMvc.perform(get("/api/teams/{teamId}/detail", -1L)
+                        .param("page", "-1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code")
+                        .value("INVALID_PARAMETER_VALUE"))
+                .andExpect(jsonPath("$.message")
+                        .value("잘못된 파라미터 값입니다."));
+
+        verifyNoInteractions(teamQueryOrchestrationService);
+    }
 
 
 

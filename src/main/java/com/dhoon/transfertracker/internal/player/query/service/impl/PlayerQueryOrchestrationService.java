@@ -19,7 +19,7 @@ public class PlayerQueryOrchestrationService {
     private final PlayerQueryTxService txService;
 
     public PlayerItemResponseDto getPlayer(Long playerId) {
-        validatePlayerIdIsNotNull(playerId);
+        validatePlayerId(playerId);
 
         return txService.getPlayer(playerId);
     }
@@ -47,8 +47,8 @@ public class PlayerQueryOrchestrationService {
         return keyWord == null ? "" : keyWord.trim();
     }
 
-    private void validatePlayerIdIsNotNull(Long playerId) {
-        if (playerId == null) {
+    private void validatePlayerId(Long playerId) {
+        if (playerId == null || playerId <= 0) {
             throw new InvalidPlayerIdException();
         }
     }

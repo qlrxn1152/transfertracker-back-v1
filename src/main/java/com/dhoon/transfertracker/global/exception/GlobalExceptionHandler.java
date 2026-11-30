@@ -15,6 +15,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -69,6 +70,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
             case HttpMediaTypeNotSupportedException e ->
                     CommonErrorCode.UNSUPPORTED_MEDIA_TYPE;
+
+            case HandlerMethodValidationException e ->
+                CommonErrorCode.INVALID_PARAMETER_VALUE;
+
 
             default -> null;
         };
