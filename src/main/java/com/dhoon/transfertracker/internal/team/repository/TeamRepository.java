@@ -33,6 +33,16 @@ public interface TeamRepository extends JpaRepository<Team, Long> {
 
 
 
+    @Query("select a.aliasName from TeamAlias a where a.team.id = :id order by a.id")
+    List<String> findReviewAliases(@org.springframework.data.repository.query.Param("id") Long id,
+                                  org.springframework.data.domain.Pageable pageable);
+
+    @Query("select distinct a.team from TeamAlias a where a.normalizedName like concat(:prefix, '%') order by a.team.id")
+    List<Team> findReviewPrefix(@org.springframework.data.repository.query.Param("prefix") String prefix,
+                                org.springframework.data.domain.Pageable pageable);
+
+    List<Team> findByTeamNameContainingIgnoreCase(String name, org.springframework.data.domain.Pageable pageable);
+
     @Query("select a.team from TeamAlias a where a.normalizedName = :normalizedName")
     List<Team> findAllByAliasKey(@org.springframework.data.repository.query.Param("normalizedName") String normalizedName);
     @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true)
