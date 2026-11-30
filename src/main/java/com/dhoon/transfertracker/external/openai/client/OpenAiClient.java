@@ -196,6 +196,8 @@ public class OpenAiClient {
                    
                     Player classification rules:
                     - Identify football players directly relevant to the main news.
+                    - Exclude people mentioned solely in a coaching, managerial, executive or agent capacity.
+                    - Do not omit an explicitly named transfer subject merely because their identity or database availability is unknown.
                     - Multiple players may be selected for one post.
                     - Extract player names explicitly mentioned in the post.
                     - Return standard Latin-script football display names when the identity is clear, including for Korean-language posts (e.g. 데클란 라이스 -> Declan Rice).
