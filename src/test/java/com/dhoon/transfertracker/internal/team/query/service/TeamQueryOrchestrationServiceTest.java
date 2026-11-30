@@ -289,7 +289,7 @@ public class TeamQueryOrchestrationServiceTest {
         ));
 
         TeamDetailResponseDto expect = TeamDetailResponseDto.of(
-                TeamSummaryResponseDto.of(team),
+                TeamSummaryResponseDto.createResponse(team),
                 TeamPlayersResponseDto.of(List.of(
                         TeamPlayerItemResponseDto.of(tp1),
                         TeamPlayerItemResponseDto.of(tp2)

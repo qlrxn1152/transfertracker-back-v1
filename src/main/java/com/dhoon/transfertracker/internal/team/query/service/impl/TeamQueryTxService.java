@@ -3,8 +3,6 @@ package com.dhoon.transfertracker.internal.team.query.service.impl;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.domain.TeamCollectionLeague;
 import com.dhoon.transfertracker.internal.team.domain.Team;
-import com.dhoon.transfertracker.internal.team.exception.InvalidLeagueCodeValueException;
-import com.dhoon.transfertracker.internal.team.exception.InvalidTeamIdException;
 import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamDetailResponseDto;
 import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamItemResponseDto;
 import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamSummaryResponseDto;
@@ -14,13 +12,11 @@ import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
 import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.TeamPlayerItemResponseDto;
 import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.TeamPlayersResponseDto;
 import com.dhoon.transfertracker.internal.teamplayer.repository.TeamPlayerRepository;
-import com.dhoon.transfertracker.internal.post.domain.PostTeam;
 import com.dhoon.transfertracker.internal.post.dto.response.PostItemResponseDto;
 import com.dhoon.transfertracker.internal.post.dto.response.PostsResponseDto;
 import com.dhoon.transfertracker.internal.post.repository.PostTeamRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.jspecify.annotations.NonNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -94,7 +90,7 @@ public class TeamQueryTxService {
     private TeamSummaryResponseDto getTeamDetail(Long teamId) {
         Team team = findTeamOrThrow(teamId);
 
-        return TeamSummaryResponseDto.of(team);
+        return TeamSummaryResponseDto.createResponse(team);
     }
 
     private TeamPlayersResponseDto getTeamPlayersDetail(Long teamId) {

@@ -1,5 +1,6 @@
 package com.dhoon.transfertracker.internal.player.query.service.impl;
 
+import com.dhoon.transfertracker.internal.player.query.dto.record.PlayerItemResponse;
 import com.dhoon.transfertracker.internal.player.query.dto.response.PlayerItemResponseDto;
 import com.dhoon.transfertracker.internal.player.query.dto.response.PlayersResponseDto;
 import com.dhoon.transfertracker.internal.player.exception.InvalidPlayerIdException;
@@ -18,7 +19,7 @@ public class PlayerQueryOrchestrationService {
 
     private final PlayerQueryTxService txService;
 
-    public PlayerItemResponseDto getPlayer(Long playerId) {
+    public PlayerItemResponse getPlayer(Long playerId) {
         validatePlayerId(playerId);
 
         return txService.getPlayer(playerId);

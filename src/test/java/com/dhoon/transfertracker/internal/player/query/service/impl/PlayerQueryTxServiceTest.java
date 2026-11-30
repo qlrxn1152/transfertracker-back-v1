@@ -2,6 +2,7 @@ package com.dhoon.transfertracker.internal.player.query.service.impl;
 
 import com.dhoon.transfertracker.internal.player.domain.Player;
 import com.dhoon.transfertracker.internal.player.exception.NotFoundPlayerException;
+import com.dhoon.transfertracker.internal.player.query.dto.record.PlayerItemResponse;
 import com.dhoon.transfertracker.internal.player.query.dto.response.PlayerItemResponseDto;
 import com.dhoon.transfertracker.internal.player.repository.PlayerRepository;
 import com.dhoon.transfertracker.internal.team.domain.Team;
@@ -57,14 +58,14 @@ class PlayerQueryTxServiceTest {
                 .willReturn(Optional.of(teamPlayer));
 
         // when
-        PlayerItemResponseDto response = txService.getPlayer(playerId);
+        PlayerItemResponse response = txService.getPlayer(playerId);
 
         // then
         assertThat(response).isNotNull();
-        assertThat(response.getPlayerId()).isEqualTo(playerId);
-        assertThat(response.getPlayerName()).isEqualTo("브루노 페르난데스");
-        assertThat(response.getTeamName()).isEqualTo("맨체스터 유나이티드");
-        assertThat(response.getPhotoUrl()).isEqualTo("https://media.api-sports.io/football/players/111.png");
+        assertThat(response.playerId()).isEqualTo(playerId);
+        assertThat(response.playerName()).isEqualTo("브루노 페르난데스");
+        assertThat(response.team().teamName()).isEqualTo("맨체스터 유나이티드");
+        assertThat(response.playerPhotoUrl()).isEqualTo("https://media.api-sports.io/football/players/111.png");
 
         verify(teamPlayerRepository).findByPlayerId(playerId);
         verifyNoInteractions(playerRepository);
@@ -91,14 +92,15 @@ class PlayerQueryTxServiceTest {
                 .willReturn(Optional.of(player));
 
         // when
-        PlayerItemResponseDto response = txService.getPlayer(playerId);
+        PlayerItemResponse response = txService.getPlayer(playerId);
 
         // then
         assertThat(response).isNotNull();
-        assertThat(response.getPlayerId()).isEqualTo(playerId);
-        assertThat(response.getPlayerName()).isEqualTo("Bruno Fernandes");
-        assertThat(response.getTeamName()).isNull();
-        assertThat(response.getPhotoUrl()).isEqualTo("https://media.api-sports.io/football/players/111.png");
+        assertThat(response.playerId()).isEqualTo(playerId);
+        assertThat(response.playerName()).isEqualTo("Bruno Fernandes");
+        assertThat(response.playerPhotoUrl()).isEqualTo("https://media.api-sports.io/football/players/111.png");
+
+        assertThat(response.team()).isNull();
 
         InOrder inOrder = inOrder(
                 teamPlayerRepository,

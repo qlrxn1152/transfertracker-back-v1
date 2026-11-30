@@ -3,6 +3,7 @@ package com.dhoon.transfertracker.internal.player.query.service.impl;
 import com.dhoon.transfertracker.internal.player.domain.Player;
 import com.dhoon.transfertracker.internal.player.exception.InvalidPlayerIdException;
 import com.dhoon.transfertracker.internal.player.exception.NotFoundPlayerException;
+import com.dhoon.transfertracker.internal.player.query.dto.record.PlayerItemResponse;
 import com.dhoon.transfertracker.internal.player.query.dto.response.PlayerItemResponseDto;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -39,13 +40,13 @@ class PlayerQueryOrchestrationServiceTest {
         given(player.getDisplayName()).willReturn("Bruno Fernandes");
         given(player.getApiFootballId()).willReturn(111L);
 
-        PlayerItemResponseDto expected = PlayerItemResponseDto.of(player);
+        PlayerItemResponse expected = PlayerItemResponse.fromPlayer(player);
 
         given(txService.getPlayer(playerId))
                 .willReturn(expected);
 
         // when
-        PlayerItemResponseDto response = orchestrationService.getPlayer(playerId);
+        PlayerItemResponse response = orchestrationService.getPlayer(playerId);
 
         // then
         assertThat(response).isSameAs(expected);

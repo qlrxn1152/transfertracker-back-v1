@@ -3,9 +3,11 @@ package com.dhoon.transfertracker.internal.player.query.controller;
 import com.dhoon.transfertracker.internal.member.repository.MemberRepository;
 import com.dhoon.transfertracker.internal.player.domain.Player;
 import com.dhoon.transfertracker.internal.player.exception.NotFoundPlayerException;
+import com.dhoon.transfertracker.internal.player.query.dto.record.PlayerItemResponse;
 import com.dhoon.transfertracker.internal.player.query.dto.response.PlayerItemResponseDto;
 import com.dhoon.transfertracker.internal.player.query.service.impl.PlayerQueryOrchestrationService;
 import com.dhoon.transfertracker.internal.team.domain.Team;
+import com.dhoon.transfertracker.internal.teamplayer.domain.TeamPlayer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -45,13 +47,15 @@ class PlayerQueryControllerTest {
         Player player = mock(Player.class);
         Team team = mock(Team.class);
 
+        TeamPlayer teamPlayer = TeamPlayer.of(team, player);
+
         given(player.getId()).willReturn(playerId);
         given(player.getDisplayName()).willReturn("브루노 페르난데스");
         given(player.getApiFootballId()).willReturn(111L);
 
         given(team.getDisplayName()).willReturn("맨체스터 유나이티드");
 
-        PlayerItemResponseDto expected = PlayerItemResponseDto.of(player, team);
+        PlayerItemResponse expected = PlayerItemResponse.fromTeamPlayer(teamPlayer);
 
         given(playerQueryOrchestrationService.getPlayer(playerId))
                 .willReturn(expected);
@@ -62,8 +66,8 @@ class PlayerQueryControllerTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.playerId").value(1L))
                 .andExpect(jsonPath("$.playerName").value("브루노 페르난데스"))
-                .andExpect(jsonPath("$.photoUrl").value("https://media.api-sports.io/football/players/111.png"))
-                .andExpect(jsonPath("$.teamName").value("맨체스터 유나이티드"));
+                .andExpect(jsonPath("$.playerPhotoUrl").value("https://media.api-sports.io/football/players/111.png"))
+                .andExpect(jsonPath("$.team.teamName").value("맨체스터 유나이티드"));
 
         verify(playerQueryOrchestrationService).getPlayer(playerId);
     }
@@ -81,7 +85,7 @@ class PlayerQueryControllerTest {
         given(player.getDisplayName()).willReturn("Bruno Fernandes");
         given(player.getApiFootballId()).willReturn(111L);
 
-        PlayerItemResponseDto expected = PlayerItemResponseDto.of(player);
+        PlayerItemResponse expected = PlayerItemResponse.fromPlayer(player);
 
         given(playerQueryOrchestrationService.getPlayer(playerId))
                 .willReturn(expected);
@@ -91,8 +95,8 @@ class PlayerQueryControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.playerId").value(1L))
                 .andExpect(jsonPath("$.playerName").value("Bruno Fernandes"))
-                .andExpect(jsonPath("$.photoUrl").value("https://media.api-sports.io/football/players/111.png"))
-                .andExpect(jsonPath("$.teamName").doesNotExist());
+                .andExpect(jsonPath("$.playerPhotoUrl").value("https://media.api-sports.io/football/players/111.png"))
+                .andExpect(jsonPath("$.team.teamName").doesNotExist());
 
         verify(playerQueryOrchestrationService).getPlayer(playerId);
     }

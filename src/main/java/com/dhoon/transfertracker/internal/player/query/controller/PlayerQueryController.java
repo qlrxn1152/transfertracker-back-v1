@@ -1,5 +1,6 @@
 package com.dhoon.transfertracker.internal.player.query.controller;
 
+import com.dhoon.transfertracker.internal.player.query.dto.record.PlayerItemResponse;
 import com.dhoon.transfertracker.internal.player.query.dto.response.PlayerItemResponseDto;
 import com.dhoon.transfertracker.internal.player.query.dto.response.PlayersResponseDto;
 import com.dhoon.transfertracker.internal.player.query.service.impl.PlayerQueryOrchestrationService;
@@ -19,8 +20,8 @@ public class PlayerQueryController {
     private final PlayerQueryOrchestrationService playerQueryOrchestrationService;
 
     @GetMapping("/{playerId}")
-    public ResponseEntity<PlayerItemResponseDto> getPlayer(@PathVariable @Positive Long playerId) {
-        PlayerItemResponseDto response = playerQueryOrchestrationService.getPlayer(playerId);
+    public ResponseEntity<PlayerItemResponse> getPlayer(@PathVariable @Positive Long playerId) {
+        PlayerItemResponse response = playerQueryOrchestrationService.getPlayer(playerId);
 
         return ResponseEntity.ok(response);
     }

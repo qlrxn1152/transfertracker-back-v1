@@ -1,7 +1,7 @@
 package com.dhoon.transfertracker.internal.player.query.service.impl;
 
 import com.dhoon.transfertracker.internal.player.domain.Player;
-import com.dhoon.transfertracker.internal.player.exception.NotFoundTeamPlayerException;
+import com.dhoon.transfertracker.internal.player.query.dto.record.PlayerItemResponse;
 import com.dhoon.transfertracker.internal.player.query.dto.response.PlayerItemResponseDto;
 import com.dhoon.transfertracker.internal.player.query.dto.response.PlayersResponseDto;
 import com.dhoon.transfertracker.internal.player.exception.NotFoundPlayerException;
@@ -28,14 +28,14 @@ public class PlayerQueryTxService {
     private final TeamPlayerRepository teamPlayerRepository;
 
 
-    public PlayerItemResponseDto getPlayer(Long playerId) {
+    public PlayerItemResponse getPlayer(Long playerId) {
 
         return teamPlayerRepository.findByPlayerId(playerId)
-                .map(PlayerItemResponseDto::of)
+                .map(PlayerItemResponse::fromTeamPlayer)
                 .orElseGet(() -> {
                     Player player = playerRepository.findById(playerId).orElseThrow(NotFoundPlayerException::new);
 
-                    return PlayerItemResponseDto.of(player);
+                    return PlayerItemResponse.fromPlayer(player);
                 });
 
     }
