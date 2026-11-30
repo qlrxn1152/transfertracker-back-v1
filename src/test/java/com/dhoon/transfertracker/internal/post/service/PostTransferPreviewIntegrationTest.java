@@ -213,7 +213,9 @@ class PostTransferPreviewIntegrationTest {
         var unknown = new TeamAssignPostResult(p.getId(), List.of("Destination FC"),
                 List.of("Nicolas Jackson"), new TeamAssignPostResult.TransferContext(
                 "Nicolas Jackson", null, "Destination FC", "INTEREST"));
-        assertThat(saveService.assignTransferPreviewForBackfill(unknown)).isFalse();
+        assertThat(saveService.assignTransferPreviewForBackfill(unknown)).isTrue();
+        assertThat(p.getTransferPlayerId()).isNull();
+        assertThat(p.getTransferToTeamId()).isEqualTo(to.getId());
 
         var known = new TeamAssignPostResult(p.getId(), List.of("Origin FC", "Destination FC"),
                 List.of("Nicolas Jackson"), new TeamAssignPostResult.TransferContext(
@@ -259,8 +261,31 @@ class PostTransferPreviewIntegrationTest {
         em.flush();
         var result = new TeamAssignPostResult(p.getId(), List.of(), List.of("Shared Alias"),
                 new TeamAssignPostResult.TransferContext("Shared Alias", null, null, "INTEREST"));
-        assertThat(saveService.assignTransferPreviewForBackfill(result)).isFalse();
+        assertThat(saveService.assignTransferPreviewForBackfill(result)).isTrue();
         assertThat(p.getTransferPlayerId()).isNull();
+        assertThat(p.getTransferPlayerName()).isEqualTo("Shared Alias");
+    }
+
+    @Test
+    void unresolvedSubjectAndClubAreRenderedWithoutInventedIds() {
+        Team to = Team.createTeam("Destination FC", 990052L);
+        em.persist(to);
+        Post p = post("text-only", true);
+        em.flush();
+        var result = new TeamAssignPostResult(p.getId(), List.of("Unknown FC", "Destination FC"),
+                List.of("Unknown Person"), new TeamAssignPostResult.TransferContext(
+                "Unknown Person", "Unknown FC", "Destination FC", "INTEREST"));
+        assertThat(saveService.assignTransferPreviewForBackfill(result)).isTrue();
+        assertThat(saveService.assignTransferPreviewForBackfill(result)).isFalse();
+        em.flush(); em.clear();
+        var preview = queryService.getPost(p.getId()).getTransferPreview();
+        assertThat(preview.player().playerId()).isNull();
+        assertThat(preview.player().playerName()).isEqualTo("Unknown Person");
+        assertThat(preview.player().photoUrl()).isNull();
+        assertThat(preview.fromTeam().teamId()).isNull();
+        assertThat(preview.fromTeam().teamName()).isEqualTo("Unknown FC");
+        assertThat(preview.toTeam().teamId()).isEqualTo(to.getId());
+        assertThat(preview.stage()).isEqualTo("INTEREST");
     }
 
     private Post post(String id, boolean transfer) {
