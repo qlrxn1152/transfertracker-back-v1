@@ -94,6 +94,14 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 
     boolean existsByExternalPostId(String externalPostId);
 
+    @Query("""
+        select p from Post p where
+        (p.contextAnalysisStatus = 'COMPLETED' and p.newsType in :types)
+        or ((p.contextAnalysisStatus is null or p.contextAnalysisStatus <> 'COMPLETED' or p.newsType is null)
+            and p.transferRelated = true)
+        """)
+    Page<Post> findTransferNews(@Param("types") java.util.Collection<com.dhoon.transfertracker.internal.post.domain.PostNewsType> types, Pageable pageable);
+
     Page<Post> findAllByJournalist(PostJournalist journalist, Pageable pageable);
 
     Page<Post> findAllByContentContainingIgnoreCase(String keyword, Pageable pageable);
