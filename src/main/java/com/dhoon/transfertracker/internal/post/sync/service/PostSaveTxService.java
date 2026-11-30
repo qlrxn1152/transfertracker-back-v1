@@ -76,7 +76,7 @@ public class PostSaveTxService {
                 .filter(teamName -> teamName != null && !teamName.isBlank())
                 .map(String::trim)
                 .distinct()
-                .map(this::resolveTeam)
+                .map(name -> resolveTeam(name, post.getId()))
                 .flatMap(java.util.Optional::stream)
                 .distinct()
                 .mapToInt(team -> postTeamRepository.findByTeamIdAndPostId(team.getId(), post.getId())
@@ -91,7 +91,7 @@ public class PostSaveTxService {
                 .filter(playerName -> playerName != null && !playerName.isBlank())
                 .map(String::trim)
                 .distinct()
-                .map(name -> resolvePlayer(name, originFor(name, assignResult)))
+                .map(name -> resolvePlayer(name, originFor(name, assignResult), post.getId()))
                 .flatMap(java.util.Optional::stream)
                 .mapToInt(player -> postPlayerRepository.findByPlayerIdAndPostId(player.getId(), post.getId())
                         .map(ignored -> 0)
@@ -104,17 +104,17 @@ public class PostSaveTxService {
         return new PostMappingAssignmentCount(createdTeamMappings, createdPlayerMappings);
     }
 
-    private java.util.Optional<Team> resolveTeam(String teamName) {
+    private java.util.Optional<Team> resolveTeam(String teamName, Long postId) {
         java.util.List<Team> matches = TeamNameResolver.candidates(teamRepository, teamName);
         if (matches.size() != 1) {
-            log.warn("entity_mapping_failure type=TEAM reason={} name={} candidateCount={}", matches.isEmpty() ? "NOT_FOUND" : "AMBIGUOUS", teamName, matches.size());
+            log.warn("entity_mapping_failure type=TEAM postId={} reason={} name={} candidateCount={}", postId, matches.isEmpty() ? "NOT_FOUND" : "AMBIGUOUS", teamName, matches.size());
             return java.util.Optional.empty();
         }
         return java.util.Optional.of(matches.getFirst());
     }
 
-    private Optional<Player> resolvePlayer(String playerName, Long originId) {
-        var match = PlayerNameResolver.resolve(playerRepository, playerName, originId);
+    private Optional<Player> resolvePlayer(String playerName, Long originId, Long postId) {
+        var match = PlayerNameResolver.resolve(playerRepository, playerName, originId, postId);
         
         return match;
     }
@@ -123,7 +123,7 @@ public class PostSaveTxService {
         var context = result.transferContext();
         if (context == null || context.playerName() == null || !name.equals(context.playerName().trim())
                 || context.fromTeamName() == null || !result.teamNames().contains(context.fromTeamName())) return null;
-        return resolveTeam(context.fromTeamName().trim()).map(Team::getId).orElse(null);
+        return resolveTeam(context.fromTeamName().trim(), result.postId()).map(Team::getId).orElse(null);
     }
 
     public boolean checkExistPost(String externalPostId) {
@@ -211,7 +211,7 @@ public class PostSaveTxService {
         }
 
         // Require the same unambiguous entities as the existing assignment step.
-        var player = resolvePlayer(context.playerName().trim(), originFor(context.playerName().trim(), result));
+        var player = resolvePlayer(context.playerName().trim(), originFor(context.playerName().trim(), result), post.getId());
         if (player.isEmpty() || postPlayerRepository.findByPlayerIdAndPostId(player.get().getId(), post.getId()).isEmpty()) {
             log.warn("transfer_preview_skip postId={} reason=SUBJECT_NOT_RESOLVED name={}", post.getId(), context.playerName());
             return false;
@@ -256,7 +256,7 @@ public class PostSaveTxService {
 
     private Long resolveTransferTeam(Long postId, String name, List<String> assignedNames) {
         if (name == null || name.isBlank() || !assignedNames.contains(name)) return null;
-        return resolveTeam(name.trim()).map(Team::getId)
+        return resolveTeam(name.trim(), postId).map(Team::getId)
                 .filter(id -> postTeamRepository.findByTeamIdAndPostId(id, postId).isPresent()).orElse(null);
     }
 
