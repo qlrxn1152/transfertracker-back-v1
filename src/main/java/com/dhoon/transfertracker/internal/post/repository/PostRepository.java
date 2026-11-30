@@ -23,7 +23,9 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     @Query("""
             select p from Post p
             where p.id > :afterPostId and p.transferRelated = true
-              and p.transferPlayerId is null
+              and (p.transferPlayerId is null or
+                  ((p.transferStage is null or p.transferStage <> 'CONTRACT_EXTENSION')
+                    and (p.transferFromTeamId is null or p.transferToTeamId is null or p.transferStage is null)))
               and not exists (select 1 from PostSyncStatus s where s.post = p
                   and s.currentStepStatus <> :completed)
             order by p.id asc
