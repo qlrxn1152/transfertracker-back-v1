@@ -11,6 +11,15 @@ public class AliasCatalogAdminController {
     private final AliasCatalogBackfillService service;
     private final com.dhoon.transfertracker.internal.mapping.PlayerProfileAliasService profileService;
 
+    private final com.dhoon.transfertracker.internal.mapping.FailedPlayerProfileService failedProfiles;
+
+    @PostMapping("/failed-player-profiles")
+    public com.dhoon.transfertracker.internal.mapping.FailedPlayerProfileService.Result enrichFailedPlayers(
+            @RequestParam(defaultValue = "10") int limit,
+            @RequestParam(defaultValue = "true") boolean dryRun) {
+        return failedProfiles.enrich(limit, dryRun);
+    }
+
     @PostMapping("/player-profiles/{apiFootballId}")
     public com.dhoon.transfertracker.internal.mapping.PlayerProfileAliasService.SingleResult enrichPlayerProfile(
             @PathVariable long apiFootballId) {
