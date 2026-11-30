@@ -33,6 +33,24 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     List<Post> findNewsRefreshTargets(@Param("cursor") long cursor,
             @Param("completed") PostSyncStatusType completed, Pageable pageable);
 
+    @org.springframework.data.jpa.repository.Modifying
+    @Query(value = """
+            INSERT INTO post_player (player_id, post_id, created_at, post_created_at)
+            SELECT :playerId, p.post_id, CURRENT_TIMESTAMP(6), p.content_created_at
+            FROM post p WHERE p.post_id = :postId
+            ON DUPLICATE KEY UPDATE post_player_id = post_player_id
+            """, nativeQuery = true)
+    int linkContextPlayer(@Param("postId") Long postId, @Param("playerId") Long playerId);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query(value = """
+            INSERT INTO post_team (team_id, post_id, created_at, post_created_at)
+            SELECT :teamId, p.post_id, CURRENT_TIMESTAMP(6), p.content_created_at
+            FROM post p WHERE p.post_id = :postId
+            ON DUPLICATE KEY UPDATE post_team_id = post_team_id
+            """, nativeQuery = true)
+    int linkContextTeam(@Param("postId") Long postId, @Param("teamId") Long teamId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Post p where p.id = :id")
     Optional<Post> findLockedById(@Param("id") Long id);
