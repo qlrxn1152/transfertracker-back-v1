@@ -32,18 +32,27 @@ public record PostTransferPreview(
                 .map(PlayerSummary::from).distinct().toList();
         List<TeamSummary> teams = teamMappings.stream().map(PostTeam::getTeam)
                 .map(TeamSummary::from).distinct().toList();
-        if (players.isEmpty() && teams.isEmpty()) return null;
+
 
         PlayerSummary explicit = post.getTransferPlayerId() == null ? null : players.stream()
                 .filter(p -> Objects.equals(p.playerId(), post.getTransferPlayerId())).findFirst().orElse(null);
         PlayerSummary subject = explicit;
-        TeamSummary origin = explicit == null ? null : findTeam(teams, post.getTransferFromTeamId());
-        TeamSummary destination = explicit == null ? null : findTeam(teams, post.getTransferToTeamId());
-        if (origin != null && destination != null && Objects.equals(origin.teamId(), destination.teamId())) {
+        if (subject == null && post.getTransferPlayerName() != null)
+            subject = new PlayerSummary(null, post.getTransferPlayerName(), null);
+        TeamSummary origin = findTeam(teams, post.getTransferFromTeamId());
+        TeamSummary destination = findTeam(teams, post.getTransferToTeamId());
+        if (origin == null && post.getTransferFromTeamName() != null)
+            origin = new TeamSummary(null, post.getTransferFromTeamName(), null);
+        if (destination == null && post.getTransferToTeamName() != null)
+            destination = new TeamSummary(null, post.getTransferToTeamName(), null);
+        if (subject == null && origin == null && destination == null && post.getTransferStage() == null
+                && players.isEmpty() && teams.isEmpty()) return null;
+        if (origin != null && destination != null && ((origin.teamId() != null && Objects.equals(origin.teamId(), destination.teamId()))
+                || origin.teamName().equalsIgnoreCase(destination.teamName()))) {
             origin = null;
             destination = null;
         }
-        return new PostTransferPreview(explicit == null ? null : post.getTransferStage(), subject,
+        return new PostTransferPreview(post.getTransferStage(), subject,
                 origin, destination, players, teams);
     }
 
