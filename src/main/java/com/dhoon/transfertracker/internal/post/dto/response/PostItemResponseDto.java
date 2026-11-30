@@ -30,6 +30,13 @@ public class PostItemResponseDto {
     private Long playerId;
     private String playerName;
 
+    private PostTransferPreview transferPreview;
+
+    public PostItemResponseDto withTransferPreview(PostTransferPreview preview) {
+        this.transferPreview = preview;
+        return this;
+    }
+
     public static PostItemResponseDto createPost(Post post) {
         return new PostItemResponseDto(
                 post.getId(),
@@ -38,6 +45,7 @@ public class PostItemResponseDto {
                 post.getJournalist(),
                 post.getContentCreatedAt(),
                 post.isTransferRelated(),
+                null,
                 null,
                 null,
                 null,
@@ -57,6 +65,7 @@ public class PostItemResponseDto {
                 postTeam.getTeam().getId(),
                 postTeam.getTeam().getDisplayName(),
                 null,
+                null,
                 null
         );
     }
@@ -75,7 +84,8 @@ public class PostItemResponseDto {
                 null,
                 null,
                 postPlayer.getPlayer().getId(),
-                postPlayer.getPlayer().getDisplayName()
+                postPlayer.getPlayer().getDisplayName(),
+                null
         );
 
     }
@@ -95,7 +105,8 @@ public class PostItemResponseDto {
                 teamPlayer.getTeam().getDisplayName(),
 
                 postPlayer.getPlayer().getId(),
-                postPlayer.getPlayer().getDisplayName()
+                postPlayer.getPlayer().getDisplayName(),
+                null
         );
     }
 
