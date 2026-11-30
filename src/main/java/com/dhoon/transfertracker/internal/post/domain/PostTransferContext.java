@@ -29,4 +29,46 @@ public class PostTransferContext {
         this.playerNameKo = playerNameKo; this.fromTeamName = fromName; this.toTeamName = toName;
         this.stage = stage; this.evidence = evidence;
     }
+    public boolean compatibleWith(PostTransferContext other) {
+        if (other == null || !java.util.Objects.equals(postId, other.postId)) return false;
+        boolean samePlayer = playerId != null && playerId.equals(other.playerId)
+                || sameName(playerName, other.playerName) || sameName(playerNameKo, other.playerNameKo);
+        return samePlayer && compatible(playerId, playerName, other.playerId, other.playerName)
+                && compatible(fromTeamId, fromTeamName, other.fromTeamId, other.fromTeamName)
+                && compatible(toTeamId, toTeamName, other.toTeamId, other.toTeamName)
+                && (stage == null || other.stage == null || stage.equals(other.stage))
+                && java.util.Objects.equals(evidence, other.evidence);
+    }
+
+    public boolean fillMissingFrom(PostTransferContext other) {
+        if (!compatibleWith(other)) return false;
+        Long nextFrom = fromTeamId != null ? fromTeamId : other.fromTeamId;
+        Long nextTo = toTeamId != null ? toTeamId : other.toTeamId;
+        String nextFromName = fromTeamName != null ? fromTeamName : other.fromTeamName;
+        String nextToName = toTeamName != null ? toTeamName : other.toTeamName;
+        String nextStage = stage != null ? stage : other.stage;
+        if ((nextFrom != null && nextFrom.equals(nextTo)) || sameName(nextFromName, nextToName)) return false;
+        if ("CONTRACT_EXTENSION".equals(nextStage) && (nextFrom != null || nextTo != null
+                || nextFromName != null || nextToName != null)) return false;
+        boolean changed = false;
+        if (playerId == null && other.playerId != null) { playerId = other.playerId; changed = true; }
+        if (playerNameKo == null && other.playerNameKo != null) { playerNameKo = other.playerNameKo; changed = true; }
+        if (fromTeamId == null && nextFrom != null) { fromTeamId = nextFrom; changed = true; }
+        if (toTeamId == null && nextTo != null) { toTeamId = nextTo; changed = true; }
+        if (fromTeamName == null && nextFromName != null) { fromTeamName = nextFromName; changed = true; }
+        if (toTeamName == null && nextToName != null) { toTeamName = nextToName; changed = true; }
+        if (stage == null && nextStage != null) { stage = nextStage; changed = true; }
+        return changed;
+    }
+
+    private static boolean compatible(Long a, String an, Long b, String bn) {
+        if (a != null && b != null) return a.equals(b);
+        return an == null || bn == null || sameName(an, bn);
+    }
+
+    private static boolean sameName(String a, String b) {
+        return a != null && b != null && !a.isBlank() && !b.isBlank()
+                && com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(a)
+                    .equals(com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(b));
+    }
 }
