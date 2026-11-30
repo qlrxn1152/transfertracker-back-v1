@@ -29,6 +29,17 @@ public class PostNewsAnalysisOrchestrationService {
         return refresh ? writer.store(id, article, result, true) : writer.store(id, article, result);
     }
 
+    public Result reconcileLinks(Long afterPostId, Integer batchSize) {
+        long cursor = afterPostId == null ? 0 : Math.max(0, afterPostId);
+        int size = batchSize == null ? 100 : Math.clamp(batchSize, 1, 500);
+        var ids = posts.findContextLinkTargets(cursor, PostSyncStatusType.COMPLETED, PageRequest.of(0, size + 1));
+        boolean completed = ids.size() <= size;
+        var targets = completed ? ids : ids.subList(0, size);
+        int count = 0;
+        for (Long id : targets) if (writer.reconcileLinks(id)) count++;
+        return new Result(targets.size(), count, targets.isEmpty() ? cursor : targets.getLast(), completed);
+    }
+
     public record Result(int targetedPosts, int analyzedPosts, long nextAfterPostId, boolean completed) {}
     public Result backfill(Long afterPostId, Integer batchSize) {
         return backfill(afterPostId, batchSize, false);
