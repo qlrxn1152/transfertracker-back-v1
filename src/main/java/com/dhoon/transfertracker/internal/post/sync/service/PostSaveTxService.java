@@ -91,7 +91,7 @@ public class PostSaveTxService {
                 .filter(playerName -> playerName != null && !playerName.isBlank())
                 .map(String::trim)
                 .distinct()
-                .map(name -> resolvePlayer(name, originFor(name, assignResult), post.getId()))
+                .map(name -> resolvePlayer(name, originFor(name, assignResult), post.getId(), post.getContentCreatedAt().toLocalDate()))
                 .flatMap(java.util.Optional::stream)
                 .mapToInt(player -> postPlayerRepository.findByPlayerIdAndPostId(player.getId(), post.getId())
                         .map(ignored -> 0)
@@ -115,8 +115,8 @@ public class PostSaveTxService {
         return java.util.Optional.of(matches.getFirst());
     }
 
-    private Optional<Player> resolvePlayer(String playerName, Long originId, Long postId) {
-        var match = PlayerNameResolver.resolve(playerRepository, playerName, originId, postId);
+    private Optional<Player> resolvePlayer(String playerName, Long originId, Long postId, java.time.LocalDate asOf) {
+        var match = PlayerNameResolver.resolve(playerRepository, playerName, originId, postId, asOf);
         recordResolution(postId, "PLAYER", playerName, match.reason(), match.candidateCount());
         return match.player();
     }
@@ -223,7 +223,7 @@ public class PostSaveTxService {
         }
 
         // Require the same unambiguous entities as the existing assignment step.
-        var player = resolvePlayer(context.playerName().trim(), originFor(context.playerName().trim(), result), post.getId());
+        var player = resolvePlayer(context.playerName().trim(), originFor(context.playerName().trim(), result), post.getId(), post.getContentCreatedAt().toLocalDate());
         if (player.isEmpty() || postPlayerRepository.findByPlayerIdAndPostId(player.get().getId(), post.getId()).isEmpty()) {
             log.warn("transfer_preview_skip postId={} reason=SUBJECT_NOT_RESOLVED name={}", post.getId(), context.playerName());
             return false;
