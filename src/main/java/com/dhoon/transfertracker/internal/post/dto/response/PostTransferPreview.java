@@ -68,6 +68,26 @@ public record PostTransferPreview(
         return new PostTransferPreview(c.getStage(), subject, origin, destination, List.of(), List.of());
     }
 
+    public static List<PostTransferPreview> preserveLegacy(List<PostTransferPreview> current, PostTransferPreview legacy) {
+        if (current == null || current.isEmpty() || legacy == null || legacy.player() == null
+                || legacy.player().playerId() == null) return current;
+        // Only fill display metadata for an already identified role. Never infer a
+        // missing destination from the old single-story representation.
+        return current.stream().map(item -> {
+            if (item.player() == null || !Objects.equals(item.player().playerId(), legacy.player().playerId())) return item;
+            return new PostTransferPreview(item.stage(), item.player(),
+                    enrichTeam(item.fromTeam(), legacy.fromTeam()), enrichTeam(item.toTeam(), legacy.toTeam()),
+                    item.relatedPlayers(), item.relatedTeams());
+        }).toList();
+    }
+
+    private static TeamSummary enrichTeam(TeamSummary current, TeamSummary legacy) {
+        if (current == null || legacy == null || legacy.teamId() == null || current.teamId() != null) return current;
+        var a = com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(current.teamName());
+        var b = com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(legacy.teamName());
+        return !a.isBlank() && a.equals(b) ? legacy : current;
+    }
+
     private static TeamSummary findTeam(List<TeamSummary> teams, Long id) {
         if (id == null) return null;
         return teams.stream().filter(t -> Objects.equals(t.teamId(), id)).findFirst().orElse(null);
