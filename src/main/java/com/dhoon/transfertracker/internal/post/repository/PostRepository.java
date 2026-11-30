@@ -50,4 +50,22 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             order by p.id asc
             """)
     List<Post> findMappingBackfillTargets(@Param("afterPostId") Long afterPostId, Pageable pageable);
+    @org.springframework.data.jpa.repository.Modifying
+    @Query(value = """
+            INSERT INTO entity_mapping_failure
+                (post_id, entity_type, normalized_name, extracted_name, reason, candidate_count)
+            VALUES (:postId, :type, :key, :name, :reason, :count)
+            ON DUPLICATE KEY UPDATE reason = :reason, candidate_count = :count,
+                attempts = attempts + 1, last_seen_at = CURRENT_TIMESTAMP(6), resolved_at = NULL
+            """, nativeQuery = true)
+    int recordMappingFailure(@Param("postId") Long postId, @Param("type") String type,
+            @Param("key") String key, @Param("name") String name, @Param("reason") String reason,
+            @Param("count") int count);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query(value = """
+            UPDATE entity_mapping_failure SET resolved_at = CURRENT_TIMESTAMP(6)
+            WHERE post_id = :postId AND entity_type = :type AND normalized_name = :key AND resolved_at IS NULL
+            """, nativeQuery = true)
+    int markMappingResolved(@Param("postId") Long postId, @Param("type") String type, @Param("key") String key);
 }
