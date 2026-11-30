@@ -157,7 +157,7 @@ public class PostQueryService {
                 .filter(Post::isTransferRelated).map(Post::getId)
                 .filter(Objects::nonNull).distinct().toList();
         var contexts = loadContexts(page.getContent().stream().map(postExtractor).toList());
-        if (ids.isEmpty()) return page.map(item -> mapper.apply(item).withNewsAnalysis(postExtractor.apply(item), contexts.getOrDefault(postExtractor.apply(item).getId(), List.of())));
+        if (ids.isEmpty()) return page.map(item -> mapper.apply(item).withNewsAnalysis(postExtractor.apply(item), contextsFor(contexts, postExtractor.apply(item))));
 
         Map<Long, List<PostPlayer>> players = postPlayerRepository.findAllByPostIds(ids).stream()
                 .collect(Collectors.groupingBy(mapping -> mapping.getPost().getId()));
@@ -169,8 +169,12 @@ public class PostQueryService {
             return mapper.apply(item).withTransferPreview(PostTransferPreview.from(post,
                     players.getOrDefault(post.getId(), List.of()),
                     teams.getOrDefault(post.getId(), List.of())))
-                    .withNewsAnalysis(post, contexts.getOrDefault(post.getId(), List.of()));
+                    .withNewsAnalysis(post, contextsFor(contexts, post));
         });
+    }
+
+    private static List<PostTransferPreview> contextsFor(Map<Long, List<PostTransferPreview>> contexts, Post post) {
+        return post.getId() == null ? List.of() : contexts.getOrDefault(post.getId(), List.of());
     }
 
     private Map<Long, List<PostTransferPreview>> loadContexts(List<Post> posts) {
