@@ -39,7 +39,8 @@ public class TeamPlayerSyncOrchestrationServiceTest {
         // given
         JsonNode node = jsonMapper.readTree("""
         {
-            "response": [
+            "errors": [],
+          "response": [
                 {
                     "team": {
                         "id": 222,
@@ -101,12 +102,13 @@ public class TeamPlayerSyncOrchestrationServiceTest {
     }
 
     @Test
-    @DisplayName("외부 API의 선수 목록이 비어 있으면 빈 목록을 반환한다.")
+    @DisplayName("외부 API의 선수 목록이 비어 있으면 유효하지 않은 선수단으로 거부한다.")
     void syncTeamPlayers_empty() {
         // given
         JsonNode node = jsonMapper.readTree("""
         {
-            "response": [
+            "errors": [],
+          "response": [
                 {
                     "team": {
                         "id": 222,
@@ -122,13 +124,10 @@ public class TeamPlayerSyncOrchestrationServiceTest {
                 .willReturn(node);
 
         // when
-        TeamPlayersSaveResponseDto response = teamPlayerSyncOrchestrationService.syncTeamPlayers(222L);
+        assertThatThrownBy(() -> teamPlayerSyncOrchestrationService.syncTeamPlayers(222L))
+                .isInstanceOf(IllegalStateException.class);
 
-        // then
         verify(footballHttpClient, times(1)).callExternalTeamPlayersApi(222L);
-
         verifyNoInteractions(teamPlayerSyncTxService);
-
-        assertThat(response.getPlayers()).isEmpty();
     }
 }
