@@ -64,7 +64,7 @@ class TransferRepositoryIntegrationTest {
     void save_duplicateTransfer_throwsException() {
         // given
         Player messi = playerRepository.save(
-                Player.of("Messi", 111L)
+                Player.createPlayer("Messi", 111L)
         );
 
         Team barcelona = teamRepository.save(

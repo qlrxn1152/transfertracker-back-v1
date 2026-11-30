@@ -48,7 +48,7 @@ public class TransferSyncTxServiceTest {
     void getOrCreatePlayerTransfersResponse_existingPlayer_emptyTransfers() {
 
         // given
-        Player player = Player.of("Messi", 111L);
+        Player player = Player.createPlayer("Messi", 111L);
         ReflectionTestUtils.setField(player, "id", 1L);
 
         JsonNode playerData = jsonMapper.readTree("""
@@ -126,7 +126,7 @@ public class TransferSyncTxServiceTest {
         JsonNode playerData = node.get("response").get(0).get("player");
         JsonNode transferDatas = node.get("response").get(0).get("transfers");
 
-        Player messi = Player.of("Messi", 111L);
+        Player messi = Player.createPlayer("Messi", 111L);
         ReflectionTestUtils.setField(messi, "id", 1L);
 
         given(playerRepository.findByApiFootballId(111L))
@@ -184,7 +184,7 @@ public class TransferSyncTxServiceTest {
         JsonNode transferDatas =
                 node.get("response").get(0).get("transfers");
 
-        Player messi = Player.of("Messi", 111L);
+        Player messi = Player.createPlayer("Messi", 111L);
         ReflectionTestUtils.setField(messi, "id", 1L);
 
         given(playerRepository.findByApiFootballId(111L))
@@ -254,7 +254,7 @@ public class TransferSyncTxServiceTest {
         JsonNode transferDatas =
                 node.get("response").get(0).get("transfers");
 
-        Player messi = Player.of("Messi", 111L);
+        Player messi = Player.createPlayer("Messi", 111L);
         ReflectionTestUtils.setField(messi, "id", 1L);
 
         Team psg = Team.createTeam("PSG", 33L);

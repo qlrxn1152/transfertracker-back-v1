@@ -62,7 +62,7 @@ public class TeamPlayerSyncTxServiceTest {
                 
                 """);
 
-        Player player = Player.of("Messi", 111L);
+        Player player = Player.createPlayer("Messi", 111L);
         ReflectionTestUtils.setField(player, "id", 1L);
 
         Team team = Team.createTeam("Inter Miami", 222L);
@@ -187,7 +187,7 @@ public class TeamPlayerSyncTxServiceTest {
                 
                 """);
 
-        Player player = Player.of("Messi", 111L);
+        Player player = Player.createPlayer("Messi", 111L);
         ReflectionTestUtils.setField(player, "id", 1L);
 
         given(playerRepository.findByApiFootballId(111L))
@@ -340,7 +340,7 @@ public class TeamPlayerSyncTxServiceTest {
                 
                 """);
 
-        Player player = Player.of("Messi", 111L);
+        Player player = Player.createPlayer("Messi", 111L);
         ReflectionTestUtils.setField(player, "id", 1L);
         given(playerRepository.findByApiFootballId(111L))
                 .willReturn(Optional.of(player));

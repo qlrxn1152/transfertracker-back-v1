@@ -33,7 +33,7 @@ public class PlayerSyncTxServiceTest {
         // given
         PlayerSyncData syncData = new PlayerSyncData(100L, "testPlayer");
 
-        Player player = Player.of("testPlayer", 100L);
+        Player player = Player.createPlayer("testPlayer", 100L);
 
         given(playerRepository.findByApiFootballId(100L))
                 .willReturn(Optional.of(player));

@@ -33,7 +33,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
@@ -262,8 +261,8 @@ public class TeamQueryOrchestrationServiceTest {
         Team team = Team.createTeam("testTeam", 111L);
         ReflectionTestUtils.setField(team, "id", 1L);
 
-        TeamPlayer tp1 = TeamPlayer.of(team, Player.of("player-1", 33L));
-        TeamPlayer tp2 = TeamPlayer.of(team, Player.of("player-2", 34L));
+        TeamPlayer tp1 = TeamPlayer.of(team, Player.createPlayer("player-1", 33L));
+        TeamPlayer tp2 = TeamPlayer.of(team, Player.createPlayer("player-2", 34L));
 
 
         PostTeam tpt1 = PostTeam.postAssignTeam(

@@ -69,7 +69,7 @@ public class TeamPlayerSyncTxService {
 
         return playerRepository.findByApiFootballId(playerApiId)
                 .orElseGet(() -> playerRepository.save(
-                        Player.of(
+                        Player.createPlayer(
                                 playerData.get("name").asString(),
                                 playerData.get("id").asLong()
                         ))

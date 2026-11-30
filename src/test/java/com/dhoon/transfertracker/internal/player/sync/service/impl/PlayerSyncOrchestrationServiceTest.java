@@ -2,7 +2,6 @@ package com.dhoon.transfertracker.internal.player.sync.service.impl;
 
 import com.dhoon.transfertracker.external.football.client.ApiFootballHttpClient;
 import com.dhoon.transfertracker.internal.player.domain.Player;
-import com.dhoon.transfertracker.internal.player.repository.PlayerRepository;
 import com.dhoon.transfertracker.internal.player.sync.dto.PlayerSyncData;
 import com.dhoon.transfertracker.internal.player.sync.dto.response.PlayerSaveResponseDto;
 import org.junit.jupiter.api.DisplayName;
@@ -13,8 +12,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
-
-import java.util.Optional;
 
 import static org.mockito.BDDMockito.*;
 import static org.assertj.core.api.Assertions.*;
@@ -44,7 +41,7 @@ public class PlayerSyncOrchestrationServiceTest {
         }
         """;
 
-        Player player = Player.of("Son Heung-min", 100L);
+        Player player = Player.createPlayer("Son Heung-min", 100L);
         PlayerSaveResponseDto expected = PlayerSaveResponseDto.of(player);
 
         JsonNode responseJsonNode = jsonMapper.readTree(responseString);

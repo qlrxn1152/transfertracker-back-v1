@@ -27,7 +27,7 @@ public class PlayerSeasonStatisticsSyncTxService {
         for (ApiFootballPlayerSeasonStatisticsResponse r : records) {
             Team team = teams.get(r.teamApiId());
             if (team == null) throw new IllegalStateException("Unknown team: " + r.teamApiId());
-            Player player = players.computeIfAbsent(r.playerApiId(), id -> playerRepository.save(Player.of(r.playerName(), id)));
+            Player player = players.computeIfAbsent(r.playerApiId(), id -> playerRepository.save(Player.createPlayer(r.playerName(), id)));
             LeagueCode league = LeagueCode.fromApiFootballLeagueId(r.leagueApiId());
             String scope = player.getId() + ":" + league + ":" + r.season();
             if (loaded.add(scope)) for (PlayerSeasonStatistics e : repository.findExisting(r.playerApiId(), league, r.season())) existing.put(scope + ":" + e.getTeam().getId(), e);

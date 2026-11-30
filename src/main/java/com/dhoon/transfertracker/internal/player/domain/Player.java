@@ -1,5 +1,7 @@
 package com.dhoon.transfertracker.internal.player.domain;
 
+import com.dhoon.transfertracker.internal.player.exception.InvalidPlayerApiIdException;
+import com.dhoon.transfertracker.internal.player.exception.InvalidPlayerNameException;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -18,19 +20,15 @@ public class Player {
     @Column(name = "player_id")
     private Long id;
 
-    @Column(name = "player_name", nullable = false)
-    private String playerName;
-
     @Column(name = "api_football_id", nullable = false, unique = true)
     private Long apiFootballId;
+
+    @Column(name = "player_name", nullable = false)
+    private String playerName;
 
     @Column(name = "player_name_ko")
     private String playerNameKo;
 
-    private Player(String playerName, Long apiFootballId) {
-        this.playerName = playerName;
-        this.apiFootballId = apiFootballId;
-    }
 
 
 
@@ -45,15 +43,9 @@ public class Player {
      * @param apiFootballId API-Football에서 제공하는 선수 식별자
      * @return 생성된 Player 엔티티
      */
-    public static Player of(String playerName, Long apiFootballId) {
-
-        if (playerName == null || playerName.isBlank()) {
-            throw new IllegalArgumentException("선수의 이름은 비어 있을 수 없습니다.");
-        }
-
-        if (apiFootballId == null || apiFootballId <= 0) {
-            throw new IllegalArgumentException("선수의 API ID 의 값은 자연수이어야합니다.");
-        }
+    public static Player createPlayer(String playerName, Long apiFootballId) {
+        validatePlayerName(playerName);
+        validateApiFootballId(apiFootballId);
 
         String normalizedPlayerName = normalizePlayerName(playerName);
 
@@ -66,10 +58,7 @@ public class Player {
      * @param playerNameKo 선수의 한국어 이름
      */
     public void assignKoPlayerName(String playerNameKo) {
-
-        if (playerNameKo == null || playerNameKo.isBlank()) {
-            throw new IllegalArgumentException("선수의 한국어 이름은 비어 있을 수 없습니다.");
-        }
+        validatePlayerName(playerNameKo);
 
         String normalizedPlayerNameKo = normalizePlayerName(playerNameKo);
 
@@ -87,14 +76,33 @@ public class Player {
      * @return 화면에 표시할(사용자에게 보여질) 선수 이름
      */
     public String getDisplayName() {
-
         boolean hasKoreanName = (playerNameKo != null && !playerNameKo.isBlank());
 
         return hasKoreanName ? playerNameKo : playerName;
     }
 
+
+    // ============================================= //
+    private static void validatePlayerName(String playerName) {
+        if (playerName == null || playerName.isBlank() || playerName.strip().equalsIgnoreCase("null")) {
+            throw new InvalidPlayerNameException();
+        }
+    }
+
+    private static void validateApiFootballId(Long apiFootballId) {
+        if (apiFootballId == null || apiFootballId <= 0) {
+            throw new InvalidPlayerApiIdException();
+        }
+    }
+
     private static String normalizePlayerName(String playerName) {
         return playerName.strip();
     }
+
+    private Player(String playerName, Long apiFootballId) {
+        this.playerName = playerName;
+        this.apiFootballId = apiFootballId;
+    }
+
 
 }

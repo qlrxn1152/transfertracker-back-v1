@@ -44,7 +44,7 @@ public class PlayerQueryTxServiceTest {
     @DisplayName(value = "팀에 소속된 선수를 조회하면 소속팀 정보를 함께 반환한다.")
     void getPlayer_success_teamPlayer() throws Exception {
         // given
-        Player player = Player.of("testPlayer", 123L);
+        Player player = Player.createPlayer("testPlayer", 123L);
         ReflectionTestUtils.setField(player, "id", 1L);
 
         Team team = Team.createTeam("testTeam", 444L);
@@ -72,7 +72,7 @@ public class PlayerQueryTxServiceTest {
     @DisplayName(value = "FA 선수를 조회하면 소속팀 정보는 반환되지않고, 선수에 대한 정보만 반환한다.")
     void getPlayer_success_freeAgent() throws Exception {
         // given
-        Player player = Player.of("testPlayer", 123L);
+        Player player = Player.createPlayer("testPlayer", 123L);
         ReflectionTestUtils.setField(player, "id", 1L);
 
         given(playerRepository.findById(1L))
@@ -115,8 +115,8 @@ public class PlayerQueryTxServiceTest {
         // given
         Team team = Team.createTeam("testTeam", 999L);
 
-        Player p1 = Player.of("testPlayer-1", 111L);
-        Player p2 = Player.of("testPlayer-2", 222L);
+        Player p1 = Player.createPlayer("testPlayer-1", 111L);
+        Player p2 = Player.createPlayer("testPlayer-2", 222L);
 
         TeamPlayer tp1 = TeamPlayer.of(team, p1);
         TeamPlayer tp2 = TeamPlayer.of(team, p2);
@@ -179,7 +179,7 @@ public class PlayerQueryTxServiceTest {
         // given
         Team team = Team.createTeam("testTeam", 999L);
 
-        Player p1 = Player.of("testPlayer-1", 111L);
+        Player p1 = Player.createPlayer("testPlayer-1", 111L);
 
         TeamPlayer tp1 = TeamPlayer.of(team, p1);
 

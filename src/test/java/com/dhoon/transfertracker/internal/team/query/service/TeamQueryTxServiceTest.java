@@ -3,8 +3,6 @@ package com.dhoon.transfertracker.internal.team.query.service;
 import com.dhoon.transfertracker.internal.player.domain.Player;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.domain.Team;
-import com.dhoon.transfertracker.internal.team.exception.InvalidLeagueCodeValueException;
-import com.dhoon.transfertracker.internal.team.exception.InvalidTeamIdException;
 import com.dhoon.transfertracker.internal.team.exception.NotFoundTeamException;
 import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamDetailResponseDto;
 import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamItemResponseDto;
@@ -20,10 +18,6 @@ import com.dhoon.transfertracker.internal.post.repository.PostTeamRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.params.provider.NullSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.*;
@@ -194,7 +188,7 @@ public class TeamQueryTxServiceTest {
                 )
         );
 
-        TeamPlayer teamPlayer = TeamPlayer.of(team, Player.of("testPlayer", 999L));
+        TeamPlayer teamPlayer = TeamPlayer.of(team, Player.createPlayer("testPlayer", 999L));
         Page<PostTeam> postPage = new PageImpl<>(
                 List.of(teamTransferPost),
                 pageable,

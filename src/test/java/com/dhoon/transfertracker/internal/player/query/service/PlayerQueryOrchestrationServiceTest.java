@@ -39,7 +39,7 @@ public class PlayerQueryOrchestrationServiceTest {
     @DisplayName("정상적인 선수 ID로 조회하면 선수 정보를 반환한다. [ FA ]")
     void getPlayer_success_FreeAgent() {
         // given
-        Player player = Player.of("testPlayer", 111L);
+        Player player = Player.createPlayer("testPlayer", 111L);
         ReflectionTestUtils.setField(player, "id", 1L);
 
         PlayerItemResponseDto expected = PlayerItemResponseDto.of(player);
@@ -66,7 +66,7 @@ public class PlayerQueryOrchestrationServiceTest {
         // given
         Team team = Team.createTeam("testTeam", 999L);
 
-        Player player = Player.of("testPlayer", 111L);
+        Player player = Player.createPlayer("testPlayer", 111L);
         ReflectionTestUtils.setField(player, "id", 1L);
 
         TeamPlayer teamPlayer = TeamPlayer.of(team, player);
@@ -109,7 +109,7 @@ public class PlayerQueryOrchestrationServiceTest {
         team.assignTeamLeague(LeagueCode.LA_LIGA);
         ReflectionTestUtils.setField(team, "id", 10L);
 
-        Player player = Player.of("Messi", 111L);
+        Player player = Player.createPlayer("Messi", 111L);
         ReflectionTestUtils.setField(player, "id", 1L);
 
         TeamPlayer teamPlayer = TeamPlayer.of(team, player);
