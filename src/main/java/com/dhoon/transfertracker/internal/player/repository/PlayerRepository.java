@@ -51,4 +51,6 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
 
 
 
+    @Query("select a.player from PlayerAlias a where a.normalizedName = :normalizedName")
+    List<Player> findAllByAliasKey(@org.springframework.data.repository.query.Param("normalizedName") String normalizedName);
 }
