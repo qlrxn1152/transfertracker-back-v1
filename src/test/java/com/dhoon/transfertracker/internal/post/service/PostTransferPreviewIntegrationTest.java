@@ -78,7 +78,8 @@ class PostTransferPreviewIntegrationTest {
         assertThat(preview.toTeam().logoUrl()).endsWith("/990003.png");
         var old = items.stream().filter(p -> p.getPostId().equals(legacy.getId())).findFirst().orElseThrow().getTransferPreview();
         assertThat(old.relatedTeams()).hasSize(2);
-        assertThat(old.player().playerId()).isEqualTo(player.getId());
+        assertThat(old.player()).isNull();
+        assertThat(old.relatedPlayers()).extracting(PostTransferPreview.PlayerSummary::playerId).containsExactly(player.getId());
         assertThat(old.stage()).isNull();
         assertThat(old.fromTeam()).isNull();
         assertThat(old.toTeam()).isNull();
@@ -165,6 +166,61 @@ class PostTransferPreviewIntegrationTest {
         assertThat(preview.player().playerId()).isEqualTo(player.getId());
         assertThat(preview.relatedTeams()).hasSize(2);
         assertThat(em.find(Post.class, active.getId()).getTransferPlayerId()).isNull();
+    }
+
+    @Test
+    void abbreviatedNamesAndPartialBackfillAreResolvedWithoutReplacingKnownRoles() {
+        Player player = Player.of("J. Grealish", 990011L);
+        Team from = Team.createTeam("Origin FC", 990012L);
+        Team to = Team.createTeam("Destination FC", 990013L);
+        em.persist(player); em.persist(from); em.persist(to);
+        Post p = post("abbreviated", true);
+        em.flush();
+
+        var partial = new TeamAssignPostResult(p.getId(), List.of("Destination FC"),
+                List.of("Jack Grealish"), new TeamAssignPostResult.TransferContext(
+                "Jack Grealish", null, "Destination FC", "INTEREST"));
+        assertThat(saveService.assignTransferPreviewForBackfill(partial)).isTrue();
+        assertThat(saveService.assignTransferPreviewForBackfill(partial)).isFalse();
+        em.flush(); em.clear();
+        assertThat(postRepository.findTransferPreviewBackfillTargets(0L,
+                PostSyncStatusType.COMPLETED, PageRequest.of(0, 25)))
+                .extracting(Post::getId).contains(p.getId());
+
+        var full = new TeamAssignPostResult(p.getId(), List.of("Origin FC", "Destination FC"),
+                List.of("Jack Grealish"), new TeamAssignPostResult.TransferContext(
+                "Jack Grealish", "Origin FC", "Destination FC", "INTEREST"));
+        assertThat(saveService.assignTransferPreviewForBackfill(full)).isTrue();
+        em.flush(); em.clear();
+        var preview = queryService.getPost(p.getId()).getTransferPreview();
+        assertThat(preview.player().playerId()).isEqualTo(player.getId());
+        assertThat(preview.fromTeam().teamId()).isEqualTo(from.getId());
+        assertThat(preview.toTeam().teamId()).isEqualTo(to.getId());
+        assertThat(saveService.assignTransferPreviewForBackfill(full)).isFalse();
+    }
+
+    @Test
+    void ambiguousAbbreviationRequiresOriginTeamContext() {
+        Player first = Player.of("N. Jackson", 990021L);
+        Player second = Player.of("N. Jackson", 990022L);
+        Team from = Team.createTeam("Origin FC", 990023L);
+        Team to = Team.createTeam("Destination FC", 990024L);
+        em.persist(first); em.persist(second); em.persist(from); em.persist(to);
+        em.persist(com.dhoon.transfertracker.internal.teamplayer.domain.TeamPlayer.of(from, first));
+        Post p = post("ambiguous", true);
+        em.flush();
+
+        var unknown = new TeamAssignPostResult(p.getId(), List.of("Destination FC"),
+                List.of("Nicolas Jackson"), new TeamAssignPostResult.TransferContext(
+                "Nicolas Jackson", null, "Destination FC", "INTEREST"));
+        assertThat(saveService.assignTransferPreviewForBackfill(unknown)).isFalse();
+
+        var known = new TeamAssignPostResult(p.getId(), List.of("Origin FC", "Destination FC"),
+                List.of("Nicolas Jackson"), new TeamAssignPostResult.TransferContext(
+                "Nicolas Jackson", "Origin FC", "Destination FC", "INTEREST"));
+        assertThat(saveService.assignTransferPreviewForBackfill(known)).isTrue();
+        em.flush(); em.clear();
+        assertThat(queryService.getPost(p.getId()).getTransferPreview().player().playerId()).isEqualTo(first.getId());
     }
 
     private Post post(String id, boolean transfer) {
