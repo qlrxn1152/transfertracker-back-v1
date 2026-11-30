@@ -23,4 +23,20 @@ class EntityAliasGeneratorTest {
         assertThat(EntityAliasGenerator.fullName("null", "Grealish")).isNull();
         assertThat(EntityAliasGenerator.names("", "null", null)).isEmpty();
     }
+    @Test
+    void shortNamesUseCorroboratedInitialAndSurname() {
+        assertThat(EntityAliasGenerator.shortDisplayName("M. Fofana", "Malick Martin Fofana")).isEqualTo("Malick Fofana");
+        assertThat(EntityAliasGenerator.shortDisplayName("D. Muñoz", "Daniel Muñoz Mejía")).isEqualTo("Daniel Muñoz");
+        assertThat(EntityAliasGenerator.shortDisplayName("E. Fernandez", "Enzo Jeremías Fernández")).isEqualTo("Enzo Fernández");
+        assertThat(EntityAliasGenerator.shortDisplayName("I. Ndiaye", "Iliman Cheikh Baroy Ndiaye")).isEqualTo("Iliman Ndiaye");
+    }
+
+    @Test
+    void shortNamesRejectUncorroboratedOrAmbiguousTokens() {
+        assertThat(EntityAliasGenerator.shortDisplayName("M. Fofana", "John Martin Fofana")).isNull();
+        assertThat(EntityAliasGenerator.shortDisplayName("M. Fofana", "Malick Martin Smith")).isNull();
+        assertThat(EntityAliasGenerator.shortDisplayName("M. Fofana", "Malick Fofana Fofana")).isNull();
+        assertThat(EntityAliasGenerator.shortDisplayName("M. Fofana", "Malick Fofana")).isNull();
+        assertThat(EntityAliasGenerator.shortDisplayName("M. Fofana", null)).isNull();
+    }
 }
