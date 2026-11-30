@@ -204,6 +204,20 @@ public class OpenAiClient {
                     - Exclude players mentioned only as unrelated historical context.
                     - If no relevant player is identified, return an empty playerNames array.
 
+                    Transfer context rules:
+                    - Include transferContext only for a single clearly identified transfer subject.
+                    - Return null for unrelated news or ambiguous/multiple transfer subjects.
+                    - playerName must exactly match an entry in playerNames.
+                    - fromTeamName and toTeamName must exactly match entries in teamNames.
+                    - Identify origin and destination ONLY when explicitly supported by the post.
+                    - Never infer a current club, direction, or completed move from outside knowledge.
+                    - Unknown roles must be null; do not use the same club for both roles.
+                    - stage must be one of INTEREST, NEGOTIATING, BID_SUBMITTED, AGREEMENT, HERE_WE_GO, OFFICIAL, CONTRACT_EXTENSION, or null.
+                    - OFFICIAL requires explicit club/official confirmation; a journalist report alone is not official.
+                    - HERE_WE_GO requires that exact expression, not merely a confident report.
+                    - Do not promote a rumour to a confirmed move.
+                    - Always include transferContext, using JSON null when uncertain.
+
                     Data integrity rules:
                     - Preserve each postId exactly.
                     - Return exactly one result for every input post.
@@ -224,7 +238,8 @@ public class OpenAiClient {
                           "playerNames": [
                             "Bruno Fernandes",
                             "Kylian Mbappe"
-                          ]
+                          ],
+                          "transferContext": null
                         }
                       ]
                     }
