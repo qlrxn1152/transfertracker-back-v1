@@ -1,0 +1,9 @@
+package com.dhoon.transfertracker.internal.team.repository;
+
+import com.dhoon.transfertracker.internal.team.domain.TeamAlias;
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
+
+public interface TeamAliasRepository extends JpaRepository<TeamAlias, Long> {
+    List<TeamAlias> findAllByNormalizedName(String normalizedName);
+}
