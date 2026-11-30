@@ -193,7 +193,40 @@ public class PostSaveTxService {
         }
         PostSyncStatus status = requireActiveClaim(claim);
         assignMappings(status.getPost(), result);
+        assignTransferPreview(status.getPost(), result);
         status.complete();
+    }
+
+    private void assignTransferPreview(Post post, TeamAssignPostResult result) {
+        var context = result.transferContext();
+        if (!post.isTransferRelated() || context == null || context.playerName() == null
+                || !result.playerNames().contains(context.playerName())) return;
+
+        // Require the same unambiguous entities as the existing assignment step.
+        var player = resolvePlayer(context.playerName().trim());
+        if (player.isEmpty()) return;
+
+        Long fromId = resolveTransferTeam(context.fromTeamName(), result.teamNames());
+        Long toId = resolveTransferTeam(context.toTeamName(), result.teamNames());
+        if (fromId != null && fromId.equals(toId)) {
+            fromId = null;
+            toId = null;
+        }
+        String stage = context.stage();
+        if (stage != null && !java.util.Set.of("INTEREST", "NEGOTIATING", "BID_SUBMITTED",
+                "AGREEMENT", "HERE_WE_GO", "OFFICIAL", "CONTRACT_EXTENSION").contains(stage)) {
+            stage = null;
+        }
+        if ("CONTRACT_EXTENSION".equals(stage)) {
+            fromId = null;
+            toId = null;
+        }
+        post.assignTransferPreview(player.get().getId(), fromId, toId, stage);
+    }
+
+    private Long resolveTransferTeam(String name, List<String> assignedNames) {
+        if (name == null || name.isBlank() || !assignedNames.contains(name)) return null;
+        return resolveTeam(name.trim()).map(Team::getId).orElse(null);
     }
 
     public void completeTranslation(StepClaim claim, TranslationResult result) {
