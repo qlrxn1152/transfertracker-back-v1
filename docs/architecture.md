@@ -34,7 +34,7 @@ flowchart TD
 - Frontend: Vercel 웹 서비스. Backend: Spring Boot 애플리케이션, Railway 배포 구성.
 - 조회 API는 저장된 데이터를 읽으며, 외부 API 동기화는 별도 서비스 및 스케줄러가 수행합니다.
 - Kafka consumer는 local 프로필에 한정됩니다. 운영에서 Kafka를 사용한다고 가정하지 않습니다.
-- MySQL 스키마는 Flyway로 관리합니다.
+- MySQL 스키마는 Flyway로 관리합니다. 로컬 Compose에는 Prometheus, Grafana, Loki, Alloy가 포함되어 있으며 운영 관측 구성과 동일하다는 의미는 아닙니다.
 
 ## 2. 도메인별 책임
 
@@ -104,7 +104,7 @@ flowchart TD
     N[Recovery scheduler - opt-in] --> G
 ```
 
-단계별 선점과 성공·실패 상태로 재처리 대상을 관리합니다. 복구 스케줄러는 수집 작업과 공유하는 잠금으로 동시 실행을 제한합니다. 알림함은 별도 REQUIRES_NEW 트랜잭션으로 먼저 저장하며 외부 발송 성공 여부와 분리합니다.
+단계별 선점과 성공·실패 상태로 재처리 대상을 관리합니다. 실패하거나 결과가 불확실한 알림은 자동 재발송하지 않습니다. 복구 스케줄러는 수집 작업과 공유하는 잠금으로 동시 실행을 제한합니다. 알림함은 별도 REQUIRES_NEW 트랜잭션으로 먼저 저장하며 외부 발송 성공 여부와 분리합니다.
 
 관련 코드: [PostProcessingService](../src/main/java/com/dhoon/transfertracker/internal/post/sync/service/PostProcessingService.java), [NotificationInboxService](../src/main/java/com/dhoon/transfertracker/internal/notification/service/NotificationInboxService.java).
 

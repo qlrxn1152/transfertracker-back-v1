@@ -1,106 +1,74 @@
-# 로컬 개발 환경 가이드
+# VEYRO 로컬 개발 환경
 
-TransferTracker 백엔드를 로컬 환경에서 실행하는 방법입니다.
+Java 21, Git, Docker 및 Docker Compose가 필요합니다. 아래는 저장소의 compose.yaml, application.properties 및 .env.example 기준입니다.
 
-## 1. 사전 요구사항
-
-- Java 21
-- Docker 및 Docker Compose
-- Git
-
-MySQL 8.4는 Docker 컨테이너로 실행합니다.
-
-## 2. 프로젝트 클론
+## 1. 클론 및 설정
 
 ```bash
 git clone https://github.com/qlrxn1152/transfertracker-back-v1.git
 cd transfertracker-back-v1
+cp .env.example .env
 ```
 
-## 3. Docker 환경변수 설정
+.env에 MYSQL_ROOT_PASSWORD를 추가하고 MYSQL_USER, MYSQL_PASSWORD, JWT_SECRET, API_FOOTBALL_KEY, X_API_BEARER_TOKEN, OPENAI_API_KEY를 실제 개발 환경에 맞게 설정합니다. JWT_SECRET은 HS256용 32바이트 이상 무작위 키를 Base64로 인코딩합니다. 예시 파일에는 운영 프로필 설정도 있으므로 로컬 실행에는 SPRING_PROFILES_ACTIVE=local로 변경하고 운영 DB 및 운영 자격증명을 사용하지 마세요.
 
-프로젝트 루트에 `.env` 파일을 생성합니다.
-
-```dotenv
-MYSQL_ROOT_PASSWORD=your_root_password
-MYSQL_USER=transfer_user
-MYSQL_PASSWORD=your_db_password
+```bash
+openssl rand -base64 32
 ```
 
-`.env`는 Git에 커밋하지 않습니다.
+실제 키, .env 및 서비스 계정 JSON은 커밋하지 않습니다.
 
-## 4. Spring Boot 로컬 설정
+## 2. MySQL 실행
 
-`src/main/resources/application-local.properties` 파일을 생성합니다.
+```bash
+docker compose up -d mysql
+docker compose ps
+```
+
+MySQL 8.4는 127.0.0.1:3307에서 접근합니다. application-local.properties는 저장소에 없으므로 src/main/resources/application-local.properties를 로컬에 작성합니다.
 
 ```properties
 spring.datasource.url=jdbc:mysql://localhost:3307/transfertracker
 spring.datasource.username=${MYSQL_USER}
 spring.datasource.password=${MYSQL_PASSWORD}
-
 spring.jpa.hibernate.ddl-auto=validate
 ```
 
-Spring Boot 실행 환경에 다음 변수도 설정해야 합니다.
+local 프로필에는 경기 동기화 스케줄러와 Kafka 관련 컴포넌트가 존재합니다. 기본 Compose에는 Kafka 브로커가 포함되지 않으므로 Kafka 사용 시 별도 로컬 브로커와 프로필 설정을 확인해야 합니다. 실제 외부 API 호출 비용 및 쿼터에 유의하세요.
 
-| 환경변수 | 용도 |
-|---|---|
-| `MYSQL_USER` | DB 사용자 |
-| `MYSQL_PASSWORD` | DB 비밀번호 |
-| `API_FOOTBALL_KEY` | API-Football 인증 |
-| `X_API_BEARER_TOKEN` | X API 인증 |
-| `OPENAI_API_KEY` | OpenAI API 인증 |
-| `JWT_SECRET` | JWT 서명용 Base64 인코딩 키 |
+## 3. 실행
 
-`JWT_SECRET`은 HS256에 사용할 수 있는 최소 32바이트 이상의 무작위 키를 Base64로 인코딩하여 설정합니다.
-
-실제 비밀 키는 저장소에 커밋하지 않습니다.
-
-## 5. 애플리케이션 실행
-
-**MySQL 실행**
-
-```bash
-docker compose up -d
-docker compose ps
-```
-
-MySQL은 `localhost:3307` 포트로 접근할 수 있습니다.
-
-**Spring Boot 실행**
-
-IntelliJ에서 필요한 환경변수를 지정하거나, 터미널에서 환경변수를 설정한 후 실행합니다.
-
-macOS / Linux에서는 `.env`의 DB 접속 변수를 다음과 같이 셸 환경에 적용할 수 있습니다.
-
-```bash
-set -a
-source .env
-set +a
-```
-
-외부 API 키와 JWT Secret도 별도로 설정한 뒤 실행합니다.
+.env의 필요한 로컬 변수만 IDE 실행 환경 또는 셸에 설정한 뒤 실행합니다.
 
 ```bash
 ./gradlew bootRun --args='--spring.profiles.active=local'
 ```
 
-애플리케이션 실행 시 Flyway가 DB 마이그레이션을 적용합니다.
+Flyway가 스키마 마이그레이션을 적용합니다. 실제 운영 수집·복구 기능은 로컬에서 활성화하지 마세요. 카카오 OAuth 및 FCM 연동은 별도 자격증명과 설정이 필요합니다. [인증 세션 가이드](auth-refresh-session.md)를 참고하세요.
 
-## 6. 실행 확인
+## 4. 테스트 및 모니터링
 
 ```bash
+./gradlew test
 curl -i http://localhost:8080/actuator/health
 ```
 
-정상 실행 시 HTTP 200 응답을 확인할 수 있습니다.
+MySQL Testcontainers 테스트에는 Docker가 필요합니다. Actuator 노출 및 인증 설정에 따라 health 응답이 달라질 수 있습니다.
 
-## 7. 개발 환경 종료
+선택적으로 Grafana 관리자 환경변수를 설정하고 Prometheus, Grafana, Loki, Alloy를 실행할 수 있습니다.
+
+```bash
+docker compose up -d prometheus grafana loki alloy
+```
+
+Prometheus는 localhost:9090, Grafana는 localhost:3000입니다. 운영 관측 환경과 동일하다고 가정하지 않습니다.
+
+## 5. 성능 테스트 및 종료
+
+[별도 성능 환경 가이드](performance-testing.md)를 사용하세요. 운영 DB에 성능 시드를 적용하지 않습니다.
 
 ```bash
 docker compose down
 ```
 
-MySQL 데이터는 Docker Volume에 유지됩니다.
-
-`docker compose down -v`는 데이터 볼륨까지 삭제하므로 주의해야 합니다.
+down -v는 데이터 볼륨을 삭제하므로 주의하세요.
