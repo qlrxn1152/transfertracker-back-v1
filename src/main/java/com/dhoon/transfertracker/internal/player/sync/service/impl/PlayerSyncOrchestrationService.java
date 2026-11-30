@@ -41,9 +41,15 @@ public class PlayerSyncOrchestrationService {
         validateIdNode(idNode);
         validateNameNode(nameNode);
 
+        if (!playerApiId.equals(idNode.asLong())) {
+            throw new IllegalArgumentException("Requested player ID does not match response");
+        }
         PlayerSyncData playerSyncData = new PlayerSyncData(
                 idNode.asLong(),
-                nameNode.asString()
+                nameNode.asString(),
+                com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.fullName(
+                        com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.text(playerData, "firstname"),
+                        com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.text(playerData, "lastname"))
         );
 
         return txService.getOrCreatePlayerResponse(playerSyncData);
