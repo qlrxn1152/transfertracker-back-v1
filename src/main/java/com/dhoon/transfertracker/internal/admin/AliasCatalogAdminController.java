@@ -9,6 +9,13 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/admin/aliases")
 public class AliasCatalogAdminController {
     private final AliasCatalogBackfillService service;
+    private final com.dhoon.transfertracker.internal.mapping.PlayerProfileAliasService profileService;
+
+    @PostMapping("/player-profiles")
+    public com.dhoon.transfertracker.internal.mapping.PlayerProfileAliasService.Result enrichPlayerProfiles(
+            @RequestParam(defaultValue = "1") int page) {
+        return profileService.enrich(page);
+    }
 
     @PostMapping("/backfill")
     public AliasCatalogBackfillService.Result backfill(
