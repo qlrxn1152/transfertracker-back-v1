@@ -87,6 +87,45 @@ class NotificationInboxIntegrationTest {
         assertThat(next.hasNext()).isFalse();
     }
 
+    @Test
+    void allMatchingReasonsAreStoredOnceAndSnapshotIsPreserved() {
+        Long member = member(), post = post();
+        var journalist = new Recipient(member, Type.JOURNALIST, "news", new Reason(Type.JOURNALIST, "ROMANO", "Romano"));
+        var team = new Recipient(member, Type.TEAM, "team", new Reason(Type.TEAM, "9", "Arsenal"));
+        var otherTeam = new Recipient(member, Type.TEAM, "team", new Reason(Type.TEAM, "10", "Chelsea"));
+        var player = new Recipient(member, Type.PLAYER, "player", new Reason(Type.PLAYER, "20", "Saka"));
+        inbox.save(post, List.of(journalist, team, otherTeam, player, team));
+        var items = inbox.list(member, null, false).notifications();
+        assertThat(items).hasSize(1);
+        assertThat(items.getFirst().reasons()).containsExactly(journalist.reason(), team.reason(), otherTeam.reason(), player.reason());
+        inbox.save(post, List.of(team));
+        assertThat(inbox.list(member, null, false).notifications().getFirst().reasons()).hasSize(4);
+        assertThat(inbox.unreadCount(member).count()).isEqualTo(1);
+    }
+
+    @Test
+    void deletionIsMemberScopedIdempotentAndDoesNotResurrectOnReplay() {
+        Long a = member(), b = member(), post = post();
+        var first = new Recipient(a, Type.TEAM, "a");
+        inbox.save(post, List.of(first, new Recipient(b, Type.PLAYER, "b")));
+        Long id = inbox.list(a, null, false).notifications().getFirst().id();
+        assertThatThrownBy(() -> inbox.delete(b, id)).isInstanceOf(ResponseStatusException.class);
+        inbox.delete(a, id);
+        inbox.delete(a, id);
+        inbox.save(post, List.of(first));
+        assertThat(inbox.list(a, null, false).notifications()).isEmpty();
+        assertThat(inbox.list(a, null, true).notifications()).isEmpty();
+        assertThat(inbox.unreadCount(a).count()).isZero();
+        assertThatThrownBy(() -> inbox.read(a, id)).isInstanceOf(ResponseStatusException.class);
+        assertThat(inbox.unreadCount(b).count()).isEqualTo(1);
+        inbox.save(post(), List.of(first));
+        inbox.deleteAll(a);
+        assertThat(inbox.list(a, null, false).notifications()).isEmpty();
+        assertThat(inbox.unreadCount(b).count()).isEqualTo(1);
+        inbox.save(post(), List.of(first));
+        assertThat(inbox.unreadCount(a).count()).isEqualTo(1);
+    }
+
     private Long member() {
         return members.saveAndFlush(Member.signUp("inbox-" + UUID.randomUUID(), "encoded")).getId();
     }
