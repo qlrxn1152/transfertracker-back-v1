@@ -57,6 +57,12 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
     List<Player> findCandidatesOnHistoricalTeam(@Param("teamId") Long teamId,
             @Param("playerIds") Collection<Long> playerIds, @Param("asOf") java.time.LocalDate asOf);
 
+    @Query("select a.aliasName from PlayerAlias a where a.player.id = :id order by a.id")
+    List<String> findReviewAliases(@Param("id") Long id, Pageable pageable);
+
+    @Query("select distinct a.player from PlayerAlias a where a.normalizedName like concat(:prefix, '%') order by a.player.id")
+    List<Player> findReviewPrefix(@Param("prefix") String prefix, Pageable pageable);
+
     List<Player> findAllByApiFootballIdIn(Collection<Long> apiFootballIds);
 
 
