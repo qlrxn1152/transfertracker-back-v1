@@ -72,6 +72,7 @@ public class PlayerNameTranslationTxService {
             // 한국어 이름이 존재하지 않는 플레이어에게 한국어 이름 할당
             if (player.getPlayerNameKo() == null || player.getPlayerNameKo().isBlank()) {
                 player.assignKoPlayerName(playerNameKo);
+                playerRepository.registerAliases(player, player.getPlayerName(), player.getPlayerNameKo());
             }
 
         });
