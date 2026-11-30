@@ -229,6 +229,7 @@ public class PostSaveTxService {
         if (post.getTransferPlayerId() != null) {
             if (!Objects.equals(post.getTransferPlayerId(), playerId)) return false;
             // Retry only fills missing information; never replace already established roles.
+            if (post.getTransferStage() != null && stage != null && !Objects.equals(post.getTransferStage(), stage)) return false;
             if (post.getTransferFromTeamId() != null && fromId != null && !Objects.equals(post.getTransferFromTeamId(), fromId)) return false;
             if (post.getTransferToTeamId() != null && toId != null && !Objects.equals(post.getTransferToTeamId(), toId)) return false;
             fromId = post.getTransferFromTeamId() == null ? fromId : post.getTransferFromTeamId();
