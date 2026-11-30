@@ -223,6 +223,46 @@ class PostTransferPreviewIntegrationTest {
         assertThat(queryService.getPost(p.getId()).getTransferPreview().player().playerId()).isEqualTo(first.getId());
     }
 
+    @Test
+    void aliasesResolveWithoutSelectingYouthTeamsOrAmbiguousPlayers() {
+        Player player = Player.of("B. Barcola", 990031L);
+        Team from = Team.createTeam("Paris Saint Germain", 990032L);
+        Team youth = Team.createTeam("PSG U19", 990033L);
+        Team to = Team.createTeam("Liverpool", 990034L);
+        em.persist(player); em.persist(from); em.persist(youth); em.persist(to);
+        em.persist(com.dhoon.transfertracker.internal.player.domain.PlayerAlias.of(player, "Bradley Barcola"));
+        em.persist(com.dhoon.transfertracker.internal.team.domain.TeamAlias.of(from, "PSG"));
+        em.persist(com.dhoon.transfertracker.internal.team.domain.TeamAlias.of(from, "Paris Saint-Germain"));
+        Post p = post("alias", true);
+        em.flush();
+
+        var result = new TeamAssignPostResult(p.getId(),
+                List.of("PSG", "Paris Saint-Germain", "Liverpool"), List.of("Bradley Barcola"),
+                new TeamAssignPostResult.TransferContext("Bradley Barcola", "PSG", "Liverpool", "NEGOTIATING"));
+        assertThat(saveService.assignTransferPreviewForBackfill(result)).isTrue();
+        em.flush(); em.clear();
+        var preview = queryService.getPost(p.getId()).getTransferPreview();
+        assertThat(preview.player().playerId()).isEqualTo(player.getId());
+        assertThat(preview.fromTeam().teamId()).isEqualTo(from.getId());
+        assertThat(preview.toTeam().teamId()).isEqualTo(to.getId());
+        assertThat(preview.relatedTeams()).hasSize(2);
+    }
+
+    @Test
+    void duplicateAliasIsNotResolvedByArbitraryOrdering() {
+        Player first = Player.of("First Player", 990041L);
+        Player second = Player.of("Second Player", 990042L);
+        em.persist(first); em.persist(second);
+        em.persist(com.dhoon.transfertracker.internal.player.domain.PlayerAlias.of(first, "Shared Alias"));
+        em.persist(com.dhoon.transfertracker.internal.player.domain.PlayerAlias.of(second, "Shared Alias"));
+        Post p = post("alias-ambiguous", true);
+        em.flush();
+        var result = new TeamAssignPostResult(p.getId(), List.of(), List.of("Shared Alias"),
+                new TeamAssignPostResult.TransferContext("Shared Alias", null, null, "INTEREST"));
+        assertThat(saveService.assignTransferPreviewForBackfill(result)).isFalse();
+        assertThat(p.getTransferPlayerId()).isNull();
+    }
+
     private Post post(String id, boolean transfer) {
         Post p = Post.createPost(PostJournalist.FABRIZIO_ROMANO, "Football transfer news about Preview Player", id, transfer);
         em.persist(p);
