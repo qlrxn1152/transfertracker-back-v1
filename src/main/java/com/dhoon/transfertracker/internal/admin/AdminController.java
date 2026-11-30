@@ -18,6 +18,15 @@ public class AdminController {
     private final PostSaveOrchestrationService orchService;
     private final PostMappingBackfillService postMappingBackfillService;
 
+    private final com.dhoon.transfertracker.internal.post.sync.service.PostNewsAnalysisOrchestrationService newsAnalysis;
+
+    @PostMapping("/api/admin/posts/news-analysis/backfill")
+    public ResponseEntity<com.dhoon.transfertracker.internal.post.sync.service.PostNewsAnalysisOrchestrationService.Result> backfillNewsAnalysis(
+            @RequestParam(required = false) Long afterPostId,
+            @RequestParam(required = false) Integer batchSize) {
+        return ResponseEntity.ok(newsAnalysis.backfill(afterPostId, batchSize));
+    }
+
     @PostMapping("/api/admin/posts/{postId}/retry")
     public ResponseEntity<Void> retryPost(@PathVariable Long postId) {
         orchService.retryPost(postId);
