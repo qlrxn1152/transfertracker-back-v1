@@ -49,6 +49,43 @@ public class ApiFootballHttpClient {
 
 
 
+    public record PlayerProfilePage(int currentPage, int totalPages, List<JsonNode> players) {}
+
+    public PlayerProfilePage callExternalPlayerProfilePage(int page) {
+        if (page < 1) throw new IllegalArgumentException("page must be positive");
+        return record("player_profile_page", () -> {
+            JsonNode node = footballRestClient.get()
+                    .uri(builder -> builder.path("/players/profiles").queryParam("page", page).build())
+                    .retrieve().body(JsonNode.class);
+            if (node == null || !node.isObject()) throw new InvalidApiFootballResponseException();
+            JsonNode errors = node.get("errors");
+            if (errors == null || (!errors.isArray() && !errors.isObject())) throw new InvalidApiFootballResponseException();
+            if (errors.size() != 0) throw new ApiFootballResponseException();
+            JsonNode paging = node.path("paging");
+            JsonNode current = paging.path("current");
+            JsonNode total = paging.path("total");
+            JsonNode response = node.path("response");
+            if (!current.isIntegralNumber() || !current.canConvertToInt() || current.asInt() != page
+                    || !total.isIntegralNumber() || !total.canConvertToInt() || total.asInt() < page
+                    || !response.isArray() || response.size() == 0 || response.size() > 250) {
+                throw new InvalidApiFootballResponseException();
+            }
+            List<JsonNode> players = new ArrayList<>();
+            Set<Long> ids = new HashSet<>();
+            for (JsonNode item : response) {
+                JsonNode player = item.path("player");
+                JsonNode id = player.path("id");
+                if (!player.isObject() || !id.isIntegralNumber() || !id.canConvertToLong()
+                        || id.asLong() <= 0 || !ids.add(id.asLong())
+                        || !player.path("name").isString() || player.path("name").asString().isBlank()) {
+                    throw new InvalidApiFootballResponseException();
+                }
+                players.add(player);
+            }
+            return new PlayerProfilePage(page, total.asInt(), List.copyOf(players));
+        });
+    }
+
     // Team
     public ApiFootballTeamResponse.TeamData callExternalTeamApi(Long teamApiId) {
 
