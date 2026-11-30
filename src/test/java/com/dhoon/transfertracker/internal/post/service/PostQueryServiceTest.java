@@ -11,6 +11,7 @@ import com.dhoon.transfertracker.internal.post.domain.PostTeam;
 import com.dhoon.transfertracker.internal.post.dto.response.PostItemResponseDto;
 import com.dhoon.transfertracker.internal.post.dto.response.PostsResponseDto;
 import com.dhoon.transfertracker.internal.post.query.service.PostQueryService;
+import com.dhoon.transfertracker.internal.post.query.service.PostQueryTxService;
 import com.dhoon.transfertracker.internal.post.repository.PostPlayerRepository;
 import com.dhoon.transfertracker.internal.post.repository.PostRepository;
 import com.dhoon.transfertracker.internal.post.repository.PostTeamRepository;
@@ -41,6 +42,7 @@ import static org.mockito.BDDMockito.*;
 public class PostQueryServiceTest {
 
     @Mock private PostRepository postRepository;
+    @Mock private PostQueryTxService queryTxService;
     @Mock private PostTeamRepository postTeamRepository;
     @Mock private PostPlayerRepository postPlayerRepository;
     @Mock private TeamPlayerRepository teamPlayerRepository;
@@ -86,7 +88,7 @@ public class PostQueryServiceTest {
                 2
         );
 
-        given(postRepository.findAll(pageable))
+        given(queryTxService.getPosts(pageable))
                 .willReturn(postPage);
 
 
@@ -99,7 +101,7 @@ public class PostQueryServiceTest {
                 .containsExactly("external-id-1", "external-id-2");
         assertThat(response.getTotalPostCount()).isEqualTo(2);
 
-        verify(postRepository).findAll(pageable);
+        verify(queryTxService).getPosts(pageable);
     }
 
     @Test
@@ -114,7 +116,7 @@ public class PostQueryServiceTest {
                 0
         );
 
-        given(postRepository.findAll(pageable))
+        given(queryTxService.getPosts(pageable))
                 .willReturn(postPage);
 
         // when
@@ -123,7 +125,7 @@ public class PostQueryServiceTest {
         // then
         assertThat(response.getPosts()).isEmpty();
         assertThat(response.getTotalPostCount()).isEqualTo(0);
-        verify(postRepository).findAll(pageable);
+        verify(queryTxService).getPosts(pageable);
     }
 
     @Test
@@ -136,7 +138,7 @@ public class PostQueryServiceTest {
         assertThatThrownBy(() -> queryService.getPosts(invalidPage))
                 .isInstanceOf(InvalidPageException.class);
 
-        verifyNoInteractions(postRepository);
+        verifyNoInteractions(postRepository, queryTxService);
     }
 
     @Test
@@ -219,7 +221,7 @@ public class PostQueryServiceTest {
         assertThatThrownBy(() -> queryService.getJournalistPosts(nullJournalist, 0))
                 .isInstanceOf(IllegalArgumentException.class);
 
-        verifyNoInteractions(postRepository);
+        verifyNoInteractions(postRepository, queryTxService);
     }
 
     @Test
@@ -233,7 +235,7 @@ public class PostQueryServiceTest {
         assertThatThrownBy(() -> queryService.getJournalistPosts(journalist, negativePage))
                 .isInstanceOf(InvalidPageException.class);
 
-        verifyNoInteractions(postRepository);
+        verifyNoInteractions(postRepository, queryTxService);
     }
 
     @Test
@@ -248,7 +250,7 @@ public class PostQueryServiceTest {
         given(teamRepository.findById(1L))
                 .willReturn(Optional.of(team));
 
-        Pageable pageable = getPageable();
+        Pageable pageable = PageRequest.of(0, 30);
         Post post1 = Post.createPost(
                 PostJournalist.FABRIZIO_ROMANO,
                 "content-1",
@@ -302,7 +304,7 @@ public class PostQueryServiceTest {
         given(teamRepository.findById(1L))
                 .willReturn(Optional.of(team));
 
-        Pageable pageable = getPageable();
+        Pageable pageable = PageRequest.of(0, 30);
 
         Page<PostTeam> postPage = new PageImpl<>(
                 List.of(),
