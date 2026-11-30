@@ -138,6 +138,67 @@ public class PostSaveTxService {
         return resolveTeam(context.fromTeamName().trim(), result.postId()).map(Team::getId).orElse(null);
     }
 
+    @Transactional(readOnly = true)
+    public com.dhoon.transfertracker.internal.post.record.TransferCandidateReview.Request preparePlayerReview(
+            TeamAssignPostResult result, String article) {
+        var post = postRepository.findById(result.postId()).orElse(null);
+        var context = result.transferContext();
+        if (post == null || !post.isTransferRelated() || !Objects.equals(post.getContent(), article)
+                || context == null || context.playerName() == null || context.playerName().isBlank()) return null;
+        String name = context.playerName().strip();
+        Long origin = reviewOrigin(result);
+        var date = post.getContentCreatedAt().toLocalDate();
+        if (PlayerNameResolver.resolve(playerRepository, name, origin, post.getId(), date).player().isPresent()) return null;
+        var candidates = new java.util.LinkedHashMap<Long, Player>();
+        var key = com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(name);
+        var abbreviation = PlayerNameResolver.abbreviate(name);
+        var found = new java.util.ArrayList<>(playerRepository.findAllByAnyDisplayName(name));
+        found.addAll(playerRepository.findAllByAliasKey(key));
+        if (abbreviation != null) {
+            found.addAll(playerRepository.findAllByAnyDisplayName(abbreviation));
+            found.addAll(playerRepository.findAllByAliasKey(com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(abbreviation)));
+        }
+        if (found.isEmpty() && key.length() >= 4) {
+            found.addAll(playerRepository.findReviewPrefix(key, PageRequest.of(0, 26)));
+            String[] words = name.split("\\s+");
+            if (words.length > 1 && words[words.length - 1].length() >= 4) {
+                found.addAll(playerRepository.findByPlayerNameContainingIgnoreCase(words[words.length - 1], PageRequest.of(0, 26)).getContent());
+            }
+        }
+        found.forEach(p -> candidates.putIfAbsent(p.getId(), p));
+        if (candidates.isEmpty() || candidates.size() > 25) return null;
+        var ids = new java.util.ArrayList<>(candidates.keySet());
+        var clubIds = new java.util.HashSet<Long>();
+        if (origin != null) {
+            playerRepository.findCandidatesOnTeam(origin, ids).forEach(p -> clubIds.add(p.getId()));
+            playerRepository.findCandidatesOnHistoricalTeam(origin, ids, date).forEach(p -> clubIds.add(p.getId()));
+        }
+        var entries = candidates.values().stream().map(p ->
+                new com.dhoon.transfertracker.internal.post.record.TransferCandidateReview.Candidate(
+                        p.getId(), p.getPlayerName(), playerRepository.findReviewAliases(p.getId(), PageRequest.of(0, 20)),
+                        clubIds.contains(p.getId()))).toList();
+        return new com.dhoon.transfertracker.internal.post.record.TransferCandidateReview.Request(
+                post.getId(), article, "PLAYER", name, entries);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean verifyPlayerReview(TeamAssignPostResult result,
+            com.dhoon.transfertracker.internal.post.record.TransferCandidateReview.Decision decision) {
+        var post = postRepository.findById(result.postId()).orElse(null);
+        if (post == null || decision == null || decision.canonicalName() == null) return false;
+        if (post.getTransferPlayerId() != null && !Objects.equals(post.getTransferPlayerId(), decision.selectedId())) return false;
+        return PlayerNameResolver.resolve(playerRepository, decision.canonicalName(), reviewOrigin(result),
+                post.getId(), post.getContentCreatedAt().toLocalDate()).player()
+                .map(p -> Objects.equals(p.getId(), decision.selectedId())).orElse(false);
+    }
+
+    private Long reviewOrigin(TeamAssignPostResult result) {
+        var context = result.transferContext();
+        if (context == null || context.fromTeamName() == null || !result.teamNames().contains(context.fromTeamName())) return null;
+        var teams = TeamNameResolver.candidates(teamRepository, context.fromTeamName());
+        return teams.size() == 1 ? teams.getFirst().getId() : null;
+    }
+
     public boolean checkExistPost(String externalPostId) {
         return postRepository.existsByExternalPostId(externalPostId);
     }
