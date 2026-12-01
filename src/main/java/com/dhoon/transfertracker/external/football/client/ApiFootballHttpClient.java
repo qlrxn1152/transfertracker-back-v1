@@ -1,6 +1,7 @@
 package com.dhoon.transfertracker.external.football.client;
 
 import com.dhoon.transfertracker.external.football.dto.response.ApiFootballPlayerResponse;
+import com.dhoon.transfertracker.external.football.dto.response.ApiFootballTeamPlayerResponse;
 import com.dhoon.transfertracker.external.football.dto.response.ApiFootballTeamResponse;
 import com.dhoon.transfertracker.external.football.exception.ApiFootballResponseException;
 import com.dhoon.transfertracker.external.football.exception.InvalidApiFootballResponseException;
@@ -8,7 +9,6 @@ import com.dhoon.transfertracker.internal.player.domain.PlayerRankingType;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.monitoring.ExternalApiMetrics;
 import lombok.extern.slf4j.Slf4j;
-import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
@@ -78,10 +78,149 @@ public class ApiFootballHttpClient {
     }
 
 
+    // Team
+    public ApiFootballTeamResponse.TeamData callExternalTeamApi(Long teamApiId) {
+
+        return record("team_profile", () -> {
+            ApiFootballTeamResponse response = footballRestClient.get()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/teams")
+                            .queryParam("id", teamApiId)
+                            .build()
+                    )
+                    .retrieve()
+                    .body(ApiFootballTeamResponse.class);
+
+            return validateTeamResponse(response, teamApiId);
+        });
+    }
+
+    // 단일 팀 정보
+    private ApiFootballTeamResponse.TeamData validateTeamResponse(ApiFootballTeamResponse response, Long teamApiId) {
+        if (response == null) {
+            throw new InvalidApiFootballResponseException();
+        }
+        validateApiErrors(response.errors());
+
+        if (response.response() == null || response.response().size() != 1) {
+            throw new InvalidApiFootballResponseException();
+        }
+
+        ApiFootballTeamResponse.ResponseItem item =
+                response.response().getFirst();
+
+        if (item == null || item.team() == null) {
+            throw new InvalidApiFootballResponseException();
+        }
+
+        ApiFootballTeamResponse.TeamData team = item.team();
+
+        if (team.id() == null || team.id() <= 0 || !team.id().equals(teamApiId)
+                || team.name() == null || team.name().isBlank() || team.name().strip().equalsIgnoreCase("null")) {
+            throw new InvalidApiFootballResponseException();
+        }
+
+        return team;
+    }
+
+
+
+    public ApiFootballTeamPlayerResponse.ResponseItem callExternalTeamSquadApi(Long teamApiId) {
+        return record("team_players", () -> {
+            ApiFootballTeamPlayerResponse response = footballRestClient.get()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/players")
+                            .path("/squads")
+                            .queryParam("team", teamApiId)
+                            .build()
+                    )
+                    .retrieve()
+                    .body(ApiFootballTeamPlayerResponse.class);
+
+            return validateTeamPlayerResponse(response, teamApiId);
+        });
+    }
+
+    private ApiFootballTeamPlayerResponse.ResponseItem validateTeamPlayerResponse(ApiFootballTeamPlayerResponse response, Long teamApiId) {
+        if (response == null) {
+            throw new InvalidApiFootballResponseException();
+        }
+        validateApiErrors(response.errors());
+
+        if (response.response() == null || response.response().size() != 1) {
+            throw new InvalidApiFootballResponseException();
+        }
+
+        ApiFootballTeamPlayerResponse.ResponseItem item = response.response().getFirst();
+
+        validateSquadTeamData(item, teamApiId);
+        validateSquadPlayerData(item);
+
+        return item;
+    }
+
+    private void validateSquadTeamData(ApiFootballTeamPlayerResponse.ResponseItem item, Long teamApiId) {
+        if (item == null || item.team() == null) {
+            throw new InvalidApiFootballResponseException();
+        }
+
+        ApiFootballTeamPlayerResponse.TeamData team = item.team();
+
+        // logo 검사는 추후에 필요하면 추가
+        if (team.id() == null || team.id() <= 0 || !team.id().equals(teamApiId)
+                || team.name() == null || team.name().isBlank() || team.name().strip().equalsIgnoreCase("null")) {
+            throw new InvalidApiFootballResponseException();
+        }
+    }
+
+    private void validateSquadPlayerData(ApiFootballTeamPlayerResponse.ResponseItem item) {
+        List<ApiFootballTeamPlayerResponse.PlayerData> players = item.players();
+
+        if ( players == null || players.isEmpty()) {
+            throw new InvalidApiFootballResponseException();
+        }
+
+        Set<Long> playerIds = new HashSet<>();
+
+        for (ApiFootballTeamPlayerResponse.PlayerData player : players) {
+
+            if (player == null || player.id() == null || player.id() <= 0
+                    || player.name() == null || player.name().isBlank() || player.name().strip().equalsIgnoreCase("null")) {
+                throw new InvalidApiFootballResponseException();
+            }
+
+
+            if (!playerIds.add(player.id())) {
+                throw new InvalidApiFootballResponseException();
+            }
+        }
+
+    }
 
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // ===================================================================== //
 
     public List<JsonNode> searchPlayerProfiles(String surname) {
         if (surname == null || surname.strip().length() < 3 || surname.length() > 100) return List.of();
@@ -149,50 +288,6 @@ public class ApiFootballHttpClient {
         });
     }
 
-    // Team
-    public ApiFootballTeamResponse.TeamData callExternalTeamApi(Long teamApiId) {
-
-        return record("team_profile", () -> {
-            ApiFootballTeamResponse response = footballRestClient.get()
-                    .uri(uriBuilder -> uriBuilder
-                            .path("/teams")
-                            .queryParam("id", teamApiId)
-                            .build()
-                    )
-                    .retrieve()
-                    .body(ApiFootballTeamResponse.class);
-
-            return validateTeamResponse(response, teamApiId);
-        });
-    }
-
-    // 단일 팀 정보
-    private ApiFootballTeamResponse.TeamData validateTeamResponse(ApiFootballTeamResponse response, Long teamApiId) {
-        if (response == null) {
-            throw new InvalidApiFootballResponseException();
-        }
-        validateApiErrors(response.errors());
-
-        if (response.response() == null || response.response().size() != 1) {
-            throw new InvalidApiFootballResponseException();
-        }
-
-        ApiFootballTeamResponse.ResponseItem item =
-                response.response().getFirst();
-
-        if (item == null || item.team() == null) {
-            throw new InvalidApiFootballResponseException();
-        }
-
-        ApiFootballTeamResponse.TeamData team = item.team();
-
-        if (team.id() == null || team.id() <= 0 || !team.id().equals(teamApiId)
-                || team.name() == null || team.name().isBlank() || team.name().strip().equalsIgnoreCase("null")) {
-            throw new InvalidApiFootballResponseException();
-        }
-
-        return team;
-    }
 
 
 
@@ -322,18 +417,6 @@ public class ApiFootballHttpClient {
                 .uri(uriBuilder -> uriBuilder
                         .path("/transfers")
                         .queryParam("player", playerApiId)
-                        .build()
-                )
-                .retrieve()
-                .body(JsonNode.class));
-    }
-
-    public JsonNode callExternalTeamPlayersApi(Long teamApiId) {
-        return record("team_players", () -> footballRestClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/players")
-                        .path("/squads")
-                        .queryParam("team", teamApiId)
                         .build()
                 )
                 .retrieve()

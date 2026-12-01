@@ -16,12 +16,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Slf4j
 @RequiredArgsConstructor
-@RequestMapping("/api/admin/sync")
+@RequestMapping("/api/admin/sync/players")
 public class PlayerSyncController {
 
     private final PlayerSyncOrchestrationService playerSyncOrchestrationService;
 
-    @PostMapping("/player/{playerApiId}")
+    @PostMapping("/{playerApiId}")
     public ResponseEntity<PlayerSaveResponse> savePlayer(@Positive @PathVariable Long playerApiId) {
         PlayerSaveResponse response = playerSyncOrchestrationService.syncPlayer(playerApiId);
 

@@ -2,16 +2,21 @@ package com.dhoon.transfertracker.internal.teamplayer.sync.service.impl;
 
 import com.dhoon.transfertracker.internal.player.domain.Player;
 import com.dhoon.transfertracker.internal.player.repository.PlayerRepository;
+import com.dhoon.transfertracker.internal.player.sync.dto.PlayerSyncData;
 import com.dhoon.transfertracker.internal.team.domain.Team;
 import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
+import com.dhoon.transfertracker.internal.team.sync.dto.record.TeamSyncData;
 import com.dhoon.transfertracker.internal.teamplayer.domain.TeamPlayer;
+import com.dhoon.transfertracker.internal.teamplayer.exception.NationalTeamAssignmentException;
 import com.dhoon.transfertracker.internal.teamplayer.repository.TeamPlayerRepository;
-import com.dhoon.transfertracker.internal.teamplayer.sync.dto.response.TeamPlayerSaveResponseDto;
+import com.dhoon.transfertracker.internal.teamplayer.sync.dto.record.TeamPlayerSaveResponse;
+import com.dhoon.transfertracker.internal.teamplayer.sync.dto.record.TeamPlayersSaveResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tools.jackson.databind.JsonNode;
+
+import java.util.List;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -23,78 +28,89 @@ public class TeamPlayerSyncTxService {
     private final TeamRepository teamRepository;
     private final PlayerRepository playerRepository;
 
-    public TeamPlayerSaveResponseDto getOrCreateTeamPlayerResponse(JsonNode playerData, JsonNode teamData) {
-        Team team = getOrCreateTeam(teamData);
+    // 팀단위로 선수들 동기화
+    public TeamPlayersSaveResponse saveTeamPlayers(TeamSyncData teamSyncData, List<PlayerSyncData> playerSyncDatas) {
+        Team team = getOrCreateTeam(teamSyncData);
 
         if (Boolean.TRUE.equals(team.getNational())) {
-            throw new IllegalArgumentException(
-                    "국가대표팀은 클럽 소속팀으로 배정할 수 없습니다."
-            );
+            throw new NationalTeamAssignmentException();
         }
 
-        Player player = getOrCreatePlayer(playerData);
-        TeamPlayer teamPlayer = getOrCreateTeamPlayer(player, team);
+        List<TeamPlayerSaveResponse> teamPlayers = playerSyncDatas.stream()
+                .map(playerSyncData -> {
+                    Player player = getOrCreatePlayer(playerSyncData);
+                    TeamPlayer teamPlayer = assignTeamPlayer(player, team); // 나중에 1:N 관계로 바뀔수도있으니까..
 
-        return TeamPlayerSaveResponseDto.of(teamPlayer);
+                    return TeamPlayerSaveResponse.create(teamPlayer);
+                })
+                .toList();
+
+        return TeamPlayersSaveResponse.create(teamPlayers);
     }
 
 
 
-    public void saveNationalTeamPlayer(JsonNode playerData) {
-        getOrCreatePlayer(playerData);
+    private Team getOrCreateTeam(TeamSyncData teamSyncData) {
+        Team team = teamRepository.findByApiFootballId(teamSyncData.teamApiId())
+                .orElseGet(() -> teamRepository.save(
+                        Team.createTeam(
+                                teamSyncData.teamName(),
+                                teamSyncData.teamApiId()
+                        )
+                ));
+
+        saveTeamAliases(teamSyncData, team);
+
+        return team;
     }
 
-
-
-
-
-
-
-
-
-    // ========================================= //
-
-    private TeamPlayer getOrCreateTeamPlayer(Player player, Team team) {
-        return teamPlayerRepository.findByPlayerIdAndTeamId(player.getId(), team.getId())
-                .or(() -> teamPlayerRepository.findByPlayerId(player.getId())
-                        .map(teamPlayer -> {
-                            teamPlayer.changeTeam(team);
-                            return teamPlayer;
-                        }))
-                .orElseGet(() -> teamPlayerRepository.save(TeamPlayer.createTeamPlayer(team, player)));
-    }
-
-    private Player getOrCreatePlayer(JsonNode playerData) {
-        long playerApiId = playerData.get("id").asLong();
-
-        Player player = playerRepository.findByApiFootballId(playerApiId)
+    private Player getOrCreatePlayer(PlayerSyncData playerSyncData) {
+        Player player = playerRepository.findByApiFootballId(playerSyncData.apiFootballId())
                 .orElseGet(() -> playerRepository.save(
                         Player.createPlayer(
-                                playerData.get("name").asString(),
-                                playerData.get("id").asLong()
-                        ))
-                );
-        String fullName = com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.fullName(
-                com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.text(playerData, "firstname"),
-                com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.text(playerData, "lastname"));
-        playerRepository.registerAliases(player, player.getPlayerName(), player.getPlayerNameKo(),
-                playerData.get("name").asString(), fullName,
-                com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.shortDisplayName(player.getPlayerName(), fullName));
+                                playerSyncData.playerName(),
+                                playerSyncData.apiFootballId()
+                        )
+                ));
+
+        savePlayerAliases(playerSyncData, player);
+
         return player;
     }
 
-    private Team getOrCreateTeam(JsonNode teamData) {
-        long teamApiId = teamData.get("id").asLong();
 
-        Team team = teamRepository.findByApiFootballId(teamApiId)
-                .orElseGet(() -> teamRepository.save(
-                        Team.createTeam(
-                                teamData.get("name").asString(),
-                                teamData.get("id").asLong()
-                        )
-                ));
-        teamRepository.registerAliases(team, team.getTeamName(), team.getTeamNameKo(), teamData.get("name").asString());
-        return team;
+
+    private TeamPlayer assignTeamPlayer(Player player, Team team) {
+        return teamPlayerRepository.findByPlayerId(player.getId())
+                .map(teamPlayer -> {
+                    teamPlayer.changeTeam(team);
+                    return teamPlayer;
+                })
+                .orElseGet(() -> teamPlayerRepository.save(TeamPlayer.createTeamPlayer(team, player)));
+    }
+
+
+
+
+
+
+    private void saveTeamAliases(TeamSyncData teamSyncData, Team team) {
+        teamRepository.registerAliases(
+                team,
+                team.getTeamName(),
+                team.getTeamNameKo(),
+                teamSyncData.teamName()
+        );
+    }
+
+
+    private void savePlayerAliases(PlayerSyncData playerSyncData, Player player) {
+        playerRepository.registerAliases(
+                player,
+                player.getPlayerName(),
+                player.getPlayerNameKo(),
+                playerSyncData.playerName()
+        );
     }
 
 }

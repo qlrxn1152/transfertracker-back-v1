@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Slf4j
 @RequiredArgsConstructor
-@RequestMapping("/external/api/teams")
+@RequestMapping("/api/admin/sync/teams")
 public class TeamSyncController {
 
     private final TeamSyncOrchestrationService teamSyncOrchestrationService;
