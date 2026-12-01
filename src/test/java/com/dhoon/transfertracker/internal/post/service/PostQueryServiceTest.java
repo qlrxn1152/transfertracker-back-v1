@@ -448,7 +448,7 @@ public class PostQueryServiceTest {
                 .willReturn(Optional.of(player));
 
         Team team = Team.createTeam("teamA", 33L);
-        TeamPlayer teamPlayer = TeamPlayer.of(team, player);
+        TeamPlayer teamPlayer = TeamPlayer.createTeamPlayer(team, player);
 
         given(teamPlayerRepository.existsByPlayerId(1L))
                 .willReturn(true);

@@ -261,8 +261,8 @@ public class TeamQueryOrchestrationServiceTest {
         Team team = Team.createTeam("testTeam", 111L);
         ReflectionTestUtils.setField(team, "id", 1L);
 
-        TeamPlayer tp1 = TeamPlayer.of(team, Player.createPlayer("player-1", 33L));
-        TeamPlayer tp2 = TeamPlayer.of(team, Player.createPlayer("player-2", 34L));
+        TeamPlayer tp1 = TeamPlayer.createTeamPlayer(team, Player.createPlayer("player-1", 33L));
+        TeamPlayer tp2 = TeamPlayer.createTeamPlayer(team, Player.createPlayer("player-2", 34L));
 
 
         PostTeam tpt1 = PostTeam.postAssignTeam(

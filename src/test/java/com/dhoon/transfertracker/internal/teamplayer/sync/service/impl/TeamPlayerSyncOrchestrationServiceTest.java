@@ -71,8 +71,8 @@ public class TeamPlayerSyncOrchestrationServiceTest {
         Player messi = Player.createPlayer("Messi", 111L);
         Player suarez = Player.createPlayer("Suarez", 333L);
 
-        TeamPlayer teamPlayerMessi = TeamPlayer.of(team, messi);
-        TeamPlayer teamPlayerSuarez = TeamPlayer.of(team, suarez);
+        TeamPlayer teamPlayerMessi = TeamPlayer.createTeamPlayer(team, messi);
+        TeamPlayer teamPlayerSuarez = TeamPlayer.createTeamPlayer(team, suarez);
 
         given(footballHttpClient.callExternalTeamPlayersApi(222L))
                 .willReturn(node);

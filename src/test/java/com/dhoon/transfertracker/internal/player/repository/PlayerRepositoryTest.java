@@ -604,6 +604,6 @@ class PlayerRepositoryTest {
             Player player
     ) {
 
-        em.persist(TeamPlayer.of(team, player));
+        em.persist(TeamPlayer.createTeamPlayer(team, player));
     }
 }

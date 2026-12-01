@@ -225,7 +225,7 @@ class TeamPlayerRepositoryTest {
             Team team,
             Player player
     ) {
-        TeamPlayer teamPlayer = TeamPlayer.of(team, player);
+        TeamPlayer teamPlayer = TeamPlayer.createTeamPlayer(team, player);
 
         em.persist(teamPlayer);
 

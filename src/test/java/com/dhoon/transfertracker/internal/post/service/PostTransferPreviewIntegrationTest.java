@@ -207,7 +207,7 @@ class PostTransferPreviewIntegrationTest {
         Team from = Team.createTeam("Origin FC", 990023L);
         Team to = Team.createTeam("Destination FC", 990024L);
         em.persist(first); em.persist(second); em.persist(from); em.persist(to);
-        em.persist(com.dhoon.transfertracker.internal.teamplayer.domain.TeamPlayer.of(from, first));
+        em.persist(com.dhoon.transfertracker.internal.teamplayer.domain.TeamPlayer.createTeamPlayer(from, first));
         Post p = post("ambiguous", true);
         em.flush();
 

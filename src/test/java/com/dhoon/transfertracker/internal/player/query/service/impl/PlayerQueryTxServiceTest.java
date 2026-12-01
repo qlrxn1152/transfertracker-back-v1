@@ -62,7 +62,7 @@ class PlayerQueryTxServiceTest {
                 33L
         );
 
-        TeamPlayer teamPlayer = TeamPlayer.of(team, player);
+        TeamPlayer teamPlayer = TeamPlayer.createTeamPlayer(team, player);
 
         given(teamPlayerRepository.findByPlayerId(playerId))
                 .willReturn(Optional.of(teamPlayer));
@@ -208,7 +208,7 @@ class PlayerQueryTxServiceTest {
                 33L
         );
 
-        TeamPlayer teamPlayer = TeamPlayer.of(team, player);
+        TeamPlayer teamPlayer = TeamPlayer.createTeamPlayer(team, player);
 
         Slice<Player> playerSlice = new SliceImpl<>(
                 List.of(player),
@@ -356,10 +356,10 @@ class PlayerQueryTxServiceTest {
         );
 
         TeamPlayer firstTeamPlayer =
-                TeamPlayer.of(manchesterUnited, first);
+                TeamPlayer.createTeamPlayer(manchesterUnited, first);
 
         TeamPlayer thirdTeamPlayer =
-                TeamPlayer.of(liverpool, third);
+                TeamPlayer.createTeamPlayer(liverpool, third);
 
         Slice<Player> playerSlice = new SliceImpl<>(
                 List.of(first, second, third),
@@ -433,10 +433,10 @@ class PlayerQueryTxServiceTest {
         );
 
         TeamPlayer firstTeamPlayer =
-                TeamPlayer.of(firstTeam, first);
+                TeamPlayer.createTeamPlayer(firstTeam, first);
 
         TeamPlayer secondTeamPlayer =
-                TeamPlayer.of(secondTeam, second);
+                TeamPlayer.createTeamPlayer(secondTeam, second);
 
         Slice<Player> playerSlice = new SliceImpl<>(
                 List.of(first, second),

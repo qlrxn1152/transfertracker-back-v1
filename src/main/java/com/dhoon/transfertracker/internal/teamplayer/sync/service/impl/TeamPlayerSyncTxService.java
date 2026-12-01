@@ -61,7 +61,7 @@ public class TeamPlayerSyncTxService {
                             teamPlayer.changeTeam(team);
                             return teamPlayer;
                         }))
-                .orElseGet(() -> teamPlayerRepository.save(TeamPlayer.of(team, player)));
+                .orElseGet(() -> teamPlayerRepository.save(TeamPlayer.createTeamPlayer(team, player)));
     }
 
     private Player getOrCreatePlayer(JsonNode playerData) {

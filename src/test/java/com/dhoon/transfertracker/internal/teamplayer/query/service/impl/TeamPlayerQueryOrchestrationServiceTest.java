@@ -41,9 +41,9 @@ public class TeamPlayerQueryOrchestrationServiceTest {
         Player p2 = Player.createPlayer("player-2", 333L);
         Player p3 = Player.createPlayer("player-3", 444L);
 
-        TeamPlayer tp1 = TeamPlayer.of(team, p1);
-        TeamPlayer tp2 = TeamPlayer.of(team, p2);
-        TeamPlayer tp3 = TeamPlayer.of(team, p3);
+        TeamPlayer tp1 = TeamPlayer.createTeamPlayer(team, p1);
+        TeamPlayer tp2 = TeamPlayer.createTeamPlayer(team, p2);
+        TeamPlayer tp3 = TeamPlayer.createTeamPlayer(team, p3);
 
         TeamPlayersResponseDto expected = TeamPlayersResponseDto.of(
                 List.of(

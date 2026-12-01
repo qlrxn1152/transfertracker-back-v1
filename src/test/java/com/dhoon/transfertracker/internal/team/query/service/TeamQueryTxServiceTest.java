@@ -188,7 +188,7 @@ public class TeamQueryTxServiceTest {
                 )
         );
 
-        TeamPlayer teamPlayer = TeamPlayer.of(team, Player.createPlayer("testPlayer", 999L));
+        TeamPlayer teamPlayer = TeamPlayer.createTeamPlayer(team, Player.createPlayer("testPlayer", 999L));
         Page<PostTeam> postPage = new PageImpl<>(
                 List.of(teamTransferPost),
                 pageable,

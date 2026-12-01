@@ -19,7 +19,7 @@ class PlayerItemResponseTest {
         Player player = createPlayer(1L, "Bukayo Saka", 100L);
         Team team = createTeam(10L, "Arsenal", 42L);
 
-        TeamPlayer teamPlayer = TeamPlayer.of(team, player);
+        TeamPlayer teamPlayer = TeamPlayer.createTeamPlayer(team, player);
 
         // when
         PlayerItemResponse response =
@@ -65,7 +65,7 @@ class PlayerItemResponseTest {
         Team team = createTeam(10L, "Arsenal", 42L);
         team.assignKoTeamName("아스널");
 
-        TeamPlayer teamPlayer = TeamPlayer.of(team, player);
+        TeamPlayer teamPlayer = TeamPlayer.createTeamPlayer(team, player);
 
         // when
         PlayerItemResponse response = PlayerItemResponse.fromTeamPlayer(teamPlayer);

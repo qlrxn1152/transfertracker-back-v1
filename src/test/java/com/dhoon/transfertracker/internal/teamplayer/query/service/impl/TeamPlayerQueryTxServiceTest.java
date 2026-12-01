@@ -50,9 +50,9 @@ public class TeamPlayerQueryTxServiceTest {
         Player player2 = Player.createPlayer("player-2", 333L);
         Player player3 = Player.createPlayer("player-3", 444L);
 
-        TeamPlayer tp1 = TeamPlayer.of(team, player1);
-        TeamPlayer tp2 = TeamPlayer.of(team, player2);
-        TeamPlayer tp3 = TeamPlayer.of(team, player3);
+        TeamPlayer tp1 = TeamPlayer.createTeamPlayer(team, player1);
+        TeamPlayer tp2 = TeamPlayer.createTeamPlayer(team, player2);
+        TeamPlayer tp3 = TeamPlayer.createTeamPlayer(team, player3);
 
         given(teamPlayerRepository.findAllByTeamIdWithLazyEntity(1L))
                 .willReturn(List.of(tp1, tp2, tp3));

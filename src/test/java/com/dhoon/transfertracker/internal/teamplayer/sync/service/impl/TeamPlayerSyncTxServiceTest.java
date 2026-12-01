@@ -68,7 +68,7 @@ public class TeamPlayerSyncTxServiceTest {
         Team team = Team.createTeam("Inter Miami", 222L);
         ReflectionTestUtils.setField(team, "id", 2L);
 
-        TeamPlayer teamPlayer = TeamPlayer.of(team, player);
+        TeamPlayer teamPlayer = TeamPlayer.createTeamPlayer(team, player);
 
         given(playerRepository.findByApiFootballId(111L))
                 .willReturn(Optional.of(player));
