@@ -54,7 +54,7 @@ public class TransferQueryTxServiceTest {
     @DisplayName("선수의 이적 이력을 정상적으로 조회한다.")
     void getPlayerTransfers_success() {
         // given
-        Player player = Player.of("testPlayer", 111L);
+        Player player = Player.createPlayer("testPlayer", 111L);
         ReflectionTestUtils.setField(player, "id", 1L);
 
         given(playerRepository.findById(1L))
@@ -91,7 +91,7 @@ public class TransferQueryTxServiceTest {
     @DisplayName("선수는 존재하지만 이적 이력이 없으면 빈 목록을 반환한다.")
     void getPlayerTransfers_empty() {
         // given
-        Player player = Player.of("testPlayer", 111L);
+        Player player = Player.createPlayer("testPlayer", 111L);
         ReflectionTestUtils.setField(player, "id", 1L);
 
         given(playerRepository.findById(1L))
@@ -130,7 +130,7 @@ public class TransferQueryTxServiceTest {
     @DisplayName("이적 기록 ID로 이적 상세 정보를 정상적으로 조회한다.")
     void getTransfer_success() {
         // given
-        Player player = Player.of("testPlayer", 111L);
+        Player player = Player.createPlayer("testPlayer", 111L);
         ReflectionTestUtils.setField(player, "id", 1L);
 
 
@@ -179,7 +179,7 @@ public class TransferQueryTxServiceTest {
         // given
         Pageable pageable = PageRequest.of(0, 2); // 첫페이지에는 2개의 이적데이터가 보여짐.
 
-        Player p1 = Player.of("player-1", 111L);
+        Player p1 = Player.createPlayer("player-1", 111L);
 
         Team t1 = Team.createTeam("team-1", 333L);
         Team t2 = Team.createTeam("team-2", 444L);
@@ -244,10 +244,10 @@ public class TransferQueryTxServiceTest {
         // given
         Pageable pageable = PageRequest.of(1, 2); // 2번째페이지에 2개의 이적데이터.
 
-        Player bruno = Player.of("Bruno", 111L);
-        Player saka = Player.of("Saka", 222L);
-        Player son = Player.of("Son", 333L);
-        Player messi = Player.of("Messi", 444L);
+        Player bruno = Player.createPlayer("Bruno", 111L);
+        Player saka = Player.createPlayer("Saka", 222L);
+        Player son = Player.createPlayer("Son", 333L);
+        Player messi = Player.createPlayer("Messi", 444L);
 
         Team mu = Team.createTeam("Manchester United", 33L);
         mu.assignTeamLeague(LeagueCode.EPL);
@@ -304,7 +304,7 @@ public class TransferQueryTxServiceTest {
         Pageable pageable = PageRequest.of(0, 2);
         String keyWord = "";
 
-        Player player = Player.of("testPlayer", 1211L);
+        Player player = Player.createPlayer("testPlayer", 1211L);
 
         Team team1 = Team.createTeam("testTeam1", 444L);
         ReflectionTestUtils.setField(team1, "id", 1L);

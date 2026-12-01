@@ -20,7 +20,7 @@ public class PlayerRankingSyncTxService {
         Map<Long, Player> players = playerRepository.findAllByApiFootballIdIn(records.stream().map(ApiFootballPlayerRankingResponse::playerApiId).distinct().toList()).stream().collect(Collectors.toMap(Player::getApiFootballId, Function.identity()));
         List<PlayerRanking> rankings = new ArrayList<>();
         for (ApiFootballPlayerRankingResponse r : records) {
-            Player player = players.computeIfAbsent(r.playerApiId(), id -> playerRepository.save(Player.of(r.playerName(), id)));
+            Player player = players.computeIfAbsent(r.playerApiId(), id -> playerRepository.save(Player.createPlayer(r.playerName(), id)));
             PlayerRanking ranking = PlayerRanking.of(player, league, season, type);
             ranking.update(r.ranking(), r.value());
             rankings.add(ranking);

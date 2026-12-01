@@ -60,6 +60,12 @@ public enum CommonErrorCode implements ErrorCode {
             HttpStatus.BAD_REQUEST,
         "INVALID_PAGE",
                 "유효하지 않은 페이지 번호입니다."
+    ),
+
+    INVALID_PARAMETER_VALUE(
+            HttpStatus.BAD_REQUEST,
+        "INVALID_PARAMETER_VALUE",
+                "잘못된 파라미터 값입니다."
     );
 
     private final HttpStatus status;

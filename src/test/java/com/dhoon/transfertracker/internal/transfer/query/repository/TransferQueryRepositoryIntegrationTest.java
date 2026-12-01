@@ -86,7 +86,7 @@ class TransferQueryRepositoryIntegrationTest {
     @DisplayName("저장된 이적 기록을 실제 MySQL에서 조회한다.")
     void findTransfers_success() {
         // given
-        Player messi = Player.of("Messi", 111L);
+        Player messi = Player.createPlayer("Messi", 111L);
         Team barcelona = Team.createTeam("Barcelona", 33L);
         Team psg = Team.createTeam("PSG", 44L);
         Transfer transfer = Transfer.of(messi, barcelona, psg, "Free", transferAt);
@@ -125,7 +125,7 @@ class TransferQueryRepositoryIntegrationTest {
     @DisplayName("이적 기록은 날짜 내림차순, 동일 날짜는 ID 내림차순으로 조회한다.")
     void findTransfers_orderByTransferDateDescAndIdDesc() {
         Player messi = playerRepository.save(
-                Player.of("Messi", 111L)
+                Player.createPlayer("Messi", 111L)
         );
 
         Team barcelona = teamRepository.save(
@@ -204,7 +204,7 @@ class TransferQueryRepositoryIntegrationTest {
     void findTransfers_pagination() {
         // given
         Player messi = playerRepository.save(
-                Player.of("Messi", 111L)
+                Player.createPlayer("Messi", 111L)
         );
 
         Team barcelona = teamRepository.save(
@@ -269,7 +269,7 @@ class TransferQueryRepositoryIntegrationTest {
     void findTransfers_filterByTeamId() {
         // given
         Player messi = playerRepository.save(
-                Player.of("Messi", 111L)
+                Player.createPlayer("Messi", 111L)
         );
 
         Team barcelona = teamRepository.save(
@@ -350,7 +350,7 @@ class TransferQueryRepositoryIntegrationTest {
     void findTransfers_filterByLeagueCode() {
         // given
         Player messi = playerRepository.save(
-                Player.of("Messi", 111L)
+                Player.createPlayer("Messi", 111L)
         );
 
         // EPL
@@ -583,15 +583,15 @@ class TransferQueryRepositoryIntegrationTest {
     void findTransfers_nullOrBlankKeyword_returnsAll(String keyword) {
         // given
         Player messi = playerRepository.save(
-                Player.of("Lionel Messi", 111L)
+                Player.createPlayer("Lionel Messi", 111L)
         );
 
         Player ronaldo = playerRepository.save(
-                Player.of("Cristiano Ronaldo", 222L)
+                Player.createPlayer("Cristiano Ronaldo", 222L)
         );
 
         Player neymar = playerRepository.save(
-                Player.of("Neymar Junior", 333L)
+                Player.createPlayer("Neymar Junior", 333L)
         );
 
         Team barcelona = teamRepository.save(
@@ -695,15 +695,15 @@ class TransferQueryRepositoryIntegrationTest {
     void findTransfers_pageOutOfRange() {
         // given
         Player messi = playerRepository.save(
-                Player.of("Lionel Messi", 111L)
+                Player.createPlayer("Lionel Messi", 111L)
         );
 
         Player ronaldo = playerRepository.save(
-                Player.of("Cristiano Ronaldo", 222L)
+                Player.createPlayer("Cristiano Ronaldo", 222L)
         );
 
         Player neymar = playerRepository.save(
-                Player.of("Neymar Junior", 333L)
+                Player.createPlayer("Neymar Junior", 333L)
         );
 
         Team barcelona = teamRepository.save(

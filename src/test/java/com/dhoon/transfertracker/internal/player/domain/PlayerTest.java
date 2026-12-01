@@ -1,105 +1,136 @@
 package com.dhoon.transfertracker.internal.player.domain;
 
-
-import org.assertj.core.api.Assertions;
+import com.dhoon.transfertracker.internal.player.exception.InvalidPlayerApiIdException;
+import com.dhoon.transfertracker.internal.player.exception.InvalidPlayerNameException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.*;
 
-public class PlayerTest {
+class PlayerTest {
+
+    // =============================================
+    // Player 생성
+    // =============================================
 
     @Test
-    @DisplayName(value = "정상적인 선수 정보로 Player를 생성한다.")
-    void createPlayer() throws Exception {
+    @DisplayName("정상적인 선수 정보로 Player를 생성한다")
+    void createPlayer() {
+
         // given
         String playerName = "Bruno Fernandes";
-        Long apiFootballApiId = 111L;
+        Long apiFootballId = 111L;
 
         // when
-        Player player = Player.of(playerName, apiFootballApiId);
+        Player player = Player.createPlayer(
+                playerName,
+                apiFootballId
+        );
 
         // then
-        assertThat(player.getPlayerName()).isEqualTo("Bruno Fernandes");
-        assertThat(player.getDisplayName()).isEqualTo("Bruno Fernandes");
-        assertThat(player.getApiFootballId()).isEqualTo(111L);
+        assertThat(player.getId()).isNull();
+        assertThat(player.getPlayerName()).isEqualTo(playerName);
+        assertThat(player.getApiFootballId()).isEqualTo(apiFootballId);
         assertThat(player.getPlayerNameKo()).isNull();
+        assertThat(player.getDisplayName()).isEqualTo(playerName);
     }
 
     @Test
-    @DisplayName(value = "선수 이름의 앞뒤 공백을 제거한 이후, Player 를 생성한다.")
-    void normalize_PlayerName() throws Exception {
+    @DisplayName("선수 이름의 앞뒤 공백을 제거한 후 Player를 생성한다")
+    void createPlayerWithNormalizedName() {
+
         // given
-        String playerName = "      Bruno Fernandes       ";
-        Long apiFootballApiId = 111L;
+        String playerName = "   Bruno Fernandes   ";
+        Long apiFootballId = 111L;
 
         // when
-        Player player = Player.of(playerName, apiFootballApiId);
+        Player player = Player.createPlayer(
+                playerName,
+                apiFootballId
+        );
 
         // then
-        assertThat(player.getPlayerName()).isEqualTo("Bruno Fernandes");
-        assertThat(player.getDisplayName()).isEqualTo("Bruno Fernandes");
-        assertThat(player.getApiFootballId()).isEqualTo(111L);
-        assertThat(player.getPlayerNameKo()).isNull();
+        assertThat(player.getPlayerName())
+                .isEqualTo("Bruno Fernandes");
+
+        assertThat(player.getDisplayName())
+                .isEqualTo("Bruno Fernandes");
     }
 
-    @Test
-    @DisplayName(value = "선수 이름이 공백을 입력한경우 예외가 발생한다.")
-    void create_player_fail_blankName() throws Exception {
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {
+            " ",
+            "   ",
+            "\t",
+            "\n",
+            "null",
+            "NULL",
+            "Null",
+            " null "
+    })
+    @DisplayName("유효하지 않은 선수 이름으로 생성하면 예외가 발생한다")
+    void createPlayerFailInvalidName(String playerName) {
+
         // given
-        String playerName = "   ";
-        Long apiFootballApiId = 111L;
+        Long apiFootballId = 111L;
 
-        // when && then
-        assertThatThrownBy(() -> Player.of(playerName, apiFootballApiId))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("선수의 이름은 비어 있을 수 없습니다.");
+        // when & then
+        assertThatThrownBy(() -> Player.createPlayer(playerName, apiFootballId))
+                .isExactlyInstanceOf(InvalidPlayerNameException.class);
     }
 
-    @Test
-    @DisplayName(value = "선수 이름에 null을 입력한경우 예외가 발생한다.")
-    void create_player_fail_nullName() throws Exception {
-        // given
-        String playerName = null;
-        Long apiFootballApiId = 111L;
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = {0L, -1L, -100L})
+    @DisplayName("유효하지 않은 API Football ID로 생성하면 예외가 발생한다")
+    void createPlayerFailInvalidApiFootballId(
+            Long apiFootballId
+    ) {
 
-        // when && then
-        assertThatThrownBy(() -> Player.of(playerName, apiFootballApiId))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("선수의 이름은 비어 있을 수 없습니다.");
-    }
-
-    @Test
-    @DisplayName(value = "선수 외부 API ID 에 null 이 들어오거나, 자연수가 아닌경우 예외가 발생한다.")
-    void create_player_fail_apiFootballApiId() throws Exception {
-        // given
-        String playerName = "Bruno Fernandes";
-        Long apiFootballApiIdNull = null;
-
-        // when && then
-        assertThatThrownBy(() -> Player.of(playerName, apiFootballApiIdNull))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("선수의 API ID 의 값은 자연수이어야합니다.");
-
-        assertThatThrownBy(() -> Player.of(playerName, Long.valueOf(-4)))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("선수의 API ID 의 값은 자연수이어야합니다.");
-
-        assertThatThrownBy(() -> Player.of(playerName, Long.valueOf(0)))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("선수의 API ID 의 값은 자연수이어야합니다.");
-    }
-
-
-
-    @Test
-    @DisplayName(value = "정상적인 한국어 이름으로 Player 에게 한국어 이름을 할당한다.")
-    void assign_koreanPlayerName() throws Exception {
         // given
         String playerName = "Bruno Fernandes";
-        Long apiFootballApiIdNull = 111L;
 
-        Player player = Player.of(playerName, apiFootballApiIdNull);
+        // when & then
+        assertThatThrownBy(() -> Player.createPlayer(playerName, apiFootballId))
+                .isExactlyInstanceOf(InvalidPlayerApiIdException.class);
+    }
+
+    @Test
+    @DisplayName("API Football ID의 최솟값인 1로 Player를 생성할 수 있다")
+    void createPlayerWithMinimumApiFootballId() {
+
+        // given
+        Long apiFootballId = 1L;
+
+        // when
+        Player player = Player.createPlayer(
+                "Bruno Fernandes",
+                apiFootballId
+        );
+
+        // then
+        assertThat(player.getApiFootballId()).isEqualTo(1L);
+    }
+
+
+    // =============================================
+    // 한국어 이름 등록 및 변경
+    // =============================================
+
+    @Test
+    @DisplayName("선수에게 정상적인 한국어 이름을 등록한다")
+    void assignKoPlayerName() {
+
+        // given
+        Player player = Player.createPlayer(
+                "Bruno Fernandes",
+                111L
+        );
 
         String playerNameKo = "브루노 페르난데스";
 
@@ -107,124 +138,177 @@ public class PlayerTest {
         player.assignKoPlayerName(playerNameKo);
 
         // then
-        assertThat(player.getDisplayName()).isEqualTo("브루노 페르난데스");
-        assertThat(player.getApiFootballId()).isEqualTo(111L);
-        assertThat(player.getPlayerNameKo()).isEqualTo("브루노 페르난데스");
-        assertThat(player.getPlayerName()).isEqualTo("Bruno Fernandes");
+        assertThat(player.getPlayerNameKo())
+                .isEqualTo(playerNameKo);
+
+        assertThat(player.getPlayerName())
+                .isEqualTo("Bruno Fernandes");
+
+        assertThat(player.getApiFootballId())
+                .isEqualTo(111L);
+
+        assertThat(player.getDisplayName())
+                .isEqualTo(playerNameKo);
     }
 
     @Test
-    @DisplayName(value = "한국어 이름의 앞뒤 공백을 제거한후, Player에게 한국어이름을 할당한다.")
-    void assign_koreanPlayerName_normalize() throws Exception {
+    @DisplayName("한국어 이름의 앞뒤 공백을 제거한 후 등록한다")
+    void assignNormalizedKoPlayerName() {
+
         // given
-        String playerName = "Bruno Fernandes";
-        Long apiFootballApiIdNull = 111L;
+        Player player = Player.createPlayer(
+                "Bruno Fernandes",
+                111L
+        );
 
-        Player player = Player.of(playerName, apiFootballApiIdNull);
-
-        String playerNameKo = "   브루노 페르난데스  ";
+        String playerNameKo = "   브루노 페르난데스   ";
 
         // when
         player.assignKoPlayerName(playerNameKo);
-
-        // then
-        assertThat(player.getDisplayName()).isEqualTo("브루노 페르난데스");
-        assertThat(player.getApiFootballId()).isEqualTo(111L);
-        assertThat(player.getPlayerNameKo()).isEqualTo("브루노 페르난데스");
-        assertThat(player.getPlayerName()).isEqualTo("Bruno Fernandes");
-    }
-
-    @Test
-    @DisplayName(value = "공백인 한국어 이름을 요청할경우, 예외가 발생한다.")
-    void assign_koreanPlayerName_fail_blank() throws Exception {
-        // given
-        String playerName = "Bruno Fernandes";
-        Long apiFootballApiIdNull = 111L;
-
-        Player player = Player.of(playerName, apiFootballApiIdNull);
-
-        String playerNameKo = "   ";
-
-        // when && then
-        assertThatThrownBy(() -> player.assignKoPlayerName(playerNameKo))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("선수의 한국어 이름은 비어 있을 수 없습니다.");
-    }
-
-    @Test
-    @DisplayName(value = "null 값인 한국어 이름을 요청할경우, 예외가 발생한다.")
-    void assign_koreanPlayerName_fail_null() throws Exception {
-        // given
-        String playerName = "Bruno Fernandes";
-        Long apiFootballApiIdNull = 111L;
-
-        Player player = Player.of(playerName, apiFootballApiIdNull);
-
-        String playerNameKo = null;
-
-        // when && then
-        assertThatThrownBy(() -> player.assignKoPlayerName(playerNameKo))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("선수의 한국어 이름은 비어 있을 수 없습니다.");
-    }
-
-    @Test
-    @DisplayName(value = "선수의 이름을 요청한상황에서 선수의 한국어이름이 존재하지않고, 영어이름만 존재하는경우 영어이름을 반환한다.")
-    void player_displayerName_noKoName() throws Exception {
-        // given
-        String playerName = "Bruno Fernandes";
-        Long apiFootballApiIdNull = 111L;
-
-        Player player = Player.of(playerName, apiFootballApiIdNull);
-
-        // when
-        String playerDisplayName = player.getDisplayName();
-
-        // then
-        assertThat(playerDisplayName).isEqualTo("Bruno Fernandes");
-    }
-
-    @Test
-    @DisplayName(value = "선수의 이름을 요청한상황에서 선수의 한국어이름이 존재하는경우, 한국어 이름을 반환한다.")
-    void player_displayerName_hasKoName() throws Exception {
-        // given
-        String playerName = "Bruno Fernandes";
-        Long apiFootballApiIdNull = 111L;
-
-        Player player = Player.of(playerName, apiFootballApiIdNull);
-
-        String playerNameKo = "브루노 페르난데스";
-        player.assignKoPlayerName(playerNameKo);
-
-        // when
-        String playerDisplayName = player.getDisplayName();
-
-        // then
-        assertThat(playerDisplayName).isEqualTo("브루노 페르난데스");
-    }
-
-    @Test
-    @DisplayName("잘못된 한국어 이름으로 변경을 시도하면 기존 이름을 유지한다")
-    void assignKoreanNameFailKeepsExistingName() {
-        // given
-        Player player = Player.of("Bruno Fernandes", 111L);
-        player.assignKoPlayerName("브루노 페르난데스");
-
-        // when
-        assertThatThrownBy(() -> player.assignKoPlayerName("   "))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("선수의 한국어 이름은 비어 있을 수 없습니다.");
-
 
         // then
         assertThat(player.getPlayerNameKo())
                 .isEqualTo("브루노 페르난데스");
+
+        assertThat(player.getDisplayName())
+                .isEqualTo("브루노 페르난데스");
+    }
+
+    @Test
+    @DisplayName("이미 등록된 한국어 이름을 새로운 이름으로 변경한다")
+    void updateKoPlayerName() {
+
+        // given
+        Player player = Player.createPlayer(
+                "Bruno Fernandes",
+                111L
+        );
+
+        player.assignKoPlayerName("브루노 페르난데즈");
+
+        // when
+        player.assignKoPlayerName("브루노");
+
+        // then
+        assertThat(player.getPlayerNameKo())
+                .isEqualTo("브루노");
+
+        assertThat(player.getDisplayName())
+                .isEqualTo("브루노");
+
+        assertThat(player.getPlayerName())
+                .isEqualTo("Bruno Fernandes");
+
+        assertThat(player.getApiFootballId())
+                .isEqualTo(111L);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {
+            " ",
+            "   ",
+            "\t",
+            "\n",
+            "null",
+            "NULL",
+            "Null",
+            " null "
+    })
+    @DisplayName("유효하지 않은 한국어 이름을 등록하면 예외가 발생한다")
+    void assignKoPlayerNameFailInvalidName(String playerNameKo) {
+
+        // given
+        Player player = Player.createPlayer(
+                "Bruno Fernandes",
+                111L
+        );
+
+        // when & then
+        assertThatThrownBy(() -> player.assignKoPlayerName(playerNameKo))
+                .isExactlyInstanceOf(InvalidPlayerNameException.class);
+
+        assertThat(player.getPlayerNameKo()).isNull();
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {
+            " ",
+            "   ",
+            "\t",
+            "\n",
+            "null",
+            "NULL",
+            "Null",
+            " null "
+    })
+    @DisplayName("잘못된 한국어 이름으로 변경하면 기존 이름을 유지한다")
+    void assignKoPlayerNameFailKeepsExistingName(String playerNameKo) {
+
+        // given
+        Player player = Player.createPlayer(
+                "Bruno Fernandes",
+                111L
+        );
+
+        player.assignKoPlayerName("브루노 페르난데스");
+
+        // when & then
+        assertThatThrownBy(() -> player.assignKoPlayerName(playerNameKo))
+                .isExactlyInstanceOf(InvalidPlayerNameException.class);
+
+        assertThat(player.getPlayerNameKo())
+                .isEqualTo("브루노 페르난데스");
+
+        assertThat(player.getDisplayName())
+                .isEqualTo("브루노 페르난데스");
+
+        assertThat(player.getPlayerName())
+                .isEqualTo("Bruno Fernandes");
+
+        assertThat(player.getApiFootballId())
+                .isEqualTo(111L);
     }
 
 
+    // =============================================
+    // 표시 이름 조회
+    // =============================================
 
+    @Test
+    @DisplayName("한국어 이름이 존재하지 않으면 영문 이름을 반환한다")
+    void getDisplayNameWithoutKoName() {
 
+        // given
+        Player player = Player.createPlayer(
+                "Bruno Fernandes",
+                111L
+        );
 
+        // when
+        String displayName = player.getDisplayName();
 
+        // then
+        assertThat(displayName).isEqualTo("Bruno Fernandes");
+    }
 
+    @Test
+    @DisplayName("한국어 이름이 존재하면 한국어 이름을 우선 반환한다")
+    void getDisplayNameWithKoName() {
+
+        // given
+        Player player = Player.createPlayer(
+                "Bruno Fernandes",
+                111L
+        );
+
+        player.assignKoPlayerName("브루노 페르난데스");
+
+        // when
+        String displayName = player.getDisplayName();
+
+        // then
+        assertThat(displayName).isEqualTo("브루노 페르난데스");
+    }
 }

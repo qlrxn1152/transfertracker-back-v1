@@ -10,11 +10,7 @@ import com.dhoon.transfertracker.internal.fixture.repository.FixtureEventReposit
 import com.dhoon.transfertracker.internal.fixture.repository.FixtureRepository;
 import com.dhoon.transfertracker.internal.player.domain.Player;
 import com.dhoon.transfertracker.internal.player.repository.PlayerRepository;
-import com.dhoon.transfertracker.internal.player.sync.dto.PlayerSyncData;
-import com.dhoon.transfertracker.internal.player.sync.service.impl.PlayerSyncTxService;
 import com.dhoon.transfertracker.internal.team.domain.Team;
-import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
-import com.dhoon.transfertracker.internal.team.sync.service.impl.TeamSyncTxService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
@@ -101,7 +97,7 @@ public class FixtureEventSyncTxService {
 
         return playerRepository.findByApiFootballId(playerApiId)
                 .orElseGet(() -> playerRepository.save(
-                        Player.of(playerName, playerApiId)
+                        Player.createPlayer(playerName, playerApiId)
                 ));
     }
 

@@ -46,9 +46,9 @@ public class TeamPlayerQueryTxServiceTest {
         given(teamRepository.findById(1L))
                 .willReturn(Optional.of(team));
 
-        Player player1 = Player.of("player-1", 222L);
-        Player player2 = Player.of("player-2", 333L);
-        Player player3 = Player.of("player-3", 444L);
+        Player player1 = Player.createPlayer("player-1", 222L);
+        Player player2 = Player.createPlayer("player-2", 333L);
+        Player player3 = Player.createPlayer("player-3", 444L);
 
         TeamPlayer tp1 = TeamPlayer.of(team, player1);
         TeamPlayer tp2 = TeamPlayer.of(team, player2);

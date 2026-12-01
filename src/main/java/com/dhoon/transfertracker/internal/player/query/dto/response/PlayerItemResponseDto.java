@@ -27,6 +27,16 @@ public class PlayerItemResponseDto {
         );
     }
 
+    private static PlayerItemResponseDto createResponse(Player player, String teamName) {
+        return new PlayerItemResponseDto(
+                player.getId(),
+                player.getDisplayName(),
+                "https://media.api-sports.io/football/players/" + player.getApiFootballId() + ".png",
+
+                teamName
+        );
+    }
+
     public static PlayerItemResponseDto of(TeamPlayer teamPlayer) {
         return new PlayerItemResponseDto(
                 teamPlayer.getPlayer().getId(),

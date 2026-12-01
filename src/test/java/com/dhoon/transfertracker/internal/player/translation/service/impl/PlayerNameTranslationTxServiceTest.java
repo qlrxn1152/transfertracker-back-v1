@@ -33,9 +33,9 @@ public class PlayerNameTranslationTxServiceTest {
     @DisplayName(value = "번역 대상 선수를 조회하고, 선수정보를 DTO 로 반환한다.")
     void findTranslationTargets() throws Exception {
         // given
-        Player bruno = Player.of("Bruno", 100L);
-        Player ronaldo = Player.of("Ronaldo", 101L);
-        Player casemiro = Player.of("Casemiro", 102L);
+        Player bruno = Player.createPlayer("Bruno", 100L);
+        Player ronaldo = Player.createPlayer("Ronaldo", 101L);
+        Player casemiro = Player.createPlayer("Casemiro", 102L);
 
         ReflectionTestUtils.setField(bruno, "id", 1L);
         ReflectionTestUtils.setField(ronaldo, "id", 2L);
@@ -64,8 +64,8 @@ public class PlayerNameTranslationTxServiceTest {
     @DisplayName(value = "번역 결과를 한국어 이름이 없는 Player에게 반영한다.")
     void applyTranslations() throws Exception {
         // given
-        Player bruno = Player.of("Bruno", 100L);
-        Player ronaldo = Player.of("Ronaldo", 101L);
+        Player bruno = Player.createPlayer("Bruno", 100L);
+        Player ronaldo = Player.createPlayer("Ronaldo", 101L);
 
         ReflectionTestUtils.setField(bruno, "id", 1L);
         ReflectionTestUtils.setField(ronaldo, "id", 2L);
@@ -92,10 +92,10 @@ public class PlayerNameTranslationTxServiceTest {
     @DisplayName(value = "한국어 이름이 이미 존재하는경우, 번역결과로 덮어씌어지지 않는다.")
     void applyTranslations_fail_alreadyAssigned_playerNameKo() throws Exception {
         // given
-        Player bruno = Player.of("Bruno", 100L);
+        Player bruno = Player.createPlayer("Bruno", 100L);
         bruno.assignKoPlayerName("브루노 페르난데스"); // 이미 할당.
 
-        Player ronaldo = Player.of("Ronaldo", 101L);
+        Player ronaldo = Player.createPlayer("Ronaldo", 101L);
 
         ReflectionTestUtils.setField(bruno, "id", 1L);
         ReflectionTestUtils.setField(ronaldo, "id", 2L);
@@ -122,7 +122,7 @@ public class PlayerNameTranslationTxServiceTest {
     @DisplayName(value = "DB에 번역결과의 선수들 ids 에 해당하는 id 값을 가지고있는 선수가 존재하지 않는경우, 전체 번역과정이 실패하고 예외가 발생한다.")
     void applyTranslations_fail_notFoundPlayer() throws Exception {
         // given
-        Player bruno = Player.of("Bruno", 100L);
+        Player bruno = Player.createPlayer("Bruno", 100L);
         ReflectionTestUtils.setField(bruno, "id", 1L);
 
         Set<Long> playerIdsSet = Set.of(1L, 2L); // 번역결과의 선수들 ids

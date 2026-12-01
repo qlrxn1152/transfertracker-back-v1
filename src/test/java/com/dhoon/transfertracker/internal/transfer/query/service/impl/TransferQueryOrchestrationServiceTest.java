@@ -42,7 +42,7 @@ public class TransferQueryOrchestrationServiceTest {
     @DisplayName("정상적인 선수 ID를 전달하면 TxService의 결과를 반환한다.")
     void getPlayerTransfers_success() {
         // given
-        Player player = Player.of("testPlayer", 111L);
+        Player player = Player.createPlayer("testPlayer", 111L);
         ReflectionTestUtils.setField(player, "id", 1L);
 
         Team team1 = Team.createTeam("team-1", 33L);
@@ -81,7 +81,7 @@ public class TransferQueryOrchestrationServiceTest {
     @DisplayName("정상적인 이적 ID를 전달하면 TxService의 결과를 반환한다.")
     void getTransfer_success() {
         // given
-        Player player = Player.of("testPlayer", 111L);
+        Player player = Player.createPlayer("testPlayer", 111L);
         ReflectionTestUtils.setField(player, "id", 1L);
 
         Team team1 = Team.createTeam("team-1", 33L);

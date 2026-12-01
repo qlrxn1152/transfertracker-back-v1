@@ -37,9 +37,9 @@ public class TeamPlayerQueryOrchestrationServiceTest {
         Team team = Team.createTeam("testTeam", 111L);
         ReflectionTestUtils.setField(team, "id", 1L);
 
-        Player p1 = Player.of("player-1", 222L);
-        Player p2 = Player.of("player-2", 333L);
-        Player p3 = Player.of("player-3", 444L);
+        Player p1 = Player.createPlayer("player-1", 222L);
+        Player p2 = Player.createPlayer("player-2", 333L);
+        Player p3 = Player.createPlayer("player-3", 444L);
 
         TeamPlayer tp1 = TeamPlayer.of(team, p1);
         TeamPlayer tp2 = TeamPlayer.of(team, p2);

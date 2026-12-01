@@ -84,7 +84,7 @@ class TransferQueryTxServiceIntegrationTest {
     void getPlayerTransfers_success() {
         // given
         Player messi = playerRepository.save(
-                Player.of("Lionel Messi", 111L)
+                Player.createPlayer("Lionel Messi", 111L)
         );
 
         Team barcelona = teamRepository.save(
@@ -143,7 +143,7 @@ class TransferQueryTxServiceIntegrationTest {
     void getPlayerTransfers_empty() {
         // given
         Player messi = playerRepository.save(
-                Player.of("Lionel Messi", 111L)
+                Player.createPlayer("Lionel Messi", 111L)
         );
 
         Long messiId = messi.getId();
@@ -175,7 +175,7 @@ class TransferQueryTxServiceIntegrationTest {
     void getTransfer_success() {
         // given
         Player messi = playerRepository.save(
-                Player.of("Lionel Messi", 111L)
+                Player.createPlayer("Lionel Messi", 111L)
         );
 
         Team barcelona = teamRepository.save(
@@ -235,15 +235,15 @@ class TransferQueryTxServiceIntegrationTest {
     void getTransfers_success() {
         // given
         Player messi = playerRepository.save(
-                Player.of("Lionel Messi", 111L)
+                Player.createPlayer("Lionel Messi", 111L)
         );
 
         Player ronaldo = playerRepository.save(
-                Player.of("Cristiano Ronaldo", 222L)
+                Player.createPlayer("Cristiano Ronaldo", 222L)
         );
 
         Player neymar = playerRepository.save(
-                Player.of("Neymar Junior", 333L)
+                Player.createPlayer("Neymar Junior", 333L)
         );
 
         Team barcelona = teamRepository.save(
@@ -354,15 +354,15 @@ class TransferQueryTxServiceIntegrationTest {
     void getTeamTransfers_success() {
         // given
         Player messi = playerRepository.save(
-                Player.of("Lionel Messi", 111L)
+                Player.createPlayer("Lionel Messi", 111L)
         );
 
         Player ronaldo = playerRepository.save(
-                Player.of("Cristiano Ronaldo", 222L)
+                Player.createPlayer("Cristiano Ronaldo", 222L)
         );
 
         Player neymar = playerRepository.save(
-                Player.of("Neymar Junior", 333L)
+                Player.createPlayer("Neymar Junior", 333L)
         );
 
         Team barcelona = teamRepository.save(

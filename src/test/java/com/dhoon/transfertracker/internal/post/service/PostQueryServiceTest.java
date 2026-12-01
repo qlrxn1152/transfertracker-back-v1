@@ -380,7 +380,7 @@ public class PostQueryServiceTest {
     @DisplayName(value = "특정 선수 ( FA ) 의 관련된 게시물들을 조회할 수 있다.")
     void getPlayerPosts_FA() throws Exception {
         // given
-        Player player = Player.of("playerA", 111L);
+        Player player = Player.createPlayer("playerA", 111L);
         ReflectionTestUtils.setField(player, "id", 1L);
 
         LocalDateTime postCreatedAt = LocalDateTime.parse("2026-11-20T11:12:00");
@@ -441,7 +441,7 @@ public class PostQueryServiceTest {
     @DisplayName(value = "특정 선수 ( TEAM PLAYER ) 의 관련된 게시물들을 조회할 수 있다.")
     void getPlayerPosts_TeamPlayer() throws Exception {
         // given
-        Player player = Player.of("playerA", 111L);
+        Player player = Player.createPlayer("playerA", 111L);
         ReflectionTestUtils.setField(player, "id", 1L);
 
         given(playerRepository.findById(1L))

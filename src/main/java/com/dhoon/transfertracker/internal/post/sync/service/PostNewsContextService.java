@@ -173,7 +173,7 @@ public class PostNewsContextService {
                 com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.shortDisplayName(data.playerName(), data.fullName()));
         if (!aliases.containsKey(EntityNameNormalizer.normalize(target.name()))) return false;
         var player = players.findByApiFootballId(data.apiFootballId()).orElseGet(() ->
-                players.saveAndFlush(com.dhoon.transfertracker.internal.player.domain.Player.of(data.playerName(), data.apiFootballId())));
+                players.saveAndFlush(com.dhoon.transfertracker.internal.player.domain.Player.createPlayer(data.playerName(), data.apiFootballId())));
         players.registerAliases(player, player.getPlayerName(), player.getPlayerNameKo(),
                 data.playerName(), data.fullName(), aliases.get(EntityNameNormalizer.normalize(target.name())));
         var enriched = new PostTransferContext(row.getPostId(), row.getContextOrder(), player.getId(),

@@ -182,7 +182,7 @@ public class FixtureLineupSyncTxService {
         return playerRepository
                 .findByApiFootballId(playerApiId)
                 .orElseGet(() -> playerRepository.save(
-                        Player.of(playerName, playerApiId)
+                        Player.createPlayer(playerName, playerApiId)
                 ));
     }
 

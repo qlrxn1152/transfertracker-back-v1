@@ -68,8 +68,8 @@ public class TeamPlayerSyncOrchestrationServiceTest {
         JsonNode suarezData = playersData.get(1);
 
         Team team = Team.createTeam("Inter Miami", 222L);
-        Player messi = Player.of("Messi", 111L);
-        Player suarez = Player.of("Suarez", 333L);
+        Player messi = Player.createPlayer("Messi", 111L);
+        Player suarez = Player.createPlayer("Suarez", 333L);
 
         TeamPlayer teamPlayerMessi = TeamPlayer.of(team, messi);
         TeamPlayer teamPlayerSuarez = TeamPlayer.of(team, suarez);

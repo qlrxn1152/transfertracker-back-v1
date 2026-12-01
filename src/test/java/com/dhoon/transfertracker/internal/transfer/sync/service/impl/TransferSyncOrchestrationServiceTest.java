@@ -2,8 +2,6 @@ package com.dhoon.transfertracker.internal.transfer.sync.service.impl;
 
 import com.dhoon.transfertracker.external.football.client.ApiFootballHttpClient;
 import com.dhoon.transfertracker.internal.player.domain.Player;
-import com.dhoon.transfertracker.internal.transfer.domain.Transfer;
-import com.dhoon.transfertracker.internal.transfer.query.dto.response.PlayerTransferItemResponseDto;
 import com.dhoon.transfertracker.internal.transfer.query.dto.response.PlayerTransfersResponseDto;
 import com.dhoon.transfertracker.internal.transfer.sync.dto.response.TeamTransfersSaveResponseDto;
 import lombok.extern.slf4j.Slf4j;
@@ -20,7 +18,6 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.BDDMockito.*;
 
-import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 
@@ -43,7 +40,7 @@ class TransferSyncOrchestrationServiceTest {
     @DisplayName("외부 API에서 조회한 선수 이적 정보를 TxService에 전달한다.")
     void syncPlayerTransfers_success() {
         // given
-        Player player = Player.of("Messi", 111L);
+        Player player = Player.createPlayer("Messi", 111L);
         JsonNode node = createPlayerTransfersResponse();
         JsonNode playerData = node.get("response").get(0).get("player");
         JsonNode transferDatas = node.get("response").get(0).get("transfers");
@@ -87,10 +84,10 @@ class TransferSyncOrchestrationServiceTest {
                 .willReturn(node);
 
         given(txService.getOrCreatePlayerTransfersResponse(messiPlayerData, messiTransfers))
-                .willReturn(PlayerTransfersResponseDto.of(Player.of("Messi", 111L), List.of()));
+                .willReturn(PlayerTransfersResponseDto.of(Player.createPlayer("Messi", 111L), List.of()));
 
         given(txService.getOrCreatePlayerTransfersResponse(brunoPlayerData, brunoTransfers))
-                .willReturn(PlayerTransfersResponseDto.of(Player.of("Bruno Fernandes", 222L), List.of()));
+                .willReturn(PlayerTransfersResponseDto.of(Player.createPlayer("Bruno Fernandes", 222L), List.of()));
 
         // 4. 선수별 TxService Stubbing
 

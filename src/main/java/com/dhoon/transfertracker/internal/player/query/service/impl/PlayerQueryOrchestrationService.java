@@ -1,5 +1,7 @@
 package com.dhoon.transfertracker.internal.player.query.service.impl;
 
+import com.dhoon.transfertracker.internal.player.query.dto.record.PlayerItemResponse;
+import com.dhoon.transfertracker.internal.player.query.dto.record.PlayersResponse;
 import com.dhoon.transfertracker.internal.player.query.dto.response.PlayerItemResponseDto;
 import com.dhoon.transfertracker.internal.player.query.dto.response.PlayersResponseDto;
 import com.dhoon.transfertracker.internal.player.exception.InvalidPlayerIdException;
@@ -18,21 +20,21 @@ public class PlayerQueryOrchestrationService {
 
     private final PlayerQueryTxService txService;
 
-    public PlayerItemResponseDto getPlayer(Long playerId) {
-        validatePlayerIdIsNotNull(playerId);
+    public PlayerItemResponse getPlayer(Long playerId) {
+        validatePlayerId(playerId);
 
         return txService.getPlayer(playerId);
     }
 
 
 
-    public PlayersResponseDto getPlayers(int page, String keyWord, LeagueCode leagueCode, Long teamId) {
+    public PlayersResponse getPlayers(int page, String keyWord, LeagueCode leagueCode, Long teamId) {
         validatePageValue(page);
 
         PageRequest pageable = PageRequest.of(
                 page,
                 50,
-                Sort.by(Sort.Order.asc("player.playerName"), Sort.Order.asc("player.id"))
+                Sort.by(Sort.Order.asc("playerName"), Sort.Order.asc("id"))
         );
 
         String normalizedKeyWord = getNormalizedKeyWord(keyWord);
@@ -47,8 +49,8 @@ public class PlayerQueryOrchestrationService {
         return keyWord == null ? "" : keyWord.trim();
     }
 
-    private void validatePlayerIdIsNotNull(Long playerId) {
-        if (playerId == null) {
+    private void validatePlayerId(Long playerId) {
+        if (playerId == null || playerId <= 0) {
             throw new InvalidPlayerIdException();
         }
     }

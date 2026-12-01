@@ -1,7 +1,9 @@
 package com.dhoon.transfertracker.internal.player.exception;
 
-public class InvalidPlayerIdException extends RuntimeException {
+import com.dhoon.transfertracker.global.exception.BusinessException;
+
+public class InvalidPlayerIdException extends BusinessException {
     public InvalidPlayerIdException() {
-        super("잘못된 PlayerId 값입니다.");
+        super(PlayerErrorCode.INVALID_PLAYER_ID);
     }
 }

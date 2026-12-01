@@ -174,7 +174,7 @@ public class TransferSyncTxServiceIntegrationTest {
     void getOrCreatePlayerTransfersResponse_existingTransfer() {
         // given
         Player messi = playerRepository.save(
-                Player.of("Messi", 111L)
+                Player.createPlayer("Messi", 111L)
         );
 
         Team barcelona = teamRepository.save(

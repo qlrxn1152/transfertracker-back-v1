@@ -26,25 +26,51 @@ public class PlayerProfileAliasService {
     public record SingleResult(long apiFootballId, boolean matchedPlayer, int aliasCandidates) {}
 
     public SingleResult enrichByApiId(long apiFootballId) {
-        if (apiFootballId <= 0) throw new IllegalArgumentException("Invalid player API ID");
-        if (!repository.existsByApiFootballId(apiFootballId)) return new SingleResult(apiFootballId, false, 0);
-        var profile = client.callExternalPlayerApi(apiFootballId);
-        if (profile == null || !profile.isObject() || !profile.path("id").isIntegralNumber()
-                || !profile.path("id").canConvertToLong() || profile.path("id").asLong() != apiFootballId
-                || !profile.path("name").isString() || profile.path("name").asString().isBlank()) {
-            throw new IllegalStateException("Invalid player profile identity");
+
+        if (apiFootballId <= 0) {
+            throw new IllegalArgumentException("Invalid player API ID");
         }
+
+        if (!repository.existsByApiFootballId(apiFootballId)) {
+            return new SingleResult(apiFootballId, false, 0);
+        }
+
+        var profile = client.callExternalPlayerApi(apiFootballId);
+
         return transactions.execute(status -> {
+
             var existing = repository.findByApiFootballId(apiFootballId);
-            if (existing.isEmpty()) return new SingleResult(apiFootballId, false, 0);
+
+            if (existing.isEmpty()) {
+                return new SingleResult(apiFootballId, false, 0);
+            }
+
             var player = existing.get();
-            String fullName = EntityAliasGenerator.fullName(EntityAliasGenerator.text(profile, "firstname"),
-                    EntityAliasGenerator.text(profile, "lastname"));
-            var aliases = EntityAliasGenerator.names(player.getPlayerName(), player.getPlayerNameKo(),
-                    EntityAliasGenerator.text(profile, "name"), fullName,
-                    EntityAliasGenerator.shortDisplayName(player.getPlayerName(), fullName));
-            aliases.forEach((key, name) -> repository.upsertAlias(player.getId(), name, key));
-            return new SingleResult(apiFootballId, true, aliases.size());
+
+            String fullName = EntityAliasGenerator.fullName(
+                    profile.firstname(),
+                    profile.lastname()
+            );
+
+            var aliases = EntityAliasGenerator.names(
+                    player.getPlayerName(),
+                    player.getPlayerNameKo(),
+                    profile.name(),
+                    fullName,
+                    EntityAliasGenerator.shortDisplayName(
+                            player.getPlayerName(),
+                            fullName
+                    )
+            );
+
+            aliases.forEach((key, name) ->
+                    repository.upsertAlias(player.getId(), name, key));
+
+            return new SingleResult(
+                    apiFootballId,
+                    true,
+                    aliases.size()
+            );
         });
     }
 

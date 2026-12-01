@@ -28,7 +28,7 @@ public class FixturePlayerStatisticsSyncTxService {
         List<FixturePlayerStatistics> created = new ArrayList<>();
         for (ApiFootballFixturePlayerStatisticsResponse r : records) {
             Team team = teams.get(r.teamApiId());
-            Player player = players.computeIfAbsent(r.playerApiId(), id -> playerRepository.save(Player.of(r.playerName(), id)));
+            Player player = players.computeIfAbsent(r.playerApiId(), id -> playerRepository.save(Player.createPlayer(r.playerName(), id)));
             String key = team.getId() + ":" + player.getId();
             if (!seen.add(key)) throw new IllegalArgumentException("Duplicate statistic");
             FixturePlayerStatistics entity = existing.get(key);

@@ -51,7 +51,7 @@ class PostTransferPreviewIntegrationTest {
 
     @Test
     void pageUsesTwoBatchedMappingQueriesAndNeverInfersLegacyDirection() {
-        Player player = Player.of("Preview Player", 990001L);
+        Player player = Player.createPlayer("Preview Player", 990001L);
         Team from = Team.createTeam("Origin FC", 990002L);
         Team to = Team.createTeam("Destination FC", 990003L);
         em.persist(player); em.persist(from); em.persist(to);
@@ -91,7 +91,7 @@ class PostTransferPreviewIntegrationTest {
 
     @Test
     void assignmentStoresOnlyResolvedRolesAndPreservesPipelineStep() {
-        Player player = Player.of("Preview Player", 990001L);
+        Player player = Player.createPlayer("Preview Player", 990001L);
         Team from = Team.createTeam("Origin FC", 990002L);
         Team to = Team.createTeam("Destination FC", 990003L);
         em.persist(player); em.persist(from); em.persist(to);
@@ -115,7 +115,7 @@ class PostTransferPreviewIntegrationTest {
 
     @Test
     void unassignedRoleAndUnknownStageAreNotInvented() {
-        Player player = Player.of("Preview Player", 990001L);
+        Player player = Player.createPlayer("Preview Player", 990001L);
         Team team = Team.createTeam("Origin FC", 990002L);
         em.persist(player); em.persist(team);
         Post p = post("invalid-role", true);
@@ -137,7 +137,7 @@ class PostTransferPreviewIntegrationTest {
 
     @Test
     void historicalEnrichmentAddsMissingMappingsAndNeverReopensProcessing() {
-        Player player = Player.of("Preview Player", 990001L);
+        Player player = Player.createPlayer("Preview Player", 990001L);
         Team from = Team.createTeam("Origin FC", 990002L);
         Team to = Team.createTeam("Destination FC", 990003L);
         em.persist(player); em.persist(from); em.persist(to);
@@ -171,7 +171,7 @@ class PostTransferPreviewIntegrationTest {
 
     @Test
     void abbreviatedNamesAndPartialBackfillAreResolvedWithoutReplacingKnownRoles() {
-        Player player = Player.of("J. Grealish", 990011L);
+        Player player = Player.createPlayer("J. Grealish", 990011L);
         Team from = Team.createTeam("Origin FC", 990012L);
         Team to = Team.createTeam("Destination FC", 990013L);
         em.persist(player); em.persist(from); em.persist(to);
@@ -202,8 +202,8 @@ class PostTransferPreviewIntegrationTest {
 
     @Test
     void ambiguousAbbreviationRequiresOriginTeamContext() {
-        Player first = Player.of("N. Jackson", 990021L);
-        Player second = Player.of("N. Jackson", 990022L);
+        Player first = Player.createPlayer("N. Jackson", 990021L);
+        Player second = Player.createPlayer("N. Jackson", 990022L);
         Team from = Team.createTeam("Origin FC", 990023L);
         Team to = Team.createTeam("Destination FC", 990024L);
         em.persist(first); em.persist(second); em.persist(from); em.persist(to);
@@ -228,7 +228,7 @@ class PostTransferPreviewIntegrationTest {
 
     @Test
     void aliasesResolveWithoutSelectingYouthTeamsOrAmbiguousPlayers() {
-        Player player = Player.of("B. Barcola", 990031L);
+        Player player = Player.createPlayer("B. Barcola", 990031L);
         Team from = Team.createTeam("Paris Saint Germain", 990032L);
         Team youth = Team.createTeam("PSG U19", 990033L);
         Team to = Team.createTeam("Liverpool", 990034L);
@@ -253,8 +253,8 @@ class PostTransferPreviewIntegrationTest {
 
     @Test
     void duplicateAliasIsNotResolvedByArbitraryOrdering() {
-        Player first = Player.of("First Player", 990041L);
-        Player second = Player.of("Second Player", 990042L);
+        Player first = Player.createPlayer("First Player", 990041L);
+        Player second = Player.createPlayer("Second Player", 990042L);
         em.persist(first); em.persist(second);
         em.persist(com.dhoon.transfertracker.internal.player.domain.PlayerAlias.of(first, "Shared Alias"));
         em.persist(com.dhoon.transfertracker.internal.player.domain.PlayerAlias.of(second, "Shared Alias"));

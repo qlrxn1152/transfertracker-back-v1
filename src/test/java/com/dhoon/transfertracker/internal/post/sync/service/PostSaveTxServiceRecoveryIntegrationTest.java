@@ -120,8 +120,8 @@ class PostSaveTxServiceRecoveryIntegrationTest {
     @Test
     void ambiguousPlayerNamesDoNotBreakAssignmentOrLinkWrongPlayers() {
         String name = "Same Name " + UUID.randomUUID();
-        playerRepository.saveAndFlush(Player.of(name, 980001L));
-        playerRepository.saveAndFlush(Player.of(name, 980002L));
+        playerRepository.saveAndFlush(Player.createPlayer(name, 980001L));
+        playerRepository.saveAndFlush(Player.createPlayer(name, 980002L));
 
         Long id = save("Football news about a player");
         var assigned = claim(id, ASSIGN, ClaimMode.NEW).orElseThrow();
