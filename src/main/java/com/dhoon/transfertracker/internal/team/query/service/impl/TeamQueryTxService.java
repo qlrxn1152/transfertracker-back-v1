@@ -94,7 +94,7 @@ public class TeamQueryTxService {
     }
 
     private TeamPlayersResponseDto getTeamPlayersDetail(Long teamId) {
-        List<TeamPlayerItemResponseDto> playersData = teamPlayerRepository.findAllByTeamIdWithLazyEntity(teamId)
+        List<TeamPlayerItemResponseDto> playersData = teamPlayerRepository.findAllByTeamIdWithPlayer(teamId)
                 .stream()
                 .map(TeamPlayerItemResponseDto::of)
                 .toList();

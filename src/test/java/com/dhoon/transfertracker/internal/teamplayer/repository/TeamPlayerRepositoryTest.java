@@ -23,6 +23,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mysql.MySQLContainer;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.*;
@@ -59,10 +60,13 @@ class TeamPlayerRepositoryTest {
     private EntityManager em;
 
 
+    // ================================================
+    // findByPlayerId
+    // ================================================
+
     @Test
     @DisplayName("선수 ID로 해당 선수의 소속 팀 정보를 조회할 수 있다")
     void findByPlayerId_success() {
-
         // given
         Player player = persistPlayer("Bukayo Saka", 100L);
         Team team = persistTeam("Arsenal", 42L);
@@ -84,18 +88,23 @@ class TeamPlayerRepositoryTest {
         TeamPlayer response = result.orElseThrow();
 
         assertThat(response.getId()).isEqualTo(teamPlayerId);
-        assertThat(response.getPlayer().getId()).isEqualTo(playerId);
-        assertThat(response.getPlayer().getDisplayName()).isEqualTo("Bukayo Saka");
 
-        assertThat(response.getTeam().getId()).isEqualTo(teamId);
-        assertThat(response.getTeam().getDisplayName()).isEqualTo("Arsenal");
+        assertThat(response.getPlayer().getId())
+                .isEqualTo(playerId);
+
+        assertThat(response.getPlayer().getDisplayName())
+                .isEqualTo("Bukayo Saka");
+
+        assertThat(response.getTeam().getId())
+                .isEqualTo(teamId);
+
+        assertThat(response.getTeam().getDisplayName())
+                .isEqualTo("Arsenal");
     }
-
 
     @Test
     @DisplayName("소속 팀이 없는 선수는 빈 Optional을 반환한다")
     void findByPlayerId_withoutTeam() {
-
         // given
         Player player = persistPlayer("Free Agent", 200L);
 
@@ -110,11 +119,9 @@ class TeamPlayerRepositoryTest {
         assertThat(result).isEmpty();
     }
 
-
     @Test
     @DisplayName("존재하지 않는 선수 ID로 조회하면 빈 Optional을 반환한다")
     void findByPlayerId_notFound() {
-
         // given
         Long playerId = Long.MAX_VALUE;
 
@@ -125,11 +132,9 @@ class TeamPlayerRepositoryTest {
         assertThat(result).isEmpty();
     }
 
-
     @Test
     @DisplayName("TeamPlayer 조회 시 Player와 Team을 하나의 SQL로 조회한다")
     void findByPlayerId_fetchJoin() {
-
         // given
         Player player = persistPlayer("Bukayo Saka", 100L);
         Team team = persistTeam("Arsenal", 42L);
@@ -150,23 +155,20 @@ class TeamPlayerRepositoryTest {
         statistics.clear();
 
         try {
-
             // when
             TeamPlayer result = teamPlayerRepository.findByPlayerId(playerId)
-                    .orElseThrow();
+                            .orElseThrow();
 
-            // then - 연관 객체 초기화 여부
+            // then
             assertThat(Hibernate.isInitialized(result.getPlayer()))
                     .isTrue();
 
             assertThat(Hibernate.isInitialized(result.getTeam()))
                     .isTrue();
 
-            // then - 최초 조회 SQL 실행 횟수
             assertThat(statistics.getPrepareStatementCount())
                     .isEqualTo(1L);
 
-            // then - 연관 객체 실제 접근
             assertThat(result.getPlayer().getDisplayName())
                     .isEqualTo("Bukayo Saka");
 
@@ -176,7 +178,256 @@ class TeamPlayerRepositoryTest {
             assertThat(result.getTeam().getDisplayName())
                     .isEqualTo("Arsenal");
 
-            // then - 연관 객체 접근 후에도 추가 SQL이 없어야 한다
+            assertThat(statistics.getPrepareStatementCount())
+                    .isEqualTo(1L);
+
+        } finally {
+            statistics.clear();
+            statistics.setStatisticsEnabled(previouslyEnabled);
+        }
+    }
+
+
+    // ================================================
+    // findAllByTeamIdWithPlayer
+    // ================================================
+
+    @Test
+    @DisplayName("특정 팀에 소속된 선수만 조회할 수 있다")
+    void findAllByTeamIdWithPlayer_success() {
+        // given
+        Team arsenal = persistTeam("Arsenal", 42L);
+        Team chelsea = persistTeam("Chelsea", 49L);
+
+        Player saka = persistPlayer("Saka", 100L);
+        Player rice = persistPlayer("Rice", 200L);
+        Player palmer = persistPlayer("Palmer", 300L);
+
+        persistTeamPlayer(arsenal, saka);
+        persistTeamPlayer(arsenal, rice);
+        persistTeamPlayer(chelsea, palmer);
+
+        Long teamId = arsenal.getId();
+
+        flushAndClear();
+
+        // when
+        List<TeamPlayer> result = teamPlayerRepository.findAllByTeamIdWithPlayer(teamId);
+
+        // then
+        assertThat(result).hasSize(2);
+
+        assertThat(result)
+                .extracting(tp -> tp.getPlayer().getId())
+                .containsExactlyInAnyOrder(
+                        saka.getId(),
+                        rice.getId()
+                );
+
+        assertThat(result)
+                .extracting(tp -> tp.getPlayer().getId())
+                .doesNotContain(palmer.getId());
+    }
+
+    @Test
+    @DisplayName("소속 선수가 없는 팀은 빈 리스트를 반환한다")
+    void findAllByTeamIdWithPlayer_empty() {
+        // given
+        Team arsenal = persistTeam("Arsenal", 42L);
+        Team chelsea = persistTeam("Chelsea", 49L);
+
+        Player palmer = persistPlayer("Palmer", 100L);
+
+        persistTeamPlayer(chelsea, palmer);
+
+        Long teamId = arsenal.getId();
+
+        flushAndClear();
+
+        // when
+        List<TeamPlayer> result = teamPlayerRepository.findAllByTeamIdWithPlayer(teamId);
+
+        // then
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 팀 ID로 조회하면 빈 리스트를 반환한다")
+    void findAllByTeamIdWithPlayer_notFound() {
+        // given
+        Long teamId = Long.MAX_VALUE;
+
+        // when
+        List<TeamPlayer> result = teamPlayerRepository.findAllByTeamIdWithPlayer(teamId);
+
+        // then
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    @DisplayName("선수의 한글 이름을 기준으로 오름차순 정렬한다")
+    void findAllByTeamIdWithPlayer_orderByKoreanName() {
+        // given
+        Team team = persistTeam("Arsenal", 42L);
+
+        Player saka = persistPlayer("Saka", 100L);
+        saka.assignKoPlayerName("사카");
+
+        Player odegaard = persistPlayer("Odegaard", 200L);
+        odegaard.assignKoPlayerName("외데고르");
+
+        Player rice = persistPlayer("Rice", 300L);
+        rice.assignKoPlayerName("라이스");
+
+        persistTeamPlayer(team, saka);
+        persistTeamPlayer(team, odegaard);
+        persistTeamPlayer(team, rice);
+
+        Long teamId = team.getId();
+
+        flushAndClear();
+
+        // when
+        List<TeamPlayer> result = teamPlayerRepository.findAllByTeamIdWithPlayer(teamId);
+
+        // then
+        assertThat(result)
+                .extracting(tp -> tp.getPlayer().getDisplayName())
+                .containsExactly(
+                        "라이스",
+                        "사카",
+                        "외데고르"
+                );
+    }
+
+    @Test
+    @DisplayName("한글 이름이 없는 선수는 영문 이름을 기준으로 정렬한다")
+    void findAllByTeamIdWithPlayer_orderByEnglishName() {
+        // given
+        Team team = persistTeam("Arsenal", 42L);
+
+        Player white = persistPlayer("White", 100L);
+        Player saka = persistPlayer("Saka", 200L);
+        Player rice = persistPlayer("Rice", 300L);
+
+        persistTeamPlayer(team, white);
+        persistTeamPlayer(team, saka);
+        persistTeamPlayer(team, rice);
+
+        Long teamId = team.getId();
+
+        flushAndClear();
+
+        // when
+        List<TeamPlayer> result =
+                teamPlayerRepository.findAllByTeamIdWithPlayer(teamId);
+
+        // then
+        assertThat(result)
+                .extracting(tp -> tp.getPlayer().getDisplayName())
+                .containsExactly(
+                        "Rice",
+                        "Saka",
+                        "White"
+                );
+    }
+
+    @Test
+    @DisplayName("표시 이름이 동일한 선수는 Player ID 오름차순으로 정렬한다")
+    void findAllByTeamIdWithPlayer_orderBySameName() {
+        // given
+        Team team = persistTeam("Arsenal", 42L);
+
+        Player player1 = persistPlayer("Player One", 100L);
+        player1.assignKoPlayerName("김민수");
+
+        Player player2 = persistPlayer("Player Two", 200L);
+        player2.assignKoPlayerName("김민수");
+
+        Player player3 = persistPlayer("Player Three", 300L);
+        player3.assignKoPlayerName("김민수");
+
+        // Player PK 생성 순서와 TeamPlayer 저장 순서를 다르게 설정
+        persistTeamPlayer(team, player3);
+        persistTeamPlayer(team, player1);
+        persistTeamPlayer(team, player2);
+
+        Long teamId = team.getId();
+
+        Long playerId1 = player1.getId();
+        Long playerId2 = player2.getId();
+        Long playerId3 = player3.getId();
+
+        flushAndClear();
+
+        // when
+        List<TeamPlayer> result =
+                teamPlayerRepository.findAllByTeamIdWithPlayer(teamId);
+
+        // then
+        assertThat(result)
+                .extracting(tp -> tp.getPlayer().getId())
+                .containsExactly(
+                        playerId1,
+                        playerId2,
+                        playerId3
+                );
+    }
+
+    @Test
+    @DisplayName("팀 선수단 조회 시 Player를 Fetch Join하여 추가 SQL을 실행하지 않는다")
+    void findAllByTeamIdWithPlayer_fetchJoin() {
+        // given
+        Team team = persistTeam("Arsenal", 42L);
+
+        Player saka = persistPlayer("Saka", 100L);
+        Player rice = persistPlayer("Rice", 200L);
+        Player white = persistPlayer("White", 300L);
+
+        persistTeamPlayer(team, saka);
+        persistTeamPlayer(team, rice);
+        persistTeamPlayer(team, white);
+
+        Long teamId = team.getId();
+
+        flushAndClear();
+
+        Statistics statistics = entityManagerFactory
+                .unwrap(SessionFactory.class)
+                .getStatistics();
+
+        boolean previouslyEnabled =
+                statistics.isStatisticsEnabled();
+
+        statistics.setStatisticsEnabled(true);
+        statistics.clear();
+
+        try {
+            // when
+            List<TeamPlayer> result = teamPlayerRepository.findAllByTeamIdWithPlayer(teamId);
+
+            // then
+            assertThat(result).hasSize(3);
+
+            assertThat(statistics.getPrepareStatementCount())
+                    .isEqualTo(1L);
+
+            assertThat(result).allSatisfy(teamPlayer -> {
+                assertThat(
+                        Hibernate.isInitialized(teamPlayer.getPlayer())
+                ).isTrue();
+            });
+
+            // Player 연관 객체의 실제 필드 접근
+            assertThat(result)
+                    .extracting(tp -> tp.getPlayer().getDisplayName())
+                    .containsExactly("Rice", "Saka", "White");
+
+            assertThat(result)
+                    .extracting(tp -> tp.getPlayer().getApiFootballId())
+                    .containsExactly(200L, 100L, 300L);
+
+            // Player 접근 이후에도 추가 SQL이 발생하지 않아야 한다
             assertThat(statistics.getPrepareStatementCount())
                     .isEqualTo(1L);
 
@@ -195,43 +446,37 @@ class TeamPlayerRepositoryTest {
             String playerName,
             Long apiFootballId
     ) {
-        Player player = Player.createPlayer(
-                playerName,
-                apiFootballId
-        );
+        Player player =
+                Player.createPlayer(playerName, apiFootballId);
 
         em.persist(player);
 
         return player;
     }
 
-
     private Team persistTeam(
             String teamName,
             Long apiFootballId
     ) {
-        Team team = Team.createTeam(
-                teamName,
-                apiFootballId
-        );
+        Team team =
+                Team.createTeam(teamName, apiFootballId);
 
         em.persist(team);
 
         return team;
     }
 
-
     private TeamPlayer persistTeamPlayer(
             Team team,
             Player player
     ) {
-        TeamPlayer teamPlayer = TeamPlayer.createTeamPlayer(team, player);
+        TeamPlayer teamPlayer =
+                TeamPlayer.createTeamPlayer(team, player);
 
         em.persist(teamPlayer);
 
         return teamPlayer;
     }
-
 
     private void flushAndClear() {
         em.flush();

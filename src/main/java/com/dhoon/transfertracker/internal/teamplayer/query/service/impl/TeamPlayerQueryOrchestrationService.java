@@ -1,7 +1,7 @@
 package com.dhoon.transfertracker.internal.teamplayer.query.service.impl;
 
 import com.dhoon.transfertracker.internal.team.exception.InvalidTeamIdException;
-import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.TeamPlayersResponseDto;
+import com.dhoon.transfertracker.internal.teamplayer.query.dto.record.TeamPlayersResponse;
 import com.dhoon.transfertracker.internal.teamplayer.query.service.TeamPlayerService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,14 +15,14 @@ public class TeamPlayerQueryOrchestrationService {
     private final TeamPlayerService teamPlayerTxService;
 
     // 팀에 플레이어가 없는경우 빈 리스트를 반환.
-    public TeamPlayersResponseDto getTeamPlayers(Long teamId) {
+    public TeamPlayersResponse getTeamPlayers(Long teamId) {
         validateTeamId(teamId);
 
         return teamPlayerTxService.getTeamPlayers(teamId);
     }
 
     private void validateTeamId(Long teamId) {
-        if (teamId == null) {
+        if (teamId == null || teamId <= 0) {
             throw new InvalidTeamIdException();
         }
     }

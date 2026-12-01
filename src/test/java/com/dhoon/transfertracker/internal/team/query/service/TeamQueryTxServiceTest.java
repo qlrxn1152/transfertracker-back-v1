@@ -198,7 +198,7 @@ public class TeamQueryTxServiceTest {
 
         given(teamRepository.findById(1L))
                 .willReturn(Optional.of(team));
-        given(teamPlayerRepository.findAllByTeamIdWithLazyEntity(1L))
+        given(teamPlayerRepository.findAllByTeamIdWithPlayer(1L))
                 .willReturn(List.of(teamPlayer));
         given(postTeamRepository.findAllByTeamId(1L, pageable))
                 .willReturn(postPage);
@@ -208,7 +208,7 @@ public class TeamQueryTxServiceTest {
 
         // then
         verify(teamRepository, times(1)).findById(1L);
-        verify(teamPlayerRepository, times(1)).findAllByTeamIdWithLazyEntity(1L);
+        verify(teamPlayerRepository, times(1)).findAllByTeamIdWithPlayer(1L);
         verify(postTeamRepository, times(1)).findAllByTeamId(1L, pageable);
         verify(teamPlayerRepository, never()).countByTeamId(anyLong());
 
@@ -284,7 +284,7 @@ public class TeamQueryTxServiceTest {
         given(teamRepository.findById(teamId))
                 .willReturn(Optional.of(team));
 
-        given(teamPlayerRepository.findAllByTeamIdWithLazyEntity(teamId))
+        given(teamPlayerRepository.findAllByTeamIdWithPlayer(teamId))
                 .willReturn(List.of());
 
         given(postTeamRepository.findAllByTeamId(teamId, pageable))
@@ -303,7 +303,7 @@ public class TeamQueryTxServiceTest {
         assertThat(response.posts().getPosts()).isEmpty();
 
         verify(teamRepository).findById(teamId);
-        verify(teamPlayerRepository).findAllByTeamIdWithLazyEntity(teamId);
+        verify(teamPlayerRepository).findAllByTeamIdWithPlayer(teamId);
         verify(postTeamRepository).findAllByTeamId(teamId, pageable);
     }
 

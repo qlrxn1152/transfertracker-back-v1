@@ -1,14 +1,11 @@
 package com.dhoon.transfertracker.internal.teamplayer.repository;
 
-import com.dhoon.transfertracker.internal.player.domain.Player;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.teamplayer.domain.TeamPlayer;
-import com.dhoon.transfertracker.internal.transfer.domain.Transfer;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
@@ -32,6 +29,18 @@ public interface TeamPlayerRepository extends JpaRepository<TeamPlayer, Long> {
     """)
     List<TeamPlayer> findAllByPlayerIds(Collection<Long> playerIds);
 
+    @Query("""
+    SELECT tp FROM TeamPlayer tp
+    JOIN FETCH tp.player p
+    WHERE tp.team.id = :teamId
+    ORDER BY COALESCE(
+        NULLIF(TRIM(p.playerNameKo), ''),
+        p.playerName
+    ) ASC, p.id ASC
+    """)
+    List<TeamPlayer> findAllByTeamIdWithPlayer(Long teamId);
+
+
     // =======================
 
 
@@ -48,17 +57,6 @@ public interface TeamPlayerRepository extends JpaRepository<TeamPlayer, Long> {
 
 
 
-
-
-
-
-
-
-
-
-
-    @Query("select tp from TeamPlayer tp join fetch tp.player where tp.team.id = :teamId")
-    List<TeamPlayer> findAllByTeamIdWithLazyEntity(Long teamId);
 
     @Query("select tp from TeamPlayer tp join fetch tp.player join fetch tp.team where tp.player.id = :playerId and tp.team.id = :teamId")
     Optional<TeamPlayer> findByPlayerIdAndTeamId(Long playerId, Long teamId);
