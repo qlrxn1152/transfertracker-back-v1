@@ -16,10 +16,7 @@ import com.dhoon.transfertracker.internal.player.exception.InvalidPlayerIdExcept
 import com.dhoon.transfertracker.internal.player.exception.NotFoundPlayerException;
 import com.dhoon.transfertracker.internal.player.query.dto.response.PlayerItemResponseDto;
 import com.dhoon.transfertracker.internal.player.repository.PlayerRepository;
-import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
-import com.dhoon.transfertracker.internal.teamplayer.domain.TeamPlayer;
 import com.dhoon.transfertracker.internal.teamplayer.repository.TeamPlayerRepository;
-import com.dhoon.transfertracker.internal.transfer.domain.Transfer;
 import com.dhoon.transfertracker.internal.transfer.query.dto.response.PlayerTransferItemResponseDto;
 import com.dhoon.transfertracker.internal.transfer.query.dto.response.PlayerTransfersResponseDto;
 import com.dhoon.transfertracker.internal.transfer.repository.TransferRepository;
@@ -119,7 +116,7 @@ public class MemberFavoritePlayerService {
         memberRepository.findById(memberId).orElseThrow(NotFoundMemberException::new);
 
         Player player = playerRepository.findById(playerId).orElseThrow(NotFoundPlayerException::new);
-        List<PlayerTransferItemResponseDto> playerTransfers = transferRepository.findAllByPlayerId(playerId)
+        List<PlayerTransferItemResponseDto> playerTransfers = transferRepository.findPlayerTransfersWithDetail(playerId)
                 .stream()
                 .map(PlayerTransferItemResponseDto::of)
                 .toList();

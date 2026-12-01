@@ -13,7 +13,6 @@ import com.dhoon.transfertracker.internal.transfer.query.dto.response.PlayerTran
 import com.dhoon.transfertracker.internal.transfer.query.dto.response.PlayerTransfersResponseDto;
 import com.dhoon.transfertracker.internal.transfer.query.dto.response.TransferDetailResponseDto;
 import com.dhoon.transfertracker.internal.transfer.query.dto.response.TransferResponseDto;
-import com.dhoon.transfertracker.internal.transfer.query.projection.TransferSearchProjection;
 import com.dhoon.transfertracker.internal.transfer.query.repository.TransferQueryRepository;
 import com.dhoon.transfertracker.internal.transfer.repository.TransferRepository;
 import com.dhoon.transfertracker.internal.transfer.query.service.TransferService;
@@ -21,10 +20,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
 import java.util.List;
 
@@ -46,7 +43,7 @@ public class TransferQueryTxService implements TransferService {
         Player player = playerRepository.findById(playerId)
                 .orElseThrow(NotFoundPlayerException::new);
 
-        List<PlayerTransferItemResponseDto> playerTransfers = transferRepository.findAllByPlayerId(playerId)
+        List<PlayerTransferItemResponseDto> playerTransfers = transferRepository.findPlayerTransfersWithDetail(playerId)
                 .stream()
                 .map(PlayerTransferItemResponseDto::of)
                 .toList();
@@ -86,7 +83,7 @@ public class TransferQueryTxService implements TransferService {
 
     @Override
     public TransferDetailResponseDto getTransfer(Long transferId) {
-        Transfer transfer = transferRepository.findByIdWithLazyEntities(transferId)
+        Transfer transfer = transferRepository.findByIdWithDetail(transferId)
                 .orElseThrow(NotFoundTransferException::new);
 
         return TransferDetailResponseDto.of(TransferResponseDto.of(transfer));

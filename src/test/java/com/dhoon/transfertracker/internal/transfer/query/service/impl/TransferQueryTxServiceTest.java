@@ -67,7 +67,7 @@ public class TransferQueryTxServiceTest {
         Transfer transfer1 = Transfer.createTransfer(player, t1, t2, "55 M", LocalDate.parse("2026-07-01")); // t2 -> t1
         Transfer transfer2 = Transfer.createTransfer(player, t3, t1, "11 M", LocalDate.parse("2026-09-30")); // t1 -> t3
 
-        given(transferRepository.findAllByPlayerId(1L))
+        given(transferRepository.findPlayerTransfersWithDetail(1L))
                 .willReturn(List.of(transfer2, transfer1));
 
         // when
@@ -84,7 +84,7 @@ public class TransferQueryTxServiceTest {
                 .containsExactly(LocalDate.parse("2026-09-30"), LocalDate.parse("2026-07-01"));
 
         verify(playerRepository, times(1)).findById(1L);
-        verify(transferRepository, times(1)).findAllByPlayerId(1L);
+        verify(transferRepository, times(1)).findPlayerTransfersWithDetail(1L);
     }
 
     @Test
@@ -97,7 +97,7 @@ public class TransferQueryTxServiceTest {
         given(playerRepository.findById(1L))
                 .willReturn(Optional.of(player));
 
-        given(transferRepository.findAllByPlayerId(1L))
+        given(transferRepository.findPlayerTransfersWithDetail(1L))
                 .willReturn(List.of());
 
         // when
@@ -108,7 +108,7 @@ public class TransferQueryTxServiceTest {
         assertThat(response.getPlayerTransfers()).isEmpty();
 
         verify(playerRepository, times(1)).findById(1L);
-        verify(transferRepository, times(1)).findAllByPlayerId(1L);
+        verify(transferRepository, times(1)).findPlayerTransfersWithDetail(1L);
     }
 
     @Test
@@ -143,7 +143,7 @@ public class TransferQueryTxServiceTest {
         Transfer transfer = Transfer.createTransfer(player, t1, t2, "55 M", LocalDate.parse("2026-07-01")); // t2 -> t1
         ReflectionTestUtils.setField(transfer, "id", 999L);
 
-        given(transferRepository.findByIdWithLazyEntities(999L))
+        given(transferRepository.findByIdWithDetail(999L))
                 .willReturn(Optional.of(transfer));
 
         // when
@@ -156,21 +156,21 @@ public class TransferQueryTxServiceTest {
         assertThat(response.getTransfer().getOutTeamId()).isEqualTo(56L);
         assertThat(response.getTransfer().getDate()).isEqualTo(LocalDate.parse("2026-07-01"));
 
-        verify(transferRepository, times(1)).findByIdWithLazyEntities(999L);
+        verify(transferRepository, times(1)).findByIdWithDetail(999L);
     }
 
     @Test
     @DisplayName("존재하지 않는 이적 기록을 조회하면 예외가 발생한다.")
     void getTransfer_notFound() {
         // given
-        given(transferRepository.findByIdWithLazyEntities(1L))
+        given(transferRepository.findByIdWithDetail(1L))
                 .willReturn(Optional.empty());
 
         // when & then
         assertThatThrownBy(() -> transferQueryTxService.getTransfer(1L))
                 .isInstanceOf(NotFoundTransferException.class);
 
-        verify(transferRepository, times(1)).findByIdWithLazyEntities(1L);
+        verify(transferRepository, times(1)).findByIdWithDetail(1L);
     }
 
     @Test

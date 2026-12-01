@@ -145,7 +145,7 @@ public class TransferSyncTxServiceTest {
 
         Transfer transfer = Transfer.createTransfer(messi, barcelona, psg, "Free", LocalDate.parse("2026-07-01"));
 
-        given(transferRepository.findByInTeamIdAndOutTeamIdAndPlayerIdAndTransferDate(4L, 3L, 1L, LocalDate.parse("2026-07-01")))
+        given(transferRepository.findTransferWithTeams(4L, 3L, 1L, LocalDate.parse("2026-07-01")))
                 .willReturn(Optional.of(transfer));
 
 
@@ -160,7 +160,7 @@ public class TransferSyncTxServiceTest {
         verify(teamRepository, times(1)).findByApiFootballId(33L);
         verify(teamRepository, never()).save(any(Team.class));
 
-        verify(transferRepository, times(1)).findByInTeamIdAndOutTeamIdAndPlayerIdAndTransferDate(4L, 3L, 1L, LocalDate.parse("2026-07-01"));
+        verify(transferRepository, times(1)).findTransferWithTeams(4L, 3L, 1L, LocalDate.parse("2026-07-01"));
         verify(transferRepository, never()).save(any(Transfer.class));
 
         assertThat(response.getPlayerName()).isEqualTo("Messi");
@@ -204,7 +204,7 @@ public class TransferSyncTxServiceTest {
                 .willReturn(Optional.of(psg));
 
         LocalDate transferDate = LocalDate.parse("2026-07-01");
-        given(transferRepository.findByInTeamIdAndOutTeamIdAndPlayerIdAndTransferDate(4L, 3L, 1L, transferDate))
+        given(transferRepository.findTransferWithTeams(4L, 3L, 1L, transferDate))
                 .willReturn(Optional.empty()); // 해당 이적정보가 존재하지 않음.
 
         given(transferRepository.save(any(Transfer.class)))
@@ -223,7 +223,7 @@ public class TransferSyncTxServiceTest {
 
         ArgumentCaptor<Transfer> captor = ArgumentCaptor.forClass(Transfer.class);
 
-        verify(transferRepository, times(1)).findByInTeamIdAndOutTeamIdAndPlayerIdAndTransferDate(4L, 3L, 1L, transferDate);
+        verify(transferRepository, times(1)).findTransferWithTeams(4L, 3L, 1L, transferDate);
         verify(transferRepository, times(1)).save(captor.capture());
 
         Transfer savedTransfer = captor.getValue();
@@ -276,7 +276,7 @@ public class TransferSyncTxServiceTest {
                     return savedTeam;
                 });
 
-        given(transferRepository.findByInTeamIdAndOutTeamIdAndPlayerIdAndTransferDate(4L, 3L, 1L, LocalDate.parse("2026-07-01")))
+        given(transferRepository.findTransferWithTeams(4L, 3L, 1L, LocalDate.parse("2026-07-01")))
                 .willReturn(Optional.empty());
 
         given(transferRepository.save(any(Transfer.class)))
@@ -304,7 +304,7 @@ public class TransferSyncTxServiceTest {
         assertThat(savedTeam.getApiFootballId()).isEqualTo(44L);
 
         ArgumentCaptor<Transfer> transferCaptor = ArgumentCaptor.forClass(Transfer.class);
-        verify(transferRepository, times(1)).findByInTeamIdAndOutTeamIdAndPlayerIdAndTransferDate(4L, 3L, 1L, LocalDate.parse("2026-07-01"));
+        verify(transferRepository, times(1)).findTransferWithTeams(4L, 3L, 1L, LocalDate.parse("2026-07-01"));
         verify(transferRepository, times(1)).save(transferCaptor.capture());
 
         Transfer savedTransfer = transferCaptor.getValue();

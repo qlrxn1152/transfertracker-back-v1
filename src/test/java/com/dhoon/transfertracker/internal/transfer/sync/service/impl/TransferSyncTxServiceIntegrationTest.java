@@ -158,7 +158,7 @@ public class TransferSyncTxServiceIntegrationTest {
         Team savedBarcelona = teamRepository.findByApiFootballId(44L).orElseThrow();
         Team savedPsg = teamRepository.findByApiFootballId(33L).orElseThrow();
 
-        Transfer savedTransfer = transferRepository.findByInTeamIdAndOutTeamIdAndPlayerIdAndTransferDate(savedBarcelona.getId(), savedPsg.getId(), savedPlayer.getId(), LocalDate.of(2026, 7, 1))
+        Transfer savedTransfer = transferRepository.findTransferWithTeams(savedBarcelona.getId(), savedPsg.getId(), savedPlayer.getId(), LocalDate.of(2026, 7, 1))
                 .orElseThrow();
 
         assertThat(savedTransfer.getTransferDate()).isEqualTo(LocalDate.of(2026, 7, 1));
@@ -241,7 +241,7 @@ public class TransferSyncTxServiceIntegrationTest {
         assertThat(playerRepository.count()).isEqualTo(1L);
         assertThat(teamRepository.count()).isEqualTo(2L);
 
-        Transfer foundTransfer = transferRepository.findByInTeamIdAndOutTeamIdAndPlayerIdAndTransferDate(
+        Transfer foundTransfer = transferRepository.findTransferWithTeams(
                 barcelona.getId(),
                 psg.getId(),
                 messi.getId(),
