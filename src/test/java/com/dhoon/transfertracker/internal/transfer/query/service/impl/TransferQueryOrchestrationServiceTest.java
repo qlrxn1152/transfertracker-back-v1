@@ -49,8 +49,8 @@ public class TransferQueryOrchestrationServiceTest {
         Team team2 = Team.createTeam("team-2", 33L);
         Team team3 = Team.createTeam("team-3", 33L);
 
-        Transfer transfer1 = Transfer.of(player, team2, team1, "55M", LocalDate.parse("2026-01-01"));
-        Transfer transfer2 = Transfer.of(player, team3, team2, "55M", LocalDate.parse("2026-05-01"));
+        Transfer transfer1 = Transfer.createTransfer(player, team2, team1, "55M", LocalDate.parse("2026-01-01"));
+        Transfer transfer2 = Transfer.createTransfer(player, team3, team2, "55M", LocalDate.parse("2026-05-01"));
 
         PlayerTransfersResponseDto expected = PlayerTransfersResponseDto.of(player,
                 List.of(PlayerTransferItemResponseDto.of(transfer1), PlayerTransferItemResponseDto.of(transfer2))
@@ -87,7 +87,7 @@ public class TransferQueryOrchestrationServiceTest {
         Team team1 = Team.createTeam("team-1", 33L);
         Team team2 = Team.createTeam("team-2", 33L);
 
-        Transfer transfer = Transfer.of(player, team2, team1, "55M", LocalDate.parse("2026-01-01"));
+        Transfer transfer = Transfer.createTransfer(player, team2, team1, "55M", LocalDate.parse("2026-01-01"));
 
         TransferDetailResponseDto expected = TransferDetailResponseDto.of(TransferResponseDto.of(transfer));
 

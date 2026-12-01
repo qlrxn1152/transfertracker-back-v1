@@ -100,7 +100,7 @@ class TransferQueryTxServiceIntegrationTest {
         );
 
         transferRepository.save(
-                Transfer.of( // barcelona -> psg
+                Transfer.createTransfer( // barcelona -> psg
                         messi,
                         psg,
                         barcelona,
@@ -110,7 +110,7 @@ class TransferQueryTxServiceIntegrationTest {
         );
 
         transferRepository.save(
-                Transfer.of( // psg -> interMiami
+                Transfer.createTransfer( // psg -> interMiami
                         messi,
                         interMiami,
                         psg,
@@ -187,7 +187,7 @@ class TransferQueryTxServiceIntegrationTest {
         );
 
         Transfer transfer = transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         messi,
                         psg,
                         barcelona,
@@ -259,21 +259,21 @@ class TransferQueryTxServiceIntegrationTest {
         );
 
         Transfer transferA = transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         messi, barcelona, psg,
                         "Free", LocalDate.of(2026, 7, 1)
                 )
         );
 
         Transfer transferB = transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         ronaldo, arsenal, barcelona,
                         "Permanent", LocalDate.of(2026, 6, 1)
                 )
         );
 
         transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         neymar, psg, arsenal,
                         "Loan", LocalDate.of(2026, 5, 1)
                 )
@@ -379,7 +379,7 @@ class TransferQueryTxServiceIntegrationTest {
 
 // Messi: Barcelona -> PSG
         Transfer messiTransfer = transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         messi, psg, barcelona,
                         "Free", LocalDate.of(2026, 7, 1)
                 )
@@ -387,7 +387,7 @@ class TransferQueryTxServiceIntegrationTest {
 
 // Ronaldo: Arsenal -> Barcelona
         Transfer ronaldoTransfer = transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         ronaldo, barcelona, arsenal,
                         "Permanent", LocalDate.of(2026, 6, 1)
                 )
@@ -395,7 +395,7 @@ class TransferQueryTxServiceIntegrationTest {
 
 // Neymar: Arsenal -> PSG (조회 제외)
         transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         neymar, psg, arsenal,
                         "Loan", LocalDate.of(2026, 5, 1)
                 )

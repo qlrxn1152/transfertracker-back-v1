@@ -64,8 +64,8 @@ public class TransferQueryTxServiceTest {
         Team t2 = Team.createTeam("team-2", 333L);
         Team t3 = Team.createTeam("team-3", 444L);
 
-        Transfer transfer1 = Transfer.of(player, t1, t2, "55 M", LocalDate.parse("2026-07-01")); // t2 -> t1
-        Transfer transfer2 = Transfer.of(player, t3, t1, "11 M", LocalDate.parse("2026-09-30")); // t1 -> t3
+        Transfer transfer1 = Transfer.createTransfer(player, t1, t2, "55 M", LocalDate.parse("2026-07-01")); // t2 -> t1
+        Transfer transfer2 = Transfer.createTransfer(player, t3, t1, "11 M", LocalDate.parse("2026-09-30")); // t1 -> t3
 
         given(transferRepository.findAllByPlayerId(1L))
                 .willReturn(List.of(transfer2, transfer1));
@@ -140,7 +140,7 @@ public class TransferQueryTxServiceTest {
         Team t2 = Team.createTeam("team-2", 333L);
         ReflectionTestUtils.setField(t2, "id", 56L);
 
-        Transfer transfer = Transfer.of(player, t1, t2, "55 M", LocalDate.parse("2026-07-01")); // t2 -> t1
+        Transfer transfer = Transfer.createTransfer(player, t1, t2, "55 M", LocalDate.parse("2026-07-01")); // t2 -> t1
         ReflectionTestUtils.setField(transfer, "id", 999L);
 
         given(transferRepository.findByIdWithLazyEntities(999L))
@@ -185,10 +185,10 @@ public class TransferQueryTxServiceTest {
         Team t2 = Team.createTeam("team-2", 444L);
         Team t3 = Team.createTeam("team-3", 555L);
 
-        Transfer transfer1 = Transfer.of(p1, t2, t1, "55M", LocalDate.parse("2026-07-01"));// t1 -> t2
+        Transfer transfer1 = Transfer.createTransfer(p1, t2, t1, "55M", LocalDate.parse("2026-07-01"));// t1 -> t2
         ReflectionTestUtils.setField(transfer1, "id", 1L);
 
-        Transfer transfer2 = Transfer.of(p1, t3, t2, "10M", LocalDate.parse("2026-09-30"));// t2 -> t3
+        Transfer transfer2 = Transfer.createTransfer(p1, t3, t2, "10M", LocalDate.parse("2026-09-30"));// t2 -> t3
         ReflectionTestUtils.setField(transfer2, "id", 2L);
 
         Page<Transfer> transferPage = new PageImpl<>(
@@ -259,12 +259,12 @@ public class TransferQueryTxServiceTest {
         Team mct = Team.createTeam("Manchester City", 55L);
         mct.assignTeamLeague(LeagueCode.EPL);
 
-        Transfer t1 = Transfer.of(bruno, barca, mu, "1M", LocalDate.parse("2026-07-01"));
-        Transfer t2 = Transfer.of(saka, barca, mu, "1M", LocalDate.parse("2026-09-30"));
-        Transfer t3 = Transfer.of(son, mu, barca, "5M", LocalDate.parse("2026-09-15"));
-        Transfer t4 = Transfer.of(messi, barca, mu, "444M", LocalDate.parse("2026-09-20"));
-        Transfer t5 = Transfer.of(messi, mu, barca, "5M", LocalDate.parse("2029-01-03"));
-        Transfer t6 = Transfer.of(messi, mu, mct, "1111M", LocalDate.parse("2026-09-30"));
+        Transfer t1 = Transfer.createTransfer(bruno, barca, mu, "1M", LocalDate.parse("2026-07-01"));
+        Transfer t2 = Transfer.createTransfer(saka, barca, mu, "1M", LocalDate.parse("2026-09-30"));
+        Transfer t3 = Transfer.createTransfer(son, mu, barca, "5M", LocalDate.parse("2026-09-15"));
+        Transfer t4 = Transfer.createTransfer(messi, barca, mu, "444M", LocalDate.parse("2026-09-20"));
+        Transfer t5 = Transfer.createTransfer(messi, mu, barca, "5M", LocalDate.parse("2029-01-03"));
+        Transfer t6 = Transfer.createTransfer(messi, mu, mct, "1111M", LocalDate.parse("2026-09-30"));
 
         String keyWord = "Messi";
         LeagueCode leagueCode = LeagueCode.LA_LIGA;
@@ -314,8 +314,8 @@ public class TransferQueryTxServiceTest {
 
         Team team2 = Team.createTeam("testTeam2", 123L);
 
-        Transfer transfer1 = Transfer.of(player, team2, team1, "55M", LocalDate.parse("2026-07-01"));
-        Transfer transfer2 = Transfer.of(player, team1, team2, "11M", LocalDate.parse("2028-11-30"));
+        Transfer transfer1 = Transfer.createTransfer(player, team2, team1, "55M", LocalDate.parse("2026-07-01"));
+        Transfer transfer2 = Transfer.createTransfer(player, team1, team2, "11M", LocalDate.parse("2028-11-30"));
 
         Page<Transfer> transferPage = new PageImpl<>(
                 List.of(transfer2, transfer1),

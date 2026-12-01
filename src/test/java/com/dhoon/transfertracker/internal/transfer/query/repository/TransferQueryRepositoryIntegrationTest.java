@@ -89,7 +89,7 @@ class TransferQueryRepositoryIntegrationTest {
         Player messi = Player.createPlayer("Messi", 111L);
         Team barcelona = Team.createTeam("Barcelona", 33L);
         Team psg = Team.createTeam("PSG", 44L);
-        Transfer transfer = Transfer.of(messi, barcelona, psg, "Free", transferAt);
+        Transfer transfer = Transfer.createTransfer(messi, barcelona, psg, "Free", transferAt);
 
         playerRepository.save(messi);
         teamRepository.save(barcelona);
@@ -141,7 +141,7 @@ class TransferQueryRepositoryIntegrationTest {
         );
 
         Transfer transferA = transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         messi,
                         barcelona,
                         psg,
@@ -151,7 +151,7 @@ class TransferQueryRepositoryIntegrationTest {
         ); // psg -> barcelona / 2026-1-1 // 1L
 
         Transfer transferB = transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         messi,
                         psg,
                         barcelona,
@@ -161,7 +161,7 @@ class TransferQueryRepositoryIntegrationTest {
         ); // barcelona -> psg / 2026-7-1 // 2L
 
         Transfer transferC = transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         messi,
                         interMiami,
                         psg,
@@ -217,27 +217,27 @@ class TransferQueryRepositoryIntegrationTest {
 
         // 날짜를 다르게 해서 UNIQUE 충돌 방지
         Transfer transferA = transferRepository.save(
-                Transfer.of(messi, barcelona, psg,
+                Transfer.createTransfer(messi, barcelona, psg,
                         "Free", LocalDate.of(2026, 1, 1))
         );
 
         Transfer transferB = transferRepository.save(
-                Transfer.of(messi, barcelona, psg,
+                Transfer.createTransfer(messi, barcelona, psg,
                         "Free", LocalDate.of(2026, 2, 1))
         );
 
         Transfer transferC = transferRepository.save(
-                Transfer.of(messi, barcelona, psg,
+                Transfer.createTransfer(messi, barcelona, psg,
                         "Free", LocalDate.of(2026, 3, 1))
         );
 
         Transfer transferD = transferRepository.save(
-                Transfer.of(messi, barcelona, psg,
+                Transfer.createTransfer(messi, barcelona, psg,
                         "Free", LocalDate.of(2026, 4, 1))
         );
 
         Transfer transferE = transferRepository.save(
-                Transfer.of(messi, barcelona, psg,
+                Transfer.createTransfer(messi, barcelona, psg,
                         "Free", LocalDate.of(2026, 5, 1))
         );
 
@@ -286,7 +286,7 @@ class TransferQueryRepositoryIntegrationTest {
 
         // A: Barcelona가 입단팀
         Transfer transferA = transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         messi,
                         barcelona,
                         psg,
@@ -297,7 +297,7 @@ class TransferQueryRepositoryIntegrationTest {
 
         // B: Barcelona가 방출팀
         Transfer transferB = transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         messi,
                         psg,
                         barcelona,
@@ -308,7 +308,7 @@ class TransferQueryRepositoryIntegrationTest {
 
         // C: Barcelona와 관계없는 이적
         Transfer transferC = transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         messi,
                         interMiami,
                         psg,
@@ -378,7 +378,7 @@ class TransferQueryRepositoryIntegrationTest {
 
         // A: 입단팀이 EPL
         Transfer transferA = transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         messi,
                         manCity,
                         barcelona,
@@ -389,7 +389,7 @@ class TransferQueryRepositoryIntegrationTest {
 
         // B: 방출팀이 EPL
         Transfer transferB = transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         messi,
                         realMadrid,
                         arsenal,
@@ -400,7 +400,7 @@ class TransferQueryRepositoryIntegrationTest {
 
         // C: 입단팀과 방출팀 모두 LA_LIGA
         Transfer transferC = transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         messi,
                         barcelona,
                         realMadrid,
@@ -607,7 +607,7 @@ class TransferQueryRepositoryIntegrationTest {
         );
 
         Transfer messiTransfer = transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         messi,
                         barcelona,
                         psg,
@@ -617,7 +617,7 @@ class TransferQueryRepositoryIntegrationTest {
         );
 
         Transfer ronaldoTransfer = transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         ronaldo,
                         arsenal,
                         barcelona,
@@ -627,7 +627,7 @@ class TransferQueryRepositoryIntegrationTest {
         );
 
         Transfer neymarTransfer = transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         neymar,
                         psg,
                         arsenal,
@@ -692,7 +692,7 @@ class TransferQueryRepositoryIntegrationTest {
 
     @Test
     @DisplayName("요청한 페이지가 전체 페이지 범위를 초과하면 빈 페이지와 전체 건수를 반환한다.")
-    void findTransfers_pageOutOfRange() {
+    void findTransfers_pageOutCreateTransferRange() {
         // given
         Player messi = playerRepository.save(
                 Player.createPlayer("Lionel Messi", 111L)
@@ -719,7 +719,7 @@ class TransferQueryRepositoryIntegrationTest {
         );
 
         transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         messi,
                         barcelona,
                         psg,
@@ -729,7 +729,7 @@ class TransferQueryRepositoryIntegrationTest {
         );
 
         transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         ronaldo,
                         arsenal,
                         barcelona,
@@ -739,7 +739,7 @@ class TransferQueryRepositoryIntegrationTest {
         );
 
         transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         neymar,
                         psg,
                         arsenal,

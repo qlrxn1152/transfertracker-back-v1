@@ -143,7 +143,7 @@ public class TransferSyncTxServiceTest {
         given(teamRepository.findByApiFootballId(33L))
                 .willReturn(Optional.of(psg));
 
-        Transfer transfer = Transfer.of(messi, barcelona, psg, "Free", LocalDate.parse("2026-07-01"));
+        Transfer transfer = Transfer.createTransfer(messi, barcelona, psg, "Free", LocalDate.parse("2026-07-01"));
 
         given(transferRepository.findByInTeamIdAndOutTeamIdAndPlayerIdAndTransferDate(4L, 3L, 1L, LocalDate.parse("2026-07-01")))
                 .willReturn(Optional.of(transfer));

@@ -188,7 +188,7 @@ public class TransferSyncTxServiceIntegrationTest {
         LocalDate transferDate = LocalDate.of(2026, 7, 1);
 
         Transfer existingTransfer = transferRepository.save(
-                Transfer.of(
+                Transfer.createTransfer(
                         messi,
                         barcelona,
                         psg,

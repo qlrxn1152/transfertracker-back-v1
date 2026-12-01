@@ -77,7 +77,7 @@ class TransferRepositoryIntegrationTest {
 
         LocalDate transferDate = LocalDate.of(2026, 7, 1);
 
-        Transfer firstTransfer = Transfer.of(
+        Transfer firstTransfer = Transfer.createTransfer(
                 messi,
                 barcelona,
                 psg,
@@ -85,7 +85,7 @@ class TransferRepositoryIntegrationTest {
                 transferDate
         );
 
-        Transfer duplicateTransfer = Transfer.of(
+        Transfer duplicateTransfer = Transfer.createTransfer(
                 messi,
                 barcelona,
                 psg,

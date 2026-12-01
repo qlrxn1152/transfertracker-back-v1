@@ -73,7 +73,7 @@ public class TransferSyncTxService {
             Team outTeam = getOrCreateTeam(teamData.get("out"));
 
             Transfer transfer = transferRepository.findByInTeamIdAndOutTeamIdAndPlayerIdAndTransferDate(inTeam.getId(), outTeam.getId(), player.getId(), transferDate) // 중복 데이터 없는지 확인
-                    .orElseGet(() -> transferRepository.save(Transfer.of(
+                    .orElseGet(() -> transferRepository.save(Transfer.createTransfer(
                             player, inTeam, outTeam, transferType, transferDate // 없으면 저장
                     )));
 
