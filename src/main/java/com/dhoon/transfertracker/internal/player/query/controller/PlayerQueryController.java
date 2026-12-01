@@ -1,12 +1,14 @@
 package com.dhoon.transfertracker.internal.player.query.controller;
 
 import com.dhoon.transfertracker.internal.player.query.dto.record.PlayerItemResponse;
+import com.dhoon.transfertracker.internal.player.query.dto.record.PlayersResponse;
 import com.dhoon.transfertracker.internal.player.query.dto.response.PlayerItemResponseDto;
 import com.dhoon.transfertracker.internal.player.query.dto.response.PlayersResponseDto;
 import com.dhoon.transfertracker.internal.player.query.service.impl.PlayerQueryOrchestrationService;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -27,14 +29,17 @@ public class PlayerQueryController {
     }
 
     @GetMapping
-    public ResponseEntity<PlayersResponseDto> getPlayers(
+    public ResponseEntity<PlayersResponse> getPlayers(
             @Min(0) @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "") String keyWord,
+            @Size(max = 30) @RequestParam(defaultValue = "") String keyWord,
             @RequestParam(required = false) LeagueCode leagueCode,
-            @RequestParam(required = false) Long teamId
+            @Positive @RequestParam(required = false) Long teamId
     ) {
-        PlayersResponseDto response = playerQueryOrchestrationService.getPlayers(page, keyWord, leagueCode, teamId);
+        PlayersResponse response = playerQueryOrchestrationService.getPlayers(page, keyWord, leagueCode, teamId);
 
         return ResponseEntity.ok(response);
     }
+
+
+
 }

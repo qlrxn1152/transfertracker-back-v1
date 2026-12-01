@@ -51,7 +51,7 @@ public class PlayerSyncOrchestrationService {
 
 
 
-    private static void validateExternalResponseData(JsonNode playerData) {
+    private void validateExternalResponseData(JsonNode playerData) {
         if (playerData == null || !playerData.isObject()) {
             throw new IllegalArgumentException("외부 API 응답에서 선수 데이터가 올바르지 않습니다.");
         }

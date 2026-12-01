@@ -8,7 +8,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,6 +23,14 @@ public interface TeamPlayerRepository extends JpaRepository<TeamPlayer, Long> {
     WHERE p.id = :playerId
     """)
     Optional<TeamPlayer> findByPlayerId(Long playerId);
+
+    @Query("""
+    SELECT tp FROM TeamPlayer tp
+    JOIN FETCH tp.player p
+    JOIN FETCH tp.team
+    WHERE p.id IN :playerIds
+    """)
+    List<TeamPlayer> findAllByPlayerIds(Collection<Long> playerIds);
 
     // =======================
 
