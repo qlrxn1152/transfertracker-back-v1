@@ -4,6 +4,7 @@ package com.dhoon.transfertracker.internal.player.sync.service.impl;
 import com.dhoon.transfertracker.internal.player.domain.Player;
 import com.dhoon.transfertracker.internal.player.repository.PlayerRepository;
 import com.dhoon.transfertracker.internal.player.sync.dto.PlayerSyncData;
+import com.dhoon.transfertracker.internal.player.sync.dto.record.PlayerSaveResponse;
 import com.dhoon.transfertracker.internal.player.sync.dto.response.PlayerSaveResponseDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,14 +30,11 @@ public class PlayerSyncTxService {
      * @param playerSyncData 외부 API에서 조회한 선수 데이터
      * @return 기존 또는 신규 생성된 선수의 정보
      */
-    public PlayerSaveResponseDto getOrCreatePlayerResponse(PlayerSyncData playerSyncData) {
+    public PlayerSaveResponse syncPlayer(PlayerSyncData playerSyncData) {
         Player player = getOrCreatePlayer(playerSyncData);
 
-        return PlayerSaveResponseDto.of(player);
+        return PlayerSaveResponse.create(player);
     }
-
-
-
 
 
     private Player getOrCreatePlayer(PlayerSyncData playerSyncData) {
@@ -47,7 +45,6 @@ public class PlayerSyncTxService {
                                 playerSyncData.apiFootballId()
                         ))
                 );
-
     }
 
 }

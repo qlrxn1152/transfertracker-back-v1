@@ -3,11 +3,8 @@ package com.dhoon.transfertracker.external.football.client;
 import com.dhoon.transfertracker.external.football.dto.response.ApiFootballTeamResponse;
 import com.dhoon.transfertracker.external.football.exception.ApiFootballResponseException;
 import com.dhoon.transfertracker.external.football.exception.InvalidApiFootballResponseException;
-
-import com.dhoon.transfertracker.monitoring.ExternalApiMetrics;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.client.HttpServerErrorException;
+import com.dhoon.transfertracker.monitoring.ExternalApiMetrics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,16 +15,21 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 
-import static org.assertj.core.api.Assertions.*;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 @ExtendWith(MockitoExtension.class)
-class ApiFootballHttpClientTest {
+class ApiFootballTeamClientTest {
 
     private static final Long TEAM_API_ID = 123L;
 

@@ -1,425 +1,201 @@
 package com.dhoon.transfertracker.internal.player.sync.service.impl;
 
 import com.dhoon.transfertracker.external.football.client.ApiFootballHttpClient;
-import com.dhoon.transfertracker.internal.player.domain.Player;
+import com.dhoon.transfertracker.external.football.dto.response.ApiFootballPlayerResponse;
+import com.dhoon.transfertracker.external.football.exception.ApiFootballResponseException;
+import com.dhoon.transfertracker.external.football.exception.InvalidApiFootballResponseException;
+import com.dhoon.transfertracker.internal.player.exception.InvalidPlayerApiIdException;
 import com.dhoon.transfertracker.internal.player.sync.dto.PlayerSyncData;
-import com.dhoon.transfertracker.internal.player.sync.dto.response.PlayerSaveResponseDto;
+import com.dhoon.transfertracker.internal.player.sync.dto.record.PlayerSaveResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.InOrder;
 import org.mockito.junit.jupiter.MockitoExtension;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
-import static org.mockito.BDDMockito.*;
 import static org.assertj.core.api.Assertions.*;
+import static org.mockito.BDDMockito.*;
 
 @ExtendWith(MockitoExtension.class)
-public class PlayerSyncOrchestrationServiceTest {
-
-    @Mock
-    private ApiFootballHttpClient footballClient;
+class PlayerSyncOrchestrationServiceTest {
 
     @Mock
     private PlayerSyncTxService txService;
 
+    @Mock
+    private ApiFootballHttpClient footballClient;
+
     @InjectMocks
     private PlayerSyncOrchestrationService orchestrationService;
 
-    private JsonMapper jsonMapper = new JsonMapper();
 
     @Test
-    @DisplayName("외부 API 선수 정보를 DTO로 변환하여 TxService에 전달한다")
-    void syncPlayer() throws Exception {
+    @DisplayName("외부 API에서 선수 정보를 조회하고 TxService에 동기화를 위임한다")
+    void syncPlayer_success() {
+
         // given
-        String responseString = """ 
-        {
-            "id": 100,
-            "name": "Son Heung-min"
-        }
-        """;
+        Long playerApiId = 1485L;
 
-        Player player = Player.createPlayer("Son Heung-min", 100L);
-        PlayerSaveResponseDto expected = PlayerSaveResponseDto.of(player);
-
-        JsonNode responseJsonNode = jsonMapper.readTree(responseString);
-
-        given(footballClient.callExternalPlayerApi(100L))
-                .willReturn(responseJsonNode);
+        ApiFootballPlayerResponse.PlayerData playerData =
+                new ApiFootballPlayerResponse.PlayerData(
+                        playerApiId,
+                        "Bruno Fernandes"
+                );
 
         PlayerSyncData playerSyncData = new PlayerSyncData(
-                responseJsonNode.get("id").asLong(),
-                responseJsonNode.get("name").asString()
+                playerApiId,
+                "Bruno Fernandes"
         );
 
-        given(txService.getOrCreatePlayerResponse(playerSyncData))
+        PlayerSaveResponse expected = new PlayerSaveResponse(
+                1L,
+                playerApiId,
+                "Bruno Fernandes"
+        );
+
+        given(footballClient.callExternalPlayerApi(playerApiId))
+                .willReturn(playerData);
+
+        given(txService.syncPlayer(playerSyncData))
                 .willReturn(expected);
 
         // when
-        PlayerSaveResponseDto response = orchestrationService.syncPlayer(100L);
+        PlayerSaveResponse response = orchestrationService.syncPlayer(playerApiId);
 
         // then
         assertThat(response).isSameAs(expected);
-        assertThat(response.getPlayerAPIId()).isEqualTo(100L);
-        assertThat(response.getPlayerName()).isEqualTo("Son Heung-min");
 
-        verify(footballClient, times(1)).callExternalPlayerApi(100L);
-        verify(txService, times(1)).getOrCreatePlayerResponse(playerSyncData);
+        InOrder inOrder = inOrder(
+                footballClient,
+                txService
+        );
+
+        inOrder.verify(footballClient)
+                .callExternalPlayerApi(playerApiId);
+
+        inOrder.verify(txService)
+                .syncPlayer(playerSyncData);
+
+        verifyNoMoreInteractions(
+                footballClient,
+                txService
+        );
     }
 
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = {0L, -1L, -100L})
+    @DisplayName("선수 API ID가 null 또는 0 이하이면 예외가 발생한다")
+    void syncPlayer_invalidPlayerApiId(Long playerApiId) {
+
+        // when & then
+        assertThatThrownBy(() -> orchestrationService.syncPlayer(playerApiId))
+                .isExactlyInstanceOf(InvalidPlayerApiIdException.class);
+
+        verifyNoInteractions(
+                footballClient,
+                txService
+        );
+    }
+
+
     @Test
-    @DisplayName(value = "playerApiId 가 null 이거나, 자연수가 아닌경우 예외가 발생한다.")
-    void syncPlayer_fail_playerApiId() throws Exception {
+    @DisplayName("외부 API 오류가 발생하면 예외를 전파하고 선수 저장을 수행하지 않는다")
+    void syncPlayer_apiError() {
         // given
-        Long playerApiIdNull = null;
-        Long playerApiIdNegative = Long.valueOf(-2);
-        Long playerApiIdZero = Long.valueOf(0);
+        Long playerApiId = 1485L;
 
-        // when && then
-        assertThatThrownBy(() -> orchestrationService.syncPlayer(playerApiIdNull))
-                .isInstanceOf(IllegalArgumentException.class);
+        ApiFootballResponseException exception =
+                new ApiFootballResponseException();
 
-        assertThatThrownBy(() -> orchestrationService.syncPlayer(playerApiIdNegative))
-                .isInstanceOf(IllegalArgumentException.class);
+        given(footballClient.callExternalPlayerApi(playerApiId))
+                .willThrow(exception);
 
-        assertThatThrownBy(() -> orchestrationService.syncPlayer(playerApiIdZero))
-                .isInstanceOf(IllegalArgumentException.class);
+        // when & then
+        assertThatThrownBy(() ->
+                orchestrationService.syncPlayer(playerApiId))
+                .isSameAs(exception);
+
+        verify(footballClient)
+                .callExternalPlayerApi(playerApiId);
 
         verifyNoInteractions(txService);
     }
 
-    @Test
-    @DisplayName("외부 API 응답에서, id 가 존재하지 않는경우, 예외가 발생한다.")
-    void syncPlayer_fail_externalResponse_apiId_null() throws Exception {
-        // given
-        String responseString = """ 
-        {
-            "id": null,
-            "name": "Son Heung-min"
-        }
-        """;
-
-        JsonNode responseJsonNode = jsonMapper.readTree(responseString);
-
-
-        given(footballClient.callExternalPlayerApi(100L))
-                .willReturn(responseJsonNode);
-
-        // when && then
-        assertThatThrownBy(() -> orchestrationService.syncPlayer(100L))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("외부 API 응답에서, [Api ID] 의 값이 잘못된 값입니다.");
-    }
 
     @Test
-    @DisplayName("외부 API 응답에서, id 필드 자체가 존재하지 않는경우, 예외가 발생한다.")
-    void syncPlayer_fail_externalResponse_apiId_fieldEmtpy() throws Exception {
+    @DisplayName("외부 API 응답이 유효하지 않으면 선수 저장을 수행하지 않는다")
+    void syncPlayer_invalidApiResponse() {
         // given
-        String responseString = """ 
-        {
-            "name": "Son Heung-min"
-        }
-        """;
+        Long playerApiId = 1485L;
 
-        JsonNode responseJsonNode = jsonMapper.readTree(responseString);
+        InvalidApiFootballResponseException exception = new InvalidApiFootballResponseException();
 
+        given(footballClient.callExternalPlayerApi(playerApiId))
+                .willThrow(exception);
 
-        given(footballClient.callExternalPlayerApi(100L))
-                .willReturn(responseJsonNode);
+        // when & then
+        assertThatThrownBy(() ->
+                orchestrationService.syncPlayer(playerApiId))
+                .isSameAs(exception);
 
-        // when && then
-        assertThatThrownBy(() -> orchestrationService.syncPlayer(100L))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("외부 API 응답에서, [Api ID] 의 값이 잘못된 값입니다.");
-    }
+        verify(footballClient)
+                .callExternalPlayerApi(playerApiId);
 
-    @Test
-    @DisplayName("외부 API 응답에서, id 의 값이 정수형이 아닌경우 예외가 발생한다.")
-    void syncPlayer_fail_externalResponse_apiId_StringNull() throws Exception {
-        // given
-        String responseString = """ 
-        {
-            "id": "null",
-            "name": "Son Heung-min"
-        }
-        """;
-
-        JsonNode responseJsonNode = jsonMapper.readTree(responseString);
-
-
-        given(footballClient.callExternalPlayerApi(100L))
-                .willReturn(responseJsonNode);
-
-        // when && then
-        assertThatThrownBy(() -> orchestrationService.syncPlayer(100L))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("외부 API 응답에서, [Api ID] 의 값이 잘못된 값입니다.");
-    }
-
-    @Test
-    @DisplayName("외부 API 응답에서, id 의 값이 정수형이 아닌경우 ( String null )  예외가 발생한다.")
-    void syncPlayer_fail_externalResponse_apiId_float_double() throws Exception {
-        // given
-        String responseString = """ 
-        {
-            "id": 3.7123,
-            "name": "Son Heung-min"
-        }
-        """;
-
-        JsonNode responseJsonNode = jsonMapper.readTree(responseString);
-
-
-        given(footballClient.callExternalPlayerApi(100L))
-                .willReturn(responseJsonNode);
-
-        // when && then
-        assertThatThrownBy(() -> orchestrationService.syncPlayer(100L))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("외부 API 응답에서, [Api ID] 의 값이 잘못된 값입니다.");
-    }
-
-    @Test
-    @DisplayName("외부 API 응답에서, id 값이 0인경우, 예외가 발생한다.")
-    void syncPlayer_fail_externalResponse_apiId_zero() throws Exception {
-        // given
-        String responseString = """ 
-        {
-            "id": 0,
-            "name": "Son Heung-min"
-        }
-        """;
-
-        JsonNode responseJsonNode = jsonMapper.readTree(responseString);
-
-        given(footballClient.callExternalPlayerApi(100L))
-                .willReturn(responseJsonNode);
-
-
-        // when && then
-        assertThatThrownBy(() -> orchestrationService.syncPlayer(100L))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("외부 API 응답에서, [Api ID] 의 값이 잘못된 값입니다.");
-    }
-
-    @Test
-    @DisplayName("외부 API 응답에서, id 값이 음수인경우, 예외가 발생한다.")
-    void syncPlayer_fail_externalResponse_apiId_negative() throws Exception {
-        // given
-        String responseString = """ 
-        {
-            "id": -3,
-            "name": "Son Heung-min"
-        }
-        """;
-
-        JsonNode responseJsonNode = jsonMapper.readTree(responseString);
-
-        given(footballClient.callExternalPlayerApi(100L))
-                .willReturn(responseJsonNode);
-
-
-        // when && then
-        assertThatThrownBy(() -> orchestrationService.syncPlayer(100L))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("외부 API 응답에서, [Api ID] 의 값이 잘못된 값입니다.");
-    }
-
-    @Test
-    @DisplayName("외부 API 응답에서, id 값이 Long 타입의 범위를 넘어간경우, 예외가 발생한다.")
-    void syncPlayer_fail_externalResponse_apiId_Exceeds_LongRange() throws Exception {
-        // given
-        String responseString = """ 
-        {
-            "id": 68498646216546874687,
-            "name": "Son Heung-min"
-        }
-        """;
-
-        JsonNode responseJsonNode = jsonMapper.readTree(responseString);
-
-        given(footballClient.callExternalPlayerApi(100L))
-                .willReturn(responseJsonNode);
-
-
-        // when && then
-        assertThatThrownBy(() -> orchestrationService.syncPlayer(100L))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("외부 API 응답에서, [Api ID] 의 값이 잘못된 값입니다.");
-    }
-
-    @Test
-    @DisplayName("외부 API 응답에서, name 필드가 존재하지 않는경우 예외가 발생한다.")
-    void syncPlayer_fail_externalResponse_name_fieldEmtpy() throws Exception {
-        // given
-        String responseString = """ 
-        {
-            "id": 100
-        }
-        """;
-
-        JsonNode responseJsonNode = jsonMapper.readTree(responseString);
-
-        given(footballClient.callExternalPlayerApi(100L))
-                .willReturn(responseJsonNode);
-
-
-        // when && then
-        assertThatThrownBy(() -> orchestrationService.syncPlayer(100L))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("외부 API 응답에서, [Name] 의 값이 잘못된 값입니다.");
-    }
-
-    @Test
-    @DisplayName("외부 API 응답에서, name 필드의 String 값이 비어져있는경우 예외가 발생한다.")
-    void syncPlayer_fail_externalResponse_name_valueBlank() throws Exception {
-        // given
-        String responseString = """ 
-        {
-            "id": 100,
-            "name": ""
-        }
-        """;
-
-        JsonNode responseJsonNode = jsonMapper.readTree(responseString);
-
-        given(footballClient.callExternalPlayerApi(100L))
-                .willReturn(responseJsonNode);
-
-
-        // when && then
-        assertThatThrownBy(() -> orchestrationService.syncPlayer(100L))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("외부 API 응답에서, [Name] 의 값이 잘못된 값입니다.");
-    }
-
-    @Test
-    @DisplayName("외부 API 응답에서, name 필드의 String 값이 공백만 존재하는경우 예외가 발생한다.")
-    void syncPlayer_fail_externalResponse_name_valueBlank_void() throws Exception {
-        // given
-        String responseString = """ 
-        {
-            "id": 100,
-            "name": "           "
-        }
-        """;
-
-        JsonNode responseJsonNode = jsonMapper.readTree(responseString);
-
-        given(footballClient.callExternalPlayerApi(100L))
-                .willReturn(responseJsonNode);
-
-
-        // when && then
-        assertThatThrownBy(() -> orchestrationService.syncPlayer(100L))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("외부 API 응답에서, [Name] 의 값이 잘못된 값입니다.");
-    }
-
-    @Test
-    @DisplayName("외부 API 응답에서, name 필드의 String 값이 대소문자 구분없이 문자열 null인경우 예외가 발생한다.")
-    void syncPlayer_fail_externalResponse_name_StringNull() throws Exception {
-        // given
-        String responseString = """ 
-        {
-            "id": 100,
-            "name": "nUll"
-        }
-        """;
-
-        JsonNode responseJsonNode = jsonMapper.readTree(responseString);
-
-        given(footballClient.callExternalPlayerApi(100L))
-                .willReturn(responseJsonNode);
-
-
-        // when && then
-        assertThatThrownBy(() -> orchestrationService.syncPlayer(100L))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("외부 API 응답에서, [Name] 의 값이 잘못된 값입니다.");
-    }
-
-    @Test
-    @DisplayName("외부 API 응답에서, name 필드의 값이 null 인 경우, 예외가 발생한다.")
-    void syncPlayer_fail_externalResponse_name_null() throws Exception {
-        // given
-        String responseString = """ 
-        {
-            "id": 100,
-            "name": null
-        }
-        """;
-
-        JsonNode responseJsonNode = jsonMapper.readTree(responseString);
-
-        given(footballClient.callExternalPlayerApi(100L))
-                .willReturn(responseJsonNode);
-
-
-        // when && then
-        assertThatThrownBy(() -> orchestrationService.syncPlayer(100L))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("외부 API 응답에서, [Name] 의 값이 잘못된 값입니다.");
-    }
-
-    @Test
-    @DisplayName("외부 API 응답에서, name 필드의 값이 숫자값인 경우, 예외가 발생한다.")
-    void syncPlayer_fail_externalResponse_name_number() throws Exception {
-        // given
-        String responseString = """ 
-        {
-            "id": 100,
-            "name": 123
-        }
-        """;
-
-        JsonNode responseJsonNode = jsonMapper.readTree(responseString);
-
-        given(footballClient.callExternalPlayerApi(100L))
-                .willReturn(responseJsonNode);
-
-
-        // when && then
-        assertThatThrownBy(() -> orchestrationService.syncPlayer(100L))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("외부 API 응답에서, [Name] 의 값이 잘못된 값입니다.");
-    }
-
-    @Test
-    @DisplayName("외부 API 응답에서, name 필드의 값이 앞뒤로 공백을 포함한 문자열 대소문자 구분없이 null 인 경우, 예외가 발생한다.")
-    void syncPlayer_fail_externalResponse_name_StringNullWithEmpty() throws Exception {
-        // given
-        String responseString = """ 
-        {
-            "id": 100,
-            "name": "    nuLl "
-        }
-        """;
-
-        JsonNode responseJsonNode = jsonMapper.readTree(responseString);
-
-        given(footballClient.callExternalPlayerApi(100L))
-                .willReturn(responseJsonNode);
-
-
-        // when && then
-        assertThatThrownBy(() -> orchestrationService.syncPlayer(100L))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("외부 API 응답에서, [Name] 의 값이 잘못된 값입니다.");
+        verifyNoInteractions(txService);
     }
 
 
+    @Test
+    @DisplayName("TxService에서 선수 동기화 중 예외가 발생하면 그대로 전파한다")
+    void syncPlayer_txServiceFailure() {
 
+        // given
+        Long playerApiId = 1485L;
 
+        ApiFootballPlayerResponse.PlayerData playerData =
+                new ApiFootballPlayerResponse.PlayerData(
+                        playerApiId,
+                        "Bruno Fernandes"
+                );
 
+        PlayerSyncData playerSyncData = new PlayerSyncData(
+                playerApiId,
+                "Bruno Fernandes"
+        );
 
+        RuntimeException exception = new RuntimeException("선수 저장 실패");
 
+        given(footballClient.callExternalPlayerApi(playerApiId))
+                .willReturn(playerData);
 
+        given(txService.syncPlayer(playerSyncData))
+                .willThrow(exception);
 
+        // when & then
+        assertThatThrownBy(() -> orchestrationService.syncPlayer(playerApiId))
+                .isSameAs(exception);
 
+        InOrder inOrder = inOrder(
+                footballClient,
+                txService
+        );
 
+        inOrder.verify(footballClient)
+                .callExternalPlayerApi(playerApiId);
 
+        inOrder.verify(txService)
+                .syncPlayer(playerSyncData);
 
+        verifyNoMoreInteractions(
+                footballClient,
+                txService
+        );
+    }
 }
