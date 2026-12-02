@@ -35,8 +35,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc(addFilters = false)
 class TeamSyncControllerTest {
 
-    private static final String TEAM_SYNC_URL = "/external/api/teams/{teamApiId}";
-    private static final String LEAGUE_SYNC_URL = "/external/api/teams/league/{leagueCode}/season/{season}";
+    private static final String TEAM_SYNC_URL = "/api/admin/sync/teams/{teamApiId}";
+    private static final String LEAGUE_SYNC_URL = "/api/admin/sync/teams/league/{leagueCode}/season/{season}";
     private static final int SEASON = 2026;
 
     @Autowired

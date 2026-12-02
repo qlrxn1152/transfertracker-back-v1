@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class PlayerSyncControllerTest {
 
     private static final String REQUEST_URL =
-            "/api/admin/sync/player/{playerApiId}";
+            "/api/admin/sync/players/{playerApiId}";
 
     @Autowired
     private MockMvc mockMvc;
@@ -89,10 +89,8 @@ class PlayerSyncControllerTest {
         mockMvc.perform(post(REQUEST_URL, playerApiId))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.playerId").value(1L))
-                .andExpect(jsonPath("$.playerApiId")
-                        .value(playerApiId))
-                .andExpect(jsonPath("$.playerName")
-                        .value("testPlayer"));
+                .andExpect(jsonPath("$.playerApiId").value(playerApiId))
+                .andExpect(jsonPath("$.playerName").value("testPlayer"));
 
         verify(orchestrationService)
                 .syncPlayer(playerApiId);
