@@ -12,10 +12,7 @@ import com.querydsl.core.types.dsl.StringPath;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.*;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -34,9 +31,9 @@ public class TransferQueryRepository {
     private final QTeam inTeam = new QTeam("inTeam");
     private final QTeam outTeam = new QTeam("outTeam");
 
-    public Page<Transfer> findTransfers(Pageable pageable, String keyWord, LeagueCode leagueCode, Long teamId) {
-        List<Transfer> transfers = queryFactory
-                .selectFrom(transfer)
+
+    public Slice<Transfer> findTransfers(Pageable pageable, String keyWord, LeagueCode leagueCode, Long teamId) {
+        List<Transfer> transfers = queryFactory.selectFrom(transfer)
                 .join(transfer.player, player).fetchJoin()
                 .join(transfer.inTeam, inTeam).fetchJoin()
                 .join(transfer.outTeam, outTeam).fetchJoin()
@@ -45,33 +42,31 @@ public class TransferQueryRepository {
                         leagueCodeEq(leagueCode),
                         fullTextMatch(keyWord)
                 )
-                .orderBy(
-                        transfer.transferDate.desc(),
-                        transfer.id.desc()
-                )
+                .orderBy(transfer.transferDate.desc(), transfer.id.desc())
                 .offset(pageable.getOffset())
-                .limit(pageable.getPageSize())
+                .limit((long) pageable.getPageSize() + 1)
                 .fetch();
 
-        Long total = queryFactory
-                .select(transfer.count())
-                .from(transfer)
-                .join(transfer.player, player)
-                .join(transfer.inTeam, inTeam)
-                .join(transfer.outTeam, outTeam)
-                .where(
-                        teamEq(teamId),
-                        leagueCodeEq(leagueCode),
-                        fullTextMatch(keyWord)
-                )
-                .fetchOne();
+        int pageSize = pageable.getPageSize();
 
-        return new PageImpl<>(
+        boolean hasNext = transfers.size() > pageSize;
+
+        if (hasNext) {
+            transfers = transfers.subList(0, pageSize);
+        }
+
+
+        return new SliceImpl<>(
                 transfers,
                 pageable,
-                total == null ? 0L : total
+                hasNext
         );
+
     }
+
+
+
+
 
 
     private BooleanExpression fullTextMatch(String keyWord) {

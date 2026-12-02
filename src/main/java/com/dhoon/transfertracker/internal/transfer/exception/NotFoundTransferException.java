@@ -1,7 +1,9 @@
 package com.dhoon.transfertracker.internal.transfer.exception;
 
-public class NotFoundTransferException extends RuntimeException {
+import com.dhoon.transfertracker.global.exception.BusinessException;
+
+public class NotFoundTransferException extends BusinessException {
     public NotFoundTransferException() {
-        super("해당 이적기록을 찾지 못했습니다.");
+        super(TransferErrorCode.TRANSFER_NOT_FOUND);
     }
 }

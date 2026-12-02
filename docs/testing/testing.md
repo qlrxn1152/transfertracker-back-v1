@@ -481,7 +481,6 @@ MySQL InnoDB FULLTEXT는 같은 트랜잭션의 미커밋 INSERT 데이터를 �
 
 ---
 
-## 17. TransferQueryTxServiceIntegrationTest
 
 **테스트 범위:** 실제 Spring Service Bean과 JPA/QueryDSL Repository 및 MySQL을 연동한 이적 기록 조회, DTO 변환, 빈 목록, 검색 조건, 페이징 및 예외 처리
 
@@ -591,7 +590,6 @@ MySQL InnoDB FULLTEXT는 같은 트랜잭션의 미커밋 INSERT 데이터를 �
 | `TransferSyncOrchestrationServiceTest` | 2 |
 | `TransferSyncTxServiceTest` | 8 |
 | `TransferQueryRepositoryIntegrationTest` | 11 |
-| `TransferQueryTxServiceIntegrationTest` | 11 |
 | `TransferSyncTxServiceIntegrationTest` | 3 |
 | `TransferRepositoryIntegrationTest` | 1 |
 | **합계** | **107** |

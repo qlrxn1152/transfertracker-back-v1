@@ -1,6 +1,9 @@
 package com.dhoon.transfertracker.internal.transfer.query.service;
 
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
+import com.dhoon.transfertracker.internal.transfer.query.dto.record.AllTransfersDetails;
+import com.dhoon.transfertracker.internal.transfer.query.dto.record.PlayerTransfers;
+import com.dhoon.transfertracker.internal.transfer.query.dto.record.TransferDetail;
 import com.dhoon.transfertracker.internal.transfer.query.dto.response.AllTransfersResponseDto;
 import com.dhoon.transfertracker.internal.transfer.query.dto.response.PlayerTransfersResponseDto;
 import com.dhoon.transfertracker.internal.transfer.query.dto.response.TransferDetailResponseDto;
@@ -8,13 +11,13 @@ import org.springframework.data.domain.Pageable;
 
 public interface TransferService {
 
-    PlayerTransfersResponseDto getPlayerTransfers(Long playerId);
+    PlayerTransfers getPlayerTransfers(Long playerId);
 
-    AllTransfersResponseDto getTransfers(Pageable pageable, String keyWord, LeagueCode leagueCode, Long teamId);
+    TransferDetail getTransfer(Long transferId);
 
-    AllTransfersResponseDto getTeamTransfers(Long teamId, Pageable pageable, String keyWord);
+    AllTransfersDetails getTransfers(Pageable pageable, String keyWord, LeagueCode leagueCode, Long teamId);
 
-    TransferDetailResponseDto getTransfer(Long transferId);
+    AllTransfersDetails getTeamTransfers(Long teamId, Pageable pageable, String keyWord);
 
 
 

@@ -8,6 +8,10 @@ import com.dhoon.transfertracker.internal.team.exception.NotFoundTeamException;
 import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
 import com.dhoon.transfertracker.internal.transfer.domain.Transfer;
 import com.dhoon.transfertracker.internal.transfer.exception.NotFoundTransferException;
+import com.dhoon.transfertracker.internal.transfer.query.dto.record.AllTransfersDetails;
+import com.dhoon.transfertracker.internal.transfer.query.dto.record.PlayerTransferItem;
+import com.dhoon.transfertracker.internal.transfer.query.dto.record.PlayerTransfers;
+import com.dhoon.transfertracker.internal.transfer.query.dto.record.TransferDetail;
 import com.dhoon.transfertracker.internal.transfer.query.dto.response.AllTransfersResponseDto;
 import com.dhoon.transfertracker.internal.transfer.query.dto.response.PlayerTransferItemResponseDto;
 import com.dhoon.transfertracker.internal.transfer.query.dto.response.PlayerTransfersResponseDto;
@@ -20,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,54 +44,63 @@ public class TransferQueryTxService implements TransferService {
 
 
     @Override
-    public PlayerTransfersResponseDto getPlayerTransfers(Long playerId) {
+    public PlayerTransfers getPlayerTransfers(Long playerId) {
         Player player = playerRepository.findById(playerId)
                 .orElseThrow(NotFoundPlayerException::new);
 
-        List<PlayerTransferItemResponseDto> playerTransfers = transferRepository.findPlayerTransfersWithDetail(playerId)
+        List<PlayerTransferItem> playerTransfers = transferRepository.findPlayerTransfersWithDetail(playerId)
                 .stream()
-                .map(PlayerTransferItemResponseDto::of)
+                .map(PlayerTransferItem::create)
                 .toList();
 
-        return PlayerTransfersResponseDto.of(player, playerTransfers);
+        return PlayerTransfers.create(player, playerTransfers);
     }
 
-
-
     @Override
-    public AllTransfersResponseDto getTransfers(Pageable pageable, String keyWord, LeagueCode leagueCode, Long teamId) {
-        Page<Transfer> transferPage = transferQueryRepository.findTransfers(pageable, keyWord, leagueCode, teamId); // count 쿼리
-
-        List<TransferResponseDto> transfers = transferPage.getContent()
-                .stream()
-                .map(TransferResponseDto::of)
-                .toList();
-
-        return AllTransfersResponseDto.of(transfers, transferPage.hasNext(), transferPage.hasPrevious());
-    }
-
-
-    @Override
-    public AllTransfersResponseDto getTeamTransfers(Long teamId, Pageable pageable, String keyWord) {
-        teamRepository.findById(teamId).orElseThrow(NotFoundTeamException::new); // 쿼리 1번.
-
-        Page<Transfer> transferPage = transferQueryRepository.findTransfers(pageable, keyWord, null, teamId);
-
-        List<TransferResponseDto> transfers = transferPage.getContent()
-                .stream()
-                .map(TransferResponseDto::of)
-                .toList();
-
-        return AllTransfersResponseDto.of(transfers, transferPage.hasNext(), transferPage.hasPrevious());
-    }
-
-
-    @Override
-    public TransferDetailResponseDto getTransfer(Long transferId) {
+    public TransferDetail getTransfer(Long transferId) {
         Transfer transfer = transferRepository.findByIdWithDetail(transferId)
                 .orElseThrow(NotFoundTransferException::new);
 
-        return TransferDetailResponseDto.of(TransferResponseDto.of(transfer));
+        return TransferDetail.create(transfer);
     }
+
+    @Override
+    public AllTransfersDetails getTransfers(Pageable pageable, String keyWord, LeagueCode leagueCode, Long teamId) {
+        Slice<TransferDetail> slice = transferQueryRepository.findTransfers(pageable, keyWord, leagueCode, teamId)
+                .map(TransferDetail::create);
+
+
+        return AllTransfersDetails.create(slice);
+    }
+
+
+    // 팀 상세에서 보여주는 이적정보
+    @Override
+    public AllTransfersDetails getTeamTransfers(Long teamId, Pageable pageable, String keyWord) {
+        if (!teamRepository.existsById(teamId)) {
+            throw new NotFoundTeamException();
+        }
+
+        return getTransfers(pageable, keyWord, null, teamId);
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 }

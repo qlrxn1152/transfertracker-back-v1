@@ -4,6 +4,9 @@ import com.dhoon.transfertracker.internal.player.exception.InvalidPlayerIdExcept
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.exception.InvalidTeamIdException;
 import com.dhoon.transfertracker.internal.transfer.exception.InvalidTransferIdException;
+import com.dhoon.transfertracker.internal.transfer.query.dto.record.AllTransfersDetails;
+import com.dhoon.transfertracker.internal.transfer.query.dto.record.PlayerTransfers;
+import com.dhoon.transfertracker.internal.transfer.query.dto.record.TransferDetail;
 import com.dhoon.transfertracker.internal.transfer.query.dto.response.AllTransfersResponseDto;
 import com.dhoon.transfertracker.internal.transfer.query.dto.response.PlayerTransfersResponseDto;
 import com.dhoon.transfertracker.internal.transfer.query.dto.response.TransferDetailResponseDto;
@@ -22,27 +25,30 @@ public class TransferQueryOrchestrationService {
 
     private final TransferService txService;
 
-    public PlayerTransfersResponseDto getPlayerTransfers(Long playerId) {
+    public PlayerTransfers getPlayerTransfers(Long playerId) {
         validatePlayerId(playerId);
 
         return txService.getPlayerTransfers(playerId);
     }
 
-    public AllTransfersResponseDto getTransfers(int page, String keyWord, LeagueCode leagueCode, Long teamId) {
+    public TransferDetail getTransfer(Long transferId) {
+        if (transferId == null || transferId <= 0) {
+            throw new InvalidTransferIdException();
+        }
+
+        return txService.getTransfer(transferId);
+    }
+
+    public AllTransfersDetails getTransfers(int page, String keyWord, LeagueCode leagueCode, Long teamId) {
         validatePageValue(page);
         String normalizedKeyWord = getNormalizedKeyWord(keyWord);
 
-        PageRequest pageable = PageRequest.of(
-                page,
-                50,
-                Sort.by(Sort.Order.desc("transferDate"), Sort.Order.desc("id")));
+        PageRequest pageable = PageRequest.of(page, 50);
 
         return txService.getTransfers(pageable, normalizedKeyWord, leagueCode, teamId);
     }
 
-
-
-    public AllTransfersResponseDto getTeamTransfers(Long teamId, int page, String keyWord) {
+    public AllTransfersDetails getTeamTransfers(Long teamId, int page, String keyWord) {
         validatePageValue(page);
         validateTeamId(teamId);
         String normalizedKeyWord = getNormalizedKeyWord(keyWord);
@@ -56,19 +62,23 @@ public class TransferQueryOrchestrationService {
         return txService.getTeamTransfers(teamId, pageable, normalizedKeyWord);
     }
 
-    public TransferDetailResponseDto getTransfer(Long transferId) {
-        if (transferId == null) {
-            throw new InvalidTransferIdException();
-        }
 
-        return txService.getTransfer(transferId);
-    }
+
+
+
+
+
+
+
+    // ========================
+
+
 
 
 
 
     private void validatePlayerId(Long playerId) {
-        if (playerId == null) {
+        if (playerId == null || playerId <= 0) {
             throw new InvalidPlayerIdException();
         }
     }

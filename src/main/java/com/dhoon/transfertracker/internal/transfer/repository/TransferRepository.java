@@ -24,7 +24,7 @@ public interface TransferRepository extends JpaRepository<Transfer, Long> {
     SELECT t FROM Transfer t
     JOIN FETCH t.player p
     JOIN FETCH t.inTeam
-    JOIN FETCH t.outTeam 
+    JOIN FETCH t.outTeam
     WHERE p.id = :playerId
     ORDER BY t.transferDate DESC, t.id DESC
     """)
