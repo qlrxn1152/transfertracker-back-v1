@@ -311,7 +311,10 @@ public class ApiFootballHttpClient {
         validatePlayerTransfersPlayerData(item.player(), playerApiId);
 
         if (item.transfers().isEmpty()) {
-            log.info("해당 선수의 이적이 존재하지 않습니다.");
+            log.debug(
+                    "선수의 이적 기록이 존재하지 않습니다. playerApiId={}",
+                    playerApiId
+            );
             return item;
         }
         validatePlayerTransfersTransferData(item.transfers());

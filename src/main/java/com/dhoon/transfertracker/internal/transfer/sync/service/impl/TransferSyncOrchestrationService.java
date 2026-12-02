@@ -46,7 +46,7 @@ public class TransferSyncOrchestrationService {
 
 
 
-        return txService.syncPlayerTransfers(playerData, transferDatas);
+        return null;
     }
 
 

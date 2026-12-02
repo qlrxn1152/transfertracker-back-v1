@@ -1,6 +1,7 @@
 package com.dhoon.transfertracker.internal.post.sync.service;
 
 import com.dhoon.transfertracker.external.football.client.ApiFootballHttpClient;
+import com.dhoon.transfertracker.external.football.dto.response.ApiFootballPlayerTransfersResponse;
 import com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator;
 import com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer;
 import com.dhoon.transfertracker.internal.player.sync.dto.PlayerSyncData;
@@ -17,7 +18,7 @@ public class ExternalContextPlayerResolver {
     private final ApiFootballHttpClient football;
 
     public Optional<PlayerSyncData> resolve(String name, Long originApiId, LocalDate asOf,
-            Map<String, List<JsonNode>> searches, Map<Long, JsonNode> histories) {
+            Map<String, List<JsonNode>> searches, Map<Long, ApiFootballPlayerTransfersResponse.ResponseItem> histories) {
         if (name == null || originApiId == null || asOf == null
                 || !name.strip().matches("[\\p{IsLatin}]+(?:[-'’][\\p{IsLatin}]+)*(?:\\s+[\\p{IsLatin}]+(?:[-'’][\\p{IsLatin}]+)*)+")) return Optional.empty();
         String[] words = name.strip().split("\\s+");
@@ -55,26 +56,22 @@ public class ExternalContextPlayerResolver {
         return EntityAliasGenerator.fullName(EntityAliasGenerator.text(p, "firstname"), EntityAliasGenerator.text(p, "lastname"));
     }
 
-    static Optional<Long> clubOnDate(JsonNode root, long playerId, LocalDate asOf) {
-        var errors = root.path("errors");
-        var response = root.path("response");
-        if ((!errors.isArray() && !errors.isObject()) || !errors.isEmpty()
-                || !response.isArray() || response.size() != 1) return Optional.empty();
-        var entry = response.get(0);
-        if (entry.path("player").path("id").asLong() != playerId || !entry.path("transfers").isArray()) return Optional.empty();
+    static Optional<Long> clubOnDate(ApiFootballPlayerTransfersResponse.ResponseItem root, long playerId, LocalDate asOf) {
         LocalDate latest = null;
         Set<Long> clubs = new HashSet<>();
-        for (var t : entry.path("transfers")) {
+        for (var t : root.transfers()) {
             LocalDate date;
-            try { date = LocalDate.parse(t.path("date").asString()); }
+            try { date = LocalDate.parse(t.date()); }
             catch (RuntimeException ex) { return Optional.empty(); }
+
             if (date.isAfter(asOf)) continue;
-            var id = t.path("teams").path("in").path("id");
-            if (!id.isIntegralNumber() || !id.canConvertToLong() || id.asLong() <= 0) return Optional.empty();
+
+            var id = t.teams().in().id();
+
             if (latest == null || date.isAfter(latest)) {
                 latest = date; clubs.clear();
             }
-            if (date.equals(latest)) clubs.add(id.asLong());
+            if (date.equals(latest)) clubs.add(id);
         }
         return clubs.size() == 1 ? Optional.of(clubs.iterator().next()) : Optional.empty();
     }

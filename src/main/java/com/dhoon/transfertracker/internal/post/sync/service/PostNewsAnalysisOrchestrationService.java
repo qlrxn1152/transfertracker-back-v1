@@ -1,4 +1,5 @@
 package com.dhoon.transfertracker.internal.post.sync.service;
+import com.dhoon.transfertracker.external.football.dto.response.ApiFootballPlayerTransfersResponse;
 import com.dhoon.transfertracker.external.openai.client.OpenAiClient;
 import com.dhoon.transfertracker.internal.post.domain.PostSyncStatusType;
 import com.dhoon.transfertracker.internal.post.repository.PostRepository;
@@ -18,7 +19,7 @@ public class PostNewsAnalysisOrchestrationService {
     private ExternalContextPlayerResolver externalPlayers;
 
     private int enrichPlayers(Long id, java.util.Map<String, java.util.List<tools.jackson.databind.JsonNode>> searches,
-            java.util.Map<Long, tools.jackson.databind.JsonNode> histories) {
+            java.util.Map<Long, ApiFootballPlayerTransfersResponse.ResponseItem> histories) {
         if (externalPlayers == null) return 0;
         int count = 0;
         for (var target : writer.missingPlayers(id)) {
@@ -40,7 +41,7 @@ public class PostNewsAnalysisOrchestrationService {
         boolean completed = ids.size() <= size;
         var targets = completed ? ids : ids.subList(0, size);
         var searches = new java.util.HashMap<String, java.util.List<tools.jackson.databind.JsonNode>>();
-        var histories = new java.util.HashMap<Long, tools.jackson.databind.JsonNode>();
+        var histories = new java.util.HashMap<Long, ApiFootballPlayerTransfersResponse.ResponseItem>();
         int count = 0;
         for (Long id : targets) if (enrichPlayers(id, searches, histories) > 0) count++;
         return new Result(targets.size(), count, targets.isEmpty() ? cursor : targets.getLast(), completed);
