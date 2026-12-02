@@ -9,6 +9,7 @@ import com.dhoon.transfertracker.internal.transfer.sync.dto.record.PlayerTransfe
 import com.dhoon.transfertracker.internal.transfer.sync.dto.record.TransferPlayerSyncData;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -28,12 +29,22 @@ public class TransferSyncOrchestrationService {
      * @param playerApiId -> 외부 API ID
      */
     public PlayerTransfers syncPlayerTransfers(Long playerApiId) {
-
         validatePlayerApiId(playerApiId);
 
-
         ApiFootballPlayerTransfersResponse.ResponseItem response = apiFootballHttpClient.callExternalPlayerTransferApi(playerApiId);
+        TransferPlayerSyncData transferPlayerSyncData = createSyncData(response);
 
+        return txService.syncPlayerTransfers(transferPlayerSyncData);
+    }
+
+
+    private static void validatePlayerApiId(Long playerApiId) {
+        if (playerApiId == null || playerApiId <= 0L) {
+            throw new InvalidPlayerApiIdException();
+        }
+    }
+
+    private TransferPlayerSyncData createSyncData(ApiFootballPlayerTransfersResponse.ResponseItem response) {
         ApiFootballPlayerTransfersResponse.PlayerData playerData = response.player();
         List<PlayerTransferSyncData> transfers = response.transfers()
                 .stream()
@@ -41,15 +52,7 @@ public class TransferSyncOrchestrationService {
                 .toList();
 
 
-        TransferPlayerSyncData transferPlayerSyncData = new TransferPlayerSyncData(playerData.id(), playerData.name(), transfers);
-
-        return txService.syncPlayerTransfers(transferPlayerSyncData);
-    }
-
-    private static void validatePlayerApiId(Long playerApiId) {
-        if ( playerApiId == null || playerApiId <= 0L ) {
-            throw new InvalidPlayerApiIdException();
-        }
+        return new TransferPlayerSyncData(playerData.id(), playerData.name(), transfers);
     }
 
 

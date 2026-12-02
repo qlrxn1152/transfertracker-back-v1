@@ -39,7 +39,8 @@ public record ApiFootballPlayerTransfersResponse(
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record TeamData(
             Long id,
-            String name
+            String name,
+            String logo
     ){}
 
 
