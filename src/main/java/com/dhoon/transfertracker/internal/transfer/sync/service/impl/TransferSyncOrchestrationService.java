@@ -25,6 +25,15 @@ public class TransferSyncOrchestrationService {
     private final TransferSyncTxService txService;
     private final ApiFootballHttpClient apiFootballHttpClient;
 
+
+
+
+
+
+
+
+    // ========================================================================= //
+
     /**
      * 외부 API 를 호출해서, 해당 선수의 이적 데이터를 DB 에 저장하는 작업.
      * @param playerApiId -> 외부 API ID
