@@ -35,6 +35,18 @@ public enum TransferErrorCode implements ErrorCode {
                     "유효하지 않은 이적일입니다."
     ),
 
+    TRANSFER_INVALID_TRANSFER_ID(
+            HttpStatus.BAD_REQUEST,
+            "TRANSFER_INVALID_TRANSFER_ID",
+            "유효하지 않은 이적 아이디입니다."
+    ),
+
+    TRANSFER_INVALID_PAGE_VALUE(
+            HttpStatus.BAD_REQUEST,
+            "TRANSFER_INVALID_PAGE_VALUE",
+            "유효하지 않은 페이지 값입니다."
+    ),
+
     TRANSFER_NOT_FOUND(
             HttpStatus.NOT_FOUND,
             "TRANSFER_NOT_FOUND",

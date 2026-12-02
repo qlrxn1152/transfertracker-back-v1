@@ -1,7 +1,9 @@
 package com.dhoon.transfertracker.internal.transfer.exception;
 
-public class InvalidTransferIdException extends RuntimeException {
+import com.dhoon.transfertracker.global.exception.BusinessException;
+
+public class InvalidTransferIdException extends BusinessException {
     public InvalidTransferIdException() {
-        super("잘못된 Transfer Id 값입니다.");
+        super(TransferErrorCode.TRANSFER_INVALID_TRANSFER_ID);
     }
 }

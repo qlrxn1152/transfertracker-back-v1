@@ -7,15 +7,11 @@ import com.dhoon.transfertracker.internal.transfer.exception.InvalidTransferIdEx
 import com.dhoon.transfertracker.internal.transfer.query.dto.record.AllTransfersDetails;
 import com.dhoon.transfertracker.internal.transfer.query.dto.record.PlayerTransfers;
 import com.dhoon.transfertracker.internal.transfer.query.dto.record.TransferDetail;
-import com.dhoon.transfertracker.internal.transfer.query.dto.response.AllTransfersResponseDto;
-import com.dhoon.transfertracker.internal.transfer.query.dto.response.PlayerTransfersResponseDto;
-import com.dhoon.transfertracker.internal.transfer.query.dto.response.TransferDetailResponseDto;
 import com.dhoon.transfertracker.internal.transfer.exception.InvalidTransferSearchPageValueException;
 import com.dhoon.transfertracker.internal.transfer.query.service.TransferService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -25,6 +21,8 @@ public class TransferQueryOrchestrationService {
 
     private final TransferService txService;
 
+    private static final int PAGE_SIZE = 50;
+
     public PlayerTransfers getPlayerTransfers(Long playerId) {
         validatePlayerId(playerId);
 
@@ -32,32 +30,31 @@ public class TransferQueryOrchestrationService {
     }
 
     public TransferDetail getTransfer(Long transferId) {
-        if (transferId == null || transferId <= 0) {
-            throw new InvalidTransferIdException();
-        }
+        validateTransferId(transferId);
 
         return txService.getTransfer(transferId);
     }
 
+
     public AllTransfersDetails getTransfers(int page, String keyWord, LeagueCode leagueCode, Long teamId) {
         validatePageValue(page);
+        validateOptionalTeamId(teamId);
+
+
         String normalizedKeyWord = getNormalizedKeyWord(keyWord);
 
-        PageRequest pageable = PageRequest.of(page, 50);
+        PageRequest pageable = PageRequest.of(page, PAGE_SIZE);
 
         return txService.getTransfers(pageable, normalizedKeyWord, leagueCode, teamId);
     }
+
 
     public AllTransfersDetails getTeamTransfers(Long teamId, int page, String keyWord) {
         validatePageValue(page);
         validateTeamId(teamId);
         String normalizedKeyWord = getNormalizedKeyWord(keyWord);
 
-        PageRequest pageable = PageRequest.of(
-                page,
-                50,
-                Sort.by(Sort.Order.desc("transferDate"), Sort.Order.desc("id"))
-        );
+        PageRequest pageable = PageRequest.of(page, PAGE_SIZE);
 
         return txService.getTeamTransfers(teamId, pageable, normalizedKeyWord);
     }
@@ -73,9 +70,17 @@ public class TransferQueryOrchestrationService {
     // ========================
 
 
+    private void validateOptionalTeamId(Long teamId) {
+        if (teamId != null && teamId <= 0) {
+            throw new InvalidTeamIdException();
+        }
+    }
 
-
-
+    private void validateTransferId(Long transferId) {
+        if (transferId == null || transferId <= 0) {
+            throw new InvalidTransferIdException();
+        }
+    }
 
     private void validatePlayerId(Long playerId) {
         if (playerId == null || playerId <= 0) {
@@ -90,14 +95,14 @@ public class TransferQueryOrchestrationService {
     }
 
     private void validateTeamId(Long teamId) {
-        if (teamId == null) {
+        if (teamId == null || teamId <= 0) {
             throw new InvalidTeamIdException();
         }
     }
 
 
     private String getNormalizedKeyWord(String keyWord) {
-        return keyWord == null ? "" : keyWord.trim();
+        return keyWord == null ? "" : keyWord.strip();
     }
 
 
