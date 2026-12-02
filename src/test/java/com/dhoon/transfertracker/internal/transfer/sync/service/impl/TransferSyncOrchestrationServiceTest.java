@@ -51,7 +51,7 @@ class TransferSyncOrchestrationServiceTest {
                 .willReturn(node);
 
 
-        given(txService.getOrCreatePlayerTransfersResponse(playerData, transferDatas))
+        given(txService.syncPlayerTransfers(playerData, transferDatas))
                 .willReturn(expected);
 
         // when
@@ -60,7 +60,7 @@ class TransferSyncOrchestrationServiceTest {
         // then
         assertThat(response).isSameAs(expected);
 
-        verify(txService, times(1)).getOrCreatePlayerTransfersResponse(playerData, transferDatas);
+        verify(txService, times(1)).syncPlayerTransfers(playerData, transferDatas);
         verify(apiFootballHttpClient, times(1)).callExternalPlayerTransferApi(111L);
     }
 
@@ -83,10 +83,10 @@ class TransferSyncOrchestrationServiceTest {
         given(apiFootballHttpClient.callExternalTeamTransfersApi(44L))
                 .willReturn(node);
 
-        given(txService.getOrCreatePlayerTransfersResponse(messiPlayerData, messiTransfers))
+        given(txService.syncPlayerTransfers(messiPlayerData, messiTransfers))
                 .willReturn(PlayerTransfersResponseDto.of(Player.createPlayer("Messi", 111L), List.of()));
 
-        given(txService.getOrCreatePlayerTransfersResponse(brunoPlayerData, brunoTransfers))
+        given(txService.syncPlayerTransfers(brunoPlayerData, brunoTransfers))
                 .willReturn(PlayerTransfersResponseDto.of(Player.createPlayer("Bruno Fernandes", 222L), List.of()));
 
         // 4. 선수별 TxService Stubbing
@@ -102,10 +102,10 @@ class TransferSyncOrchestrationServiceTest {
 
         verify(txService, times(1)).getDisplayTeamName(44L);
         verify(apiFootballHttpClient, times(1)).callExternalTeamTransfersApi(44L);
-        verify(txService, times(2)).getOrCreatePlayerTransfersResponse(any(), any());
+        verify(txService, times(2)).syncPlayerTransfers(any(), any());
 
-        verify(txService, times(1)).getOrCreatePlayerTransfersResponse(brunoPlayerData, brunoTransfers);
-        verify(txService, times(1)).getOrCreatePlayerTransfersResponse(messiPlayerData, messiTransfers);
+        verify(txService, times(1)).syncPlayerTransfers(brunoPlayerData, brunoTransfers);
+        verify(txService, times(1)).syncPlayerTransfers(messiPlayerData, messiTransfers);
     }
 
     @Test
@@ -199,16 +199,16 @@ class TransferSyncOrchestrationServiceTest {
         JsonNode ronaldoTransfer = responseNode.get("response").get(2).get("transfers");
 
 
-        given(txService.getOrCreatePlayerTransfersResponse(neymarPlayer, neymarTransfer))
+        given(txService.syncPlayerTransfers(neymarPlayer, neymarTransfer))
                 .willThrow(new DateTimeParseException("잘못된 이적 날짜", "invalid-date", 0));
 
         PlayerTransfersResponseDto messiResponse = mock(PlayerTransfersResponseDto.class);
         PlayerTransfersResponseDto ronaldoResponse = mock(PlayerTransfersResponseDto.class);
 
-        given(txService.getOrCreatePlayerTransfersResponse(messiPlayer, messiTransfer))
+        given(txService.syncPlayerTransfers(messiPlayer, messiTransfer))
                 .willReturn(messiResponse);
 
-        given(txService.getOrCreatePlayerTransfersResponse(ronaldoPlayer, ronaldoTransfer))
+        given(txService.syncPlayerTransfers(ronaldoPlayer, ronaldoTransfer))
                 .willReturn(ronaldoResponse);
 
         given(txService.getDisplayTeamName(10L))
@@ -235,7 +235,7 @@ class TransferSyncOrchestrationServiceTest {
                 );
 
 
-        verify(txService, times(1)).getOrCreatePlayerTransfersResponse(ronaldoPlayer, ronaldoTransfer);
+        verify(txService, times(1)).syncPlayerTransfers(ronaldoPlayer, ronaldoTransfer);
 
     }
 

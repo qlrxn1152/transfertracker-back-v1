@@ -1,6 +1,7 @@
 package com.dhoon.transfertracker.internal.transfer.sync.service.impl;
 
 import com.dhoon.transfertracker.external.football.client.ApiFootballHttpClient;
+import com.dhoon.transfertracker.external.football.dto.response.ApiFootballPlayerTransfersResponse;
 import com.dhoon.transfertracker.internal.transfer.query.dto.response.PlayerTransfersResponseDto;
 import com.dhoon.transfertracker.internal.transfer.sync.dto.response.TeamTransfersSaveResponseDto;
 import com.dhoon.transfertracker.internal.transfer.sync.exception.InvalidExternalApiResponseException;
@@ -39,26 +40,38 @@ public class TransferSyncOrchestrationService {
      * @param playerApiId -> 외부 API ID
      */
     public PlayerTransfersResponseDto syncPlayerTransfers(Long playerApiId) {
-        JsonNode node = apiFootballHttpClient.callExternalPlayerTransferApi(playerApiId);
+        ApiFootballPlayerTransfersResponse.ResponseItem response = apiFootballHttpClient.callExternalPlayerTransferApi(playerApiId);
 
-        JsonNode playerData = node.get("response").get(0).get("player");
-        JsonNode transferDatas = node.get("response").get(0).get("transfers");
 
-        return txService.getOrCreatePlayerTransfersResponse(playerData, transferDatas);
+
+
+
+        return txService.syncPlayerTransfers(playerData, transferDatas);
     }
+
+
+
+
+
+
+
+
+
+
+
 
 
     /**
      * 외부 API 를 호출해서, 해당 팀의 선수들을 DB 에 저장하는 작업.
      * @param teamApiId -> 외부 API ID
      */
-    public TeamTransfersSaveResponseDto syncTeamTransfers(
-            Long teamApiId
-    ) {
+    public TeamTransfersSaveResponseDto syncTeamTransfers(Long teamApiId) {
         JsonNode responses = fetchTeamTransfers(teamApiId);
 
         return saveTeamTransfers(teamApiId, responses);
     }
+
+
     public JsonNode fetchTeamTransfers(Long teamApiId) {
         return callExternalTeamTransferApiAndReturnResponse(teamApiId);
     }
@@ -96,8 +109,7 @@ public class TransferSyncOrchestrationService {
     // ====================== //
     private JsonNode callExternalTeamTransferApiAndReturnResponse(Long teamApiId) {
 
-        JsonNode node = apiFootballHttpClient
-                .callExternalTeamTransfersApi(teamApiId);
+        JsonNode node = apiFootballHttpClient.callExternalTeamTransfersApi(teamApiId);
 
         if (node == null
                 || !node.isObject()
@@ -131,7 +143,7 @@ public class TransferSyncOrchestrationService {
                 JsonNode playerData = playerTransfer.get("player");
                 JsonNode transferData = playerTransfer.get("transfers");
 
-                successesPlayerTransfers.add(txService.getOrCreatePlayerTransfersResponse(playerData, transferData));
+                successesPlayerTransfers.add(txService.syncPlayerTransfers(playerData, transferData));
             }
             catch (InvalidPlayerTransferDataException e) {
                 if (playerApiId != null) {

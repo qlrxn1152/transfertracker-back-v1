@@ -30,7 +30,7 @@ public class TransferSyncTxService {
     private final TeamRepository teamRepository;
 
 
-    public PlayerTransfersResponseDto getOrCreatePlayerTransfersResponse(JsonNode playerData, JsonNode transferDatas) {
+    public PlayerTransfersResponseDto syncPlayerTransfers(JsonNode playerData, JsonNode transferDatas) {
         Player player = getOrCreatePlayer(playerData);
         List<PlayerTransferItemResponseDto> transfers = getOrCreatePlayerTransfers(player, transferDatas);
 

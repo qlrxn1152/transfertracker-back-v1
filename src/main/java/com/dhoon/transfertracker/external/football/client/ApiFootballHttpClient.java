@@ -1,6 +1,7 @@
 package com.dhoon.transfertracker.external.football.client;
 
 import com.dhoon.transfertracker.external.football.dto.response.ApiFootballPlayerResponse;
+import com.dhoon.transfertracker.external.football.dto.response.ApiFootballPlayerTransfersResponse;
 import com.dhoon.transfertracker.external.football.dto.response.ApiFootballTeamPlayerResponse;
 import com.dhoon.transfertracker.external.football.dto.response.ApiFootballTeamResponse;
 import com.dhoon.transfertracker.external.football.exception.ApiFootballResponseException;
@@ -15,6 +16,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 
 @Slf4j
@@ -199,6 +202,237 @@ public class ApiFootballHttpClient {
 
 
 
+    // ======================================
+
+    public List<ApiFootballTeamResponse.TeamData> callExternalLeagueTeamsApi(LeagueCode leagueCode, Integer season) {
+        return record("league_teams", () -> {
+            ApiFootballTeamResponse response = footballRestClient.get()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/teams")
+                            .queryParam("league", leagueCode.getApiFootballLeagueId())
+                            .queryParam("season", season)
+                            .build()
+                    )
+                    .retrieve()
+                    .body(ApiFootballTeamResponse.class);
+
+            return validateLeagueTeamsResponse(response);
+        });
+    }
+
+
+
+    private List<ApiFootballTeamResponse.TeamData> validateLeagueTeamsResponse(ApiFootballTeamResponse response) {
+        validateResponse(response);
+
+        Set<Long> teamApiIds = new HashSet<>();
+
+        List<ApiFootballTeamResponse.TeamData> teams = new ArrayList<>();
+
+        for (ApiFootballTeamResponse.ResponseItem item : response.response()) {
+            ApiFootballTeamResponse.TeamData team = validateTeamData(item);
+
+            if (!teamApiIds.add(team.id())) {
+                throw new InvalidApiFootballResponseException();
+            }
+
+            teams.add(team);
+        }
+
+        return teams;
+    }
+
+    private void validateResponse(ApiFootballTeamResponse response) {
+        if (response == null) {
+            throw new InvalidApiFootballResponseException();
+        }
+
+        validateApiErrors(response.errors());
+
+        if (response.response() == null || response.response().isEmpty()) {
+            throw new InvalidApiFootballResponseException();
+        }
+    }
+
+    private ApiFootballTeamResponse.TeamData validateTeamData(ApiFootballTeamResponse.ResponseItem item) {
+        if (item == null || item.team() == null) {
+            throw new InvalidApiFootballResponseException();
+        }
+
+        ApiFootballTeamResponse.TeamData team = item.team();
+
+        if (team.id() == null || team.id() <= 0
+                || team.name() == null || team.name().isBlank()) {
+            throw new InvalidApiFootballResponseException();
+        }
+
+        return team;
+    }
+
+
+
+
+
+    public ApiFootballPlayerTransfersResponse.ResponseItem callExternalPlayerTransferApi(Long playerApiId) {
+
+        return record("player_transfers", () -> {
+            ApiFootballPlayerTransfersResponse response = footballRestClient.get()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/transfers")
+                            .queryParam("player", playerApiId)
+                            .build()
+                    )
+                    .retrieve()
+                    .body(ApiFootballPlayerTransfersResponse.class);
+
+            return validatePlayerTransfersResponse(response, playerApiId);
+        });
+    }
+
+
+
+    private ApiFootballPlayerTransfersResponse.ResponseItem validatePlayerTransfersResponse(ApiFootballPlayerTransfersResponse response, Long playerApiId) {
+        if (response == null) {
+            throw new InvalidApiFootballResponseException();
+        }
+
+        validateApiErrors(response.errors());
+
+        if (response.response() == null || response.response().size() != 1) {
+            throw new InvalidApiFootballResponseException();
+        }
+
+        ApiFootballPlayerTransfersResponse.ResponseItem item = response.response().getFirst();
+
+        if (item == null || item.player() == null || item.transfers() == null) {
+            throw new InvalidApiFootballResponseException();
+        }
+
+        validatePlayerTransfersPlayerData(item.player(), playerApiId);
+
+        if (item.transfers().isEmpty()) {
+            log.info("해당 선수의 이적이 존재하지 않습니다.");
+            return item;
+        }
+        validatePlayerTransfersTransferData(item.transfers());
+
+        return item;
+    }
+
+    private void validatePlayerTransfersTransferData(List<ApiFootballPlayerTransfersResponse.TransferData> playerTransfersDatas) {
+        for (ApiFootballPlayerTransfersResponse.TransferData playerTransfersData : playerTransfersDatas) {
+
+            if (playerTransfersData == null) {
+                throw new InvalidApiFootballResponseException();
+            }
+
+            String transferDate = playerTransfersData.date();
+
+            String transferType = playerTransfersData.type();
+
+            if (transferDate == null ||
+                    transferType == null || transferType.isBlank() || transferType.strip().equalsIgnoreCase("null")
+            ) {
+                throw new InvalidApiFootballResponseException();
+            }
+
+            try {
+                LocalDate.parse(transferDate);
+            } catch (DateTimeParseException e) {
+                throw new InvalidApiFootballResponseException();
+            }
+
+            if (playerTransfersData.teams() == null) {
+                throw new  InvalidApiFootballResponseException();
+            }
+
+            ApiFootballPlayerTransfersResponse.TransferTeams transferTeamsDatas = playerTransfersData.teams();
+
+            if (transferTeamsDatas.in() == null || transferTeamsDatas.out() == null) {
+                throw new InvalidApiFootballResponseException();
+            }
+
+            ApiFootballPlayerTransfersResponse.TeamData inTeam = transferTeamsDatas.in();
+            ApiFootballPlayerTransfersResponse.TeamData outTeam = transferTeamsDatas.out();
+
+            validatePlayerTransfersTeamData(inTeam);
+            validatePlayerTransfersTeamData(outTeam);
+        }
+
+
+    }
+
+    private void validatePlayerTransfersPlayerData(ApiFootballPlayerTransfersResponse.PlayerData playerData, Long playerApiId) {
+        if (playerData.id() == null || playerData.id() <= 0 || !Objects.equals(playerData.id(), playerApiId) ||
+                playerData.name() == null || playerData.name().isBlank() || playerData.name().strip().equalsIgnoreCase("null")
+        ) {
+            throw new InvalidApiFootballResponseException();
+        }
+    }
+
+
+    private void validatePlayerTransfersTeamData(ApiFootballPlayerTransfersResponse.TeamData teamData) {
+
+        if (teamData.id() == null || teamData.id() <= 0) {
+            throw new InvalidApiFootballResponseException();
+        }
+
+        if (teamData.name() == null || teamData.name().isBlank() || teamData.name().strip().equalsIgnoreCase("null"))
+        {
+            throw new InvalidApiFootballResponseException();
+        }
+
+    }
+
+
+
+
+
+
+
+
+    //===============================================================================//
+
+
+    public JsonNode callExternalTeamTransfersApi(Long teamIdApiId) {
+        return record("team_transfers", () -> footballRestClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/transfers")
+                        .queryParam("team", teamIdApiId)
+                        .build()
+                )
+                .retrieve()
+                .body(JsonNode.class));
+    }
+
+
+    private void validateApiErrors(Object errors) {
+        switch (errors) {
+            case List<?> list -> {
+                if (!list.isEmpty()) {
+                    throw new ApiFootballResponseException();
+                }
+            }
+
+            case Map<?, ?> map -> {
+                if (!map.isEmpty()) {
+                    throw new ApiFootballResponseException();
+                }
+            }
+
+            case null, default ->
+                    throw new InvalidApiFootballResponseException();
+        }
+    }
+
+
+
+
+
+
+
+
+
 
 
 
@@ -293,146 +527,6 @@ public class ApiFootballHttpClient {
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    // ======================================
-
-    public List<ApiFootballTeamResponse.TeamData> callExternalLeagueTeamsApi(LeagueCode leagueCode, Integer season) {
-        return record("league_teams", () -> {
-            ApiFootballTeamResponse response = footballRestClient.get()
-                    .uri(uriBuilder -> uriBuilder
-                            .path("/teams")
-                            .queryParam("league", leagueCode.getApiFootballLeagueId())
-                            .queryParam("season", season)
-                            .build()
-                    )
-                    .retrieve()
-                    .body(ApiFootballTeamResponse.class);
-
-            return validateLeagueTeamsResponse(response);
-        });
-    }
-
-
-
-    private List<ApiFootballTeamResponse.TeamData> validateLeagueTeamsResponse(ApiFootballTeamResponse response) {
-        validateResponse(response);
-
-        Set<Long> teamApiIds = new HashSet<>();
-
-        List<ApiFootballTeamResponse.TeamData> teams = new ArrayList<>();
-
-        for (ApiFootballTeamResponse.ResponseItem item : response.response()) {
-            ApiFootballTeamResponse.TeamData team = validateTeamData(item);
-
-            if (!teamApiIds.add(team.id())) {
-                throw new InvalidApiFootballResponseException();
-            }
-
-            teams.add(team);
-        }
-
-        return teams;
-    }
-
-    private void validateResponse(ApiFootballTeamResponse response) {
-        if (response == null) {
-            throw new InvalidApiFootballResponseException();
-        }
-
-        validateApiErrors(response.errors());
-
-        if (response.response() == null || response.response().isEmpty()) {
-            throw new InvalidApiFootballResponseException();
-        }
-    }
-
-    private ApiFootballTeamResponse.TeamData validateTeamData(ApiFootballTeamResponse.ResponseItem item) {
-        if (item == null || item.team() == null) {
-            throw new InvalidApiFootballResponseException();
-        }
-
-        ApiFootballTeamResponse.TeamData team = item.team();
-
-        if (team.id() == null || team.id() <= 0
-                || team.name() == null || team.name().isBlank()) {
-            throw new InvalidApiFootballResponseException();
-        }
-
-        return team;
-    }
-
-
-
-
-    private void validateApiErrors(Object errors) {
-        switch (errors) {
-            case List<?> list -> {
-                if (!list.isEmpty()) {
-                    throw new ApiFootballResponseException();
-                }
-            }
-
-            case Map<?, ?> map -> {
-                if (!map.isEmpty()) {
-                    throw new ApiFootballResponseException();
-                }
-            }
-
-            case null, default ->
-                    throw new InvalidApiFootballResponseException();
-        }
-    }
-
-
-
-
-
-
-
-
-
-
-
-
-
-    public JsonNode callExternalPlayerTransferApi(Long playerApiId) {
-        return record("player_transfers", () -> footballRestClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/transfers")
-                        .queryParam("player", playerApiId)
-                        .build()
-                )
-                .retrieve()
-                .body(JsonNode.class));
-    }
-
-    public JsonNode callExternalTeamTransfersApi(Long teamIdApiId) {
-        return record("team_transfers", () -> footballRestClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/transfers")
-                        .queryParam("team", teamIdApiId)
-                        .build()
-                )
-                .retrieve()
-                .body(JsonNode.class));
-    }
 
     public JsonNode callExternalLeagueTeamsApi(
             Long leagueApiId,

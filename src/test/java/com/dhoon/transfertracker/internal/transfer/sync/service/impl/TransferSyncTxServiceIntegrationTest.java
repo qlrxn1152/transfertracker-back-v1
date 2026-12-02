@@ -85,7 +85,7 @@ public class TransferSyncTxServiceIntegrationTest {
         JsonNode transferDatas = jsonMapper.readTree("[]");
 
         // when
-        PlayerTransfersResponseDto response = txService.getOrCreatePlayerTransfersResponse(playerData, transferDatas);
+        PlayerTransfersResponseDto response = txService.syncPlayerTransfers(playerData, transferDatas);
 
         em.flush();
         em.clear();
@@ -133,7 +133,7 @@ public class TransferSyncTxServiceIntegrationTest {
             """);
 
         // when
-        PlayerTransfersResponseDto response = txService.getOrCreatePlayerTransfersResponse(playerData, transferDatas);
+        PlayerTransfersResponseDto response = txService.syncPlayerTransfers(playerData, transferDatas);
 
         em.flush();
         em.clear();
@@ -229,7 +229,7 @@ public class TransferSyncTxServiceIntegrationTest {
         em.clear();
 
         // when
-        PlayerTransfersResponseDto response = txService.getOrCreatePlayerTransfersResponse(playerData, transferDatas);
+        PlayerTransfersResponseDto response = txService.syncPlayerTransfers(playerData, transferDatas);
 
         em.flush();
         em.clear();

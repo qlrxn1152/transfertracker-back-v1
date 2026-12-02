@@ -64,7 +64,7 @@ public class TransferSyncTxServiceTest {
                 .willReturn(Optional.of(player));
 
         // when
-        PlayerTransfersResponseDto response = txService.getOrCreatePlayerTransfersResponse(playerData, transferDatas);
+        PlayerTransfersResponseDto response = txService.syncPlayerTransfers(playerData, transferDatas);
 
         // then
         assertThat(response.getPlayerName()).isEqualTo("Messi");
@@ -98,7 +98,7 @@ public class TransferSyncTxServiceTest {
                 .willAnswer(invocation -> invocation.getArgument(0));
 
         // when
-        PlayerTransfersResponseDto response = txService.getOrCreatePlayerTransfersResponse(playerData, transferDatas);
+        PlayerTransfersResponseDto response = txService.syncPlayerTransfers(playerData, transferDatas);
 
         // then
         ArgumentCaptor<Player> captor = ArgumentCaptor.forClass(Player.class);
@@ -150,7 +150,7 @@ public class TransferSyncTxServiceTest {
 
 
         // when
-        PlayerTransfersResponseDto response = txService.getOrCreatePlayerTransfersResponse(playerData, transferDatas);
+        PlayerTransfersResponseDto response = txService.syncPlayerTransfers(playerData, transferDatas);
 
         // then
         verify(playerRepository, times(1)).findByApiFootballId(111L);
@@ -211,7 +211,7 @@ public class TransferSyncTxServiceTest {
                 .willAnswer(invocation -> invocation.getArgument(0));
 
         // when
-        PlayerTransfersResponseDto response = txService.getOrCreatePlayerTransfersResponse(playerData, transferDatas);
+        PlayerTransfersResponseDto response = txService.syncPlayerTransfers(playerData, transferDatas);
 
         // then
         verify(playerRepository, times(1)).findByApiFootballId(111L);
@@ -287,7 +287,7 @@ public class TransferSyncTxServiceTest {
                 });
 
         // when
-        PlayerTransfersResponseDto response = txService.getOrCreatePlayerTransfersResponse(playerData, transferDatas);
+        PlayerTransfersResponseDto response = txService.syncPlayerTransfers(playerData, transferDatas);
 
         // then
         verify(playerRepository, times(1)).findByApiFootballId(111L);
