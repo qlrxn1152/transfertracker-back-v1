@@ -2,21 +2,16 @@ package com.dhoon.transfertracker.internal.transfer.sync.service.impl;
 
 import com.dhoon.transfertracker.external.football.client.ApiFootballHttpClient;
 import com.dhoon.transfertracker.external.football.dto.response.ApiFootballPlayerTransfersResponse;
-import com.dhoon.transfertracker.internal.transfer.query.dto.response.PlayerTransfersResponseDto;
-import com.dhoon.transfertracker.internal.transfer.sync.dto.response.TeamTransfersSaveResponseDto;
-import com.dhoon.transfertracker.internal.transfer.sync.exception.InvalidExternalApiResponseException;
-import com.dhoon.transfertracker.internal.transfer.sync.exception.InvalidPlayerTransferDataException;
+import com.dhoon.transfertracker.internal.player.exception.InvalidPlayerApiIdException;
+import com.dhoon.transfertracker.internal.transfer.sync.dto.record.PlayerTransferSyncData;
+import com.dhoon.transfertracker.internal.transfer.sync.dto.record.PlayerTransferTeamSyncData;
+import com.dhoon.transfertracker.internal.transfer.sync.dto.record.PlayerTransfers;
+import com.dhoon.transfertracker.internal.transfer.sync.dto.record.TransferPlayerSyncData;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.stereotype.Service;
-import tools.jackson.databind.JsonNode;
 
-import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 @RequiredArgsConstructor
 @Slf4j
@@ -28,25 +23,33 @@ public class TransferSyncOrchestrationService {
 
 
 
-
-
-
-
-
-    // ========================================================================= //
-
     /**
      * 외부 API 를 호출해서, 해당 선수의 이적 데이터를 DB 에 저장하는 작업.
      * @param playerApiId -> 외부 API ID
      */
-    public PlayerTransfersResponseDto syncPlayerTransfers(Long playerApiId) {
+    public PlayerTransfers syncPlayerTransfers(Long playerApiId) {
+
+        validatePlayerApiId(playerApiId);
+
+
         ApiFootballPlayerTransfersResponse.ResponseItem response = apiFootballHttpClient.callExternalPlayerTransferApi(playerApiId);
 
+        ApiFootballPlayerTransfersResponse.PlayerData playerData = response.player();
+        List<PlayerTransferSyncData> transfers = response.transfers()
+                .stream()
+                .map(PlayerTransferSyncData::create)
+                .toList();
 
 
+        TransferPlayerSyncData transferPlayerSyncData = new TransferPlayerSyncData(playerData.id(), playerData.name(), transfers);
 
+        return txService.syncPlayerTransfers(transferPlayerSyncData);
+    }
 
-        return null;
+    private static void validatePlayerApiId(Long playerApiId) {
+        if ( playerApiId == null || playerApiId <= 0L ) {
+            throw new InvalidPlayerApiIdException();
+        }
     }
 
 
@@ -61,10 +64,8 @@ public class TransferSyncOrchestrationService {
 
 
 
-    /**
-     * 외부 API 를 호출해서, 해당 팀의 선수들을 DB 에 저장하는 작업.
-     * @param teamApiId -> 외부 API ID
-     */
+
+    /*
     public TeamTransfersSaveResponseDto syncTeamTransfers(Long teamApiId) {
         JsonNode responses = fetchTeamTransfers(teamApiId);
 
@@ -128,7 +129,8 @@ public class TransferSyncOrchestrationService {
         return responses;
     }
 
-    //  ================================================== //
+
+
     private void syncTeamPlayerTransfers(Long teamApiId, JsonNode responses, List<PlayerTransfersResponseDto> successesPlayerTransfers, Set<Long> failedPlayerIds) {
         // playerTransfer -> 1명의 선수의 이적 데이터.
         responses.forEach(playerTransfer -> {
@@ -224,6 +226,7 @@ public class TransferSyncOrchestrationService {
 
         return playerTransfer.get("player").get("id").asLong();
     }
+     */
 
 
 }

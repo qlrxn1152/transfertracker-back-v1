@@ -1,22 +1,20 @@
 package com.dhoon.transfertracker.internal.transfer.sync.service.impl;
 
+import com.dhoon.transfertracker.external.football.dto.response.ApiFootballPlayerTransfersResponse;
 import com.dhoon.transfertracker.internal.player.domain.Player;
 import com.dhoon.transfertracker.internal.player.repository.PlayerRepository;
 import com.dhoon.transfertracker.internal.team.domain.Team;
 import com.dhoon.transfertracker.internal.team.exception.NotFoundTeamException;
+import com.dhoon.transfertracker.internal.transfer.sync.dto.record.*;
 import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
 import com.dhoon.transfertracker.internal.transfer.domain.Transfer;
-import com.dhoon.transfertracker.internal.transfer.query.dto.response.PlayerTransferItemResponseDto;
-import com.dhoon.transfertracker.internal.transfer.query.dto.response.PlayerTransfersResponseDto;
 import com.dhoon.transfertracker.internal.transfer.repository.TransferRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tools.jackson.databind.JsonNode;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 
 @Slf4j
@@ -30,16 +28,56 @@ public class TransferSyncTxService {
     private final TeamRepository teamRepository;
 
 
-    public PlayerTransfersResponseDto syncPlayerTransfers(JsonNode playerData, JsonNode transferDatas) {
-        Player player = getOrCreatePlayer(playerData);
-        List<PlayerTransferItemResponseDto> transfers = getOrCreatePlayerTransfers(player, transferDatas);
+    public PlayerTransfers syncPlayerTransfers(TransferPlayerSyncData transferPlayerSyncData) {
+        List<PlayerTransferSyncData> playerTransferSyncDatas = transferPlayerSyncData.transfers();
 
-        return PlayerTransfersResponseDto.of(player, transfers);
+        Player player = getOrCreatePlayer(transferPlayerSyncData);
+        List<PlayerTransferItem> transfers = getOrCreatePlayerTransfers(playerTransferSyncDatas, player);
+
+        return PlayerTransfers.create(player, transfers);
     }
 
+    private Player getOrCreatePlayer(TransferPlayerSyncData transferPlayerSyncData) {
+        return playerRepository.findByApiFootballId(transferPlayerSyncData.playerId())
+                .orElseGet(() -> playerRepository.save(
+                        Player.createPlayer(
+                                transferPlayerSyncData.playerName(),
+                                transferPlayerSyncData.playerId()
+                        )
+                ));
+    }
 
+    private List<PlayerTransferItem> getOrCreatePlayerTransfers(List<PlayerTransferSyncData> playerTransferSyncDatas, Player player) {
+        return playerTransferSyncDatas.stream()
+                .map(playerTransferData -> {
+                    LocalDate transferDate = playerTransferData.date();
+                    String transferType = playerTransferData.type();
 
+                    PlayerTransferTeamSyncData inTeamData = playerTransferData.inTeam();
+                    PlayerTransferTeamSyncData outTeamData = playerTransferData.outTeam();
 
+                    Team inTeam = getOrCreateTeam(inTeamData);
+                    Team outTeam = getOrCreateTeam(outTeamData);
+                    Transfer transfer = getOrCreateTransfer(inTeam, outTeam, player, transferDate, transferType);
+
+                    return PlayerTransferItem.create(transfer);
+                })
+                .toList();
+    }
+
+    private Team getOrCreateTeam(PlayerTransferTeamSyncData teamData) {
+        return teamRepository.findByApiFootballId(teamData.teamId())
+                .orElseGet(() -> teamRepository.save(
+                        Team.createTeam(teamData.teamName(), teamData.teamId())
+                ));
+    }
+
+    private Transfer getOrCreateTransfer(Team inTeam, Team outTeam, Player player, LocalDate transferDate, String transferType) {
+        return transferRepository.findTransferWithTeams(inTeam.getId(), outTeam.getId(), player.getId(), transferDate)
+                .orElseGet(() -> transferRepository.save(
+                        Transfer.createTransfer(player, inTeam, outTeam, transferType, transferDate)
+                ));
+    }
 
 
 
@@ -54,85 +92,8 @@ public class TransferSyncTxService {
 
     // =================================================== //
 
-    private List<PlayerTransferItemResponseDto> getOrCreatePlayerTransfers(Player player, JsonNode transferDatas) {
-        List<PlayerTransferItemResponseDto> playerTransfers = new ArrayList<>();
 
-        transferDatas.forEach(transferData -> {
-            if (!hasRequiredTransferFields(transferData)) {
-                log.warn("팀 식별자가 없는 API-Football 이적 항목을 건너뜁니다. playerApiId={}, transfer={}",
-                        player.getApiFootballId(), transferData);
-                return;
-            }
 
-            JsonNode teamData = transferData.get("teams");
-
-            String transferType = transferData.get("type").asString();
-            LocalDate transferDate = LocalDate.parse(transferData.get("date").asString());
-
-            Team inTeam = getOrCreateTeam(teamData.get("in")); // 팀 존재 안하면 생성
-            Team outTeam = getOrCreateTeam(teamData.get("out"));
-
-            Transfer transfer = transferRepository.findTransferWithTeams(inTeam.getId(), outTeam.getId(), player.getId(), transferDate) // 중복 데이터 없는지 확인
-                    .orElseGet(() -> transferRepository.save(Transfer.createTransfer(
-                            player, inTeam, outTeam, transferType, transferDate // 없으면 저장
-                    )));
-
-            playerTransfers.add(PlayerTransferItemResponseDto.of(transfer));
-        });
-
-        return playerTransfers;
-    }
-
-    private boolean hasRequiredTransferFields(JsonNode transferData) {
-        if (transferData == null || !transferData.isObject()) {
-            return false;
-        }
-
-        JsonNode date = transferData.get("date");
-        JsonNode teams = transferData.get("teams");
-
-        return date != null
-                && date.isTextual()
-                && teams != null
-                && hasValidTeamId(teams.get("in"))
-                && hasValidTeamId(teams.get("out"))
-                && teams.get("in").get("id").asLong() != teams.get("out").get("id").asLong();
-    }
-
-    private boolean hasValidTeamId(JsonNode teamData) {
-        JsonNode id = teamData == null ? null : teamData.get("id");
-
-        return id != null
-                && id.isIntegralNumber()
-                && id.canConvertToLong()
-                && id.asLong() > 0;
-    }
-
-    private Player getOrCreatePlayer(JsonNode playerData) {
-        long playerApiId = playerData.get("id").asLong(); // 외부 API ID
-
-        return playerRepository.findByApiFootballId(playerApiId)
-                .orElseGet(() -> playerRepository.save(
-                        Player.createPlayer(
-                                playerData.get("name").asString(),
-                                playerData.get("id").asLong()
-                        ))
-                );
-    }
-
-    private Team getOrCreateTeam(JsonNode teamData) {
-        long teamApiId = teamData.get("id").asLong();
-        String teamName = teamData.get("name").asString();
-
-        return teamRepository.findByApiFootballId(teamApiId)
-                .orElseGet(() -> teamRepository.save(
-                        Team.createTeam(
-                                teamName,
-                                teamApiId
-                        )
-                ));
-
-    }
 
     @Transactional(readOnly = true)
     public String getDisplayTeamName(Long teamApiId) {

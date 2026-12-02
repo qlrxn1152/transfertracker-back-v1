@@ -1,5 +1,6 @@
 package com.dhoon.transfertracker.internal.transfer.sync.controller;
 
+import com.dhoon.transfertracker.internal.transfer.sync.dto.record.PlayerTransfers;
 import com.dhoon.transfertracker.internal.transfer.sync.dto.response.TeamTransfersSaveResponseDto;
 import com.dhoon.transfertracker.internal.transfer.sync.service.impl.TransferSyncOrchestrationService;
 import com.dhoon.transfertracker.internal.transfer.query.dto.response.PlayerTransfersResponseDto;
@@ -19,17 +20,18 @@ public class TransferSyncController {
     private final TransferSyncOrchestrationService transferSyncOrchestrationService;
 
     @PostMapping("/external/api/transfer/{playerApiId}")
-    public ResponseEntity<PlayerTransfersResponseDto> savePlayerTransfer(@PathVariable Long playerApiId) {
-        PlayerTransfersResponseDto response = transferSyncOrchestrationService.syncPlayerTransfers(playerApiId);
+    public ResponseEntity<PlayerTransfers> savePlayerTransfer(@PathVariable Long playerApiId) {
+        PlayerTransfers response = transferSyncOrchestrationService.syncPlayerTransfers(playerApiId);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    @PostMapping("/external/api/transfers/team/{teamApiId}")
-    public ResponseEntity<TeamTransfersSaveResponseDto> saveTeamTransfers(@PathVariable Long teamApiId) {
-        TeamTransfersSaveResponseDto response = transferSyncOrchestrationService.syncTeamTransfers(teamApiId);
+//    @PostMapping("/external/api/transfers/team/{teamApiId}")
+//    public ResponseEntity<TeamTransfersSaveResponseDto> saveTeamTransfers(@PathVariable Long teamApiId) {
+//        TeamTransfersSaveResponseDto response = transferSyncOrchestrationService.syncTeamTransfers(teamApiId);
+//
+//        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+//    }
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
-    }
 
 }
