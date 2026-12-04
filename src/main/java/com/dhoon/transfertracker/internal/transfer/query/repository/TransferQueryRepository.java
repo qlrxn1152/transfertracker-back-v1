@@ -44,7 +44,7 @@ public class TransferQueryRepository {
                 )
                 .orderBy(transfer.transferDate.desc(), transfer.id.desc())
                 .offset(pageable.getOffset())
-                .limit((long) pageable.getPageSize() + 1)
+                .limit(pageable.getPageSize())
                 .fetch();
 
         int pageSize = pageable.getPageSize();

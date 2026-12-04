@@ -106,7 +106,8 @@ public class SecurityConfig {
                                             "/api/posts/**",
                                             "/api/fixtures/**",
                                             "/api/standings",
-                                            "/api/standings/**"
+                                            "/api/standings/**",
+                                            "/api/core/posts/**"
                                     )
                                     .permitAll()
 
