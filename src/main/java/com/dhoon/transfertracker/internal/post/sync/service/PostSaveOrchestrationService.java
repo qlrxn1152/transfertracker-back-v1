@@ -36,6 +36,7 @@ public class PostSaveOrchestrationService {
     private final OpenAiClient openAiClient;
     private final PostSaveTxService txService;
     private final ObjectProvider<PostCreatedProducer> kafkaProducerProvider;
+
     private final PostProcessingService postProcessingService;
 
     public String syncPosts(PostJournalist journalist) {
@@ -53,6 +54,7 @@ public class PostSaveOrchestrationService {
         }
 
         Map<String, PostGenerationTarget> newPosts = new LinkedHashMap<>();
+
         for (JsonNode source : userPosts) {
             JsonNode id = source.get("id");
             JsonNode text = source.get("text");
@@ -90,6 +92,14 @@ public class PostSaveOrchestrationService {
         return "성공";
     }
 
+
+
+
+
+
+
+
+
     private void generateSaveAndDispatch(PostJournalist journalist, List<PostGenerationTarget> targets) {
         PostGenerationBatchResult response = openAiClient.generatePosts(new PostGenerationBatchTarget(targets));
         Map<String, PostGenerationResult> matched = new HashMap<>();
@@ -112,6 +122,7 @@ public class PostSaveOrchestrationService {
         for (PostGenerationTarget target : targets) {
             String id = target.externalPostId();
             PostGenerationResult result = matched.get(id);
+
             if (result == null || duplicates.contains(id) || result.transferRelated() == null
                     || result.generationContent() == null || result.generationContent().isBlank()) {
                 invalidResults++;

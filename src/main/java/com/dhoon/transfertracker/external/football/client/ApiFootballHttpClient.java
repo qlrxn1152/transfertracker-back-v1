@@ -56,6 +56,7 @@ public class ApiFootballHttpClient {
         if (response == null) {
             throw new InvalidApiFootballResponseException();
         }
+
         validateApiErrors(response.errors());
 
         if (response.response() == null || response.response().size() != 1) {
@@ -388,27 +389,6 @@ public class ApiFootballHttpClient {
     }
 
 
-
-
-
-
-
-
-    //===============================================================================//
-
-
-    public JsonNode callExternalTeamTransfersApi(Long teamIdApiId) {
-        return record("team_transfers", () -> footballRestClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/transfers")
-                        .queryParam("team", teamIdApiId)
-                        .build()
-                )
-                .retrieve()
-                .body(JsonNode.class));
-    }
-
-
     private void validateApiErrors(Object errors) {
         switch (errors) {
             case List<?> list -> {
@@ -430,6 +410,28 @@ public class ApiFootballHttpClient {
 
 
 
+
+
+
+
+
+
+
+
+
+    //===============================================================================//
+
+
+    public JsonNode callExternalTeamTransfersApi(Long teamIdApiId) {
+        return record("team_transfers", () -> footballRestClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/transfers")
+                        .queryParam("team", teamIdApiId)
+                        .build()
+                )
+                .retrieve()
+                .body(JsonNode.class));
+    }
 
 
 

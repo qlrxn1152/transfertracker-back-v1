@@ -15,6 +15,12 @@ public enum PostErrorCode implements ErrorCode {
             "유효하지 않은 게시물 정보입니다."
     ),
 
+    INVALID_POST_JOURNALIST(
+            HttpStatus.BAD_REQUEST,
+            "INVALID_POST_JOURNALIST",
+            "유효하지 않은 기자 정보입니다."
+    ),
+
     NOT_FOUND_CORE_POST(
             HttpStatus.NOT_FOUND,
             "NOT_FOUND_CORE_POST",

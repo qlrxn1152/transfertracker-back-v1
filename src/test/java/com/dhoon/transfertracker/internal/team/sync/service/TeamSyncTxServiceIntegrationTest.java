@@ -49,8 +49,7 @@ public class TeamSyncTxServiceIntegrationTest {
     private TeamRepository teamRepository;
 
     @Container
-    static MySQLContainer mysql =
-            new MySQLContainer("mysql:8.4");
+    static MySQLContainer mysql = new MySQLContainer("mysql:8.4");
 
     @DynamicPropertySource
     static void configureProperties(DynamicPropertyRegistry registry) {
