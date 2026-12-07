@@ -6,28 +6,30 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 public interface PostPlayerRepository extends JpaRepository<PostPlayer, Long> {
 
-    @Query("""
-            select pp from PostPlayer pp
-            join fetch pp.player
-            where pp.post.id in :postIds
-            order by pp.id asc
-            """)
-    List<PostPlayer> findAllByPostIds(@org.springframework.data.repository.query.Param("postIds") java.util.Collection<Long> postIds);
-
-    Optional<PostPlayer> findByPlayerIdAndPostId(Long playerId, Long postId);
 
     @Query("""
-            select pp from PostPlayer pp
-            join fetch pp.player
-            where pp.post.id = :postId
-            order by pp.id asc
+            SELECT pp FROM PostPlayer pp
+            JOIN FETCH pp.player
+            WHERE pp.post.id = :postId
+            ORDER BY pp.id ASC
             """)
     List<PostPlayer> findAllByPostId(Long postId);
+
+    @Query("""
+    SELECT pp FROM PostPlayer pp
+    JOIN FETCH pp.player
+    WHERE pp.post.id IN :postIds
+    ORDER BY pp.id ASC
+    """)
+    List<PostPlayer> findAllByPostIds(Collection<Long> postIds);
+
+    // ========================================================= //
 
     @Query(
             value = """

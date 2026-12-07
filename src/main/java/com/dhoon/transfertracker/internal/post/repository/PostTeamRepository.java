@@ -6,11 +6,33 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 public interface PostTeamRepository extends JpaRepository<PostTeam, Long> {
 
+    @Query("""
+            SELECT pt FROM PostTeam pt
+            JOIN FETCH pt.team
+            WHERE pt.post.id = :postId
+            ORDER BY pt.id ASC
+            """)
+    List<PostTeam> findAllByPostId(Long postId);
+
+    @Query("""
+    SELECT pt FROM PostTeam pt
+    JOIN FETCH pt.team
+    WHERE pt.post.id IN :postIds
+    ORDER BY pt.id ASC
+    """)
+    List<PostTeam> findAllByPostIds(Collection<Long> postIds);
+
+
+
+
+
+    // =============================================================== //
     @Query(
             value = """
         select pt from PostTeam pt
@@ -30,13 +52,7 @@ public interface PostTeamRepository extends JpaRepository<PostTeam, Long> {
 
     boolean existsByPostId(Long postId);
 
-    @Query("""
-            select pt from PostTeam pt
-            join fetch pt.team
-            where pt.post.id = :postId
-            order by pt.id asc
-            """)
-    List<PostTeam> findAllByPostId(Long postId);
+
 
     @Query("""
             select pt from PostTeam pt
@@ -44,7 +60,5 @@ public interface PostTeamRepository extends JpaRepository<PostTeam, Long> {
             where pt.post.id in :postIds
             order by pt.id asc
             """)
-    List<PostTeam> findAllByPostIds(@org.springframework.data.repository.query.Param("postIds") java.util.Collection<Long> postIds);
-
     Optional<PostTeam> findByTeamIdAndPostId(Long teamId, Long postId);
 }

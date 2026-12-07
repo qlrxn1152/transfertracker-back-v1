@@ -5,7 +5,7 @@ import org.springframework.data.domain.Slice;
 import java.util.List;
 
 public record PostSliceResponse(
-        List<PostResponse> corePosts,
+        List<PostResponse> posts,
         boolean hasNext,
         boolean hasPrevious
 ) {
