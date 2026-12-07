@@ -4,6 +4,7 @@ import com.dhoon.transfertracker.internal.post.query.dto.request.PostSearchCondi
 import com.dhoon.transfertracker.internal.post.query.dto.response.PostResponse;
 import com.dhoon.transfertracker.internal.post.query.dto.response.PostSliceResponse;
 import com.dhoon.transfertracker.internal.post.query.service.PostQueryService;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +28,7 @@ public class PostQueryController {
     }
 
     @GetMapping
-    public ResponseEntity<PostSliceResponse> getPosts(@ModelAttribute PostSearchCondition condition, @Min(0) @RequestParam(defaultValue = "0") int page) {
+    public ResponseEntity<PostSliceResponse> getPosts(@Valid @ModelAttribute PostSearchCondition condition, @Min(0) @RequestParam(defaultValue = "0") int page) {
         PostSliceResponse response = postQueryService.getPosts(condition, page);
 
         return ResponseEntity.ok(response);

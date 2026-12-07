@@ -33,8 +33,8 @@ public class PostClassificationTxService {
     private final TeamRepository teamRepository;
     private final PlayerRepository playerRepository;
 
-    public void saveClassification(ClassifiedPost classifiedCorePost) {
-        Long postId = classifiedCorePost.postId();
+    public void saveClassification(ClassifiedPost classifiedPost) {
+        Long postId = classifiedPost.postId();
 
         Post post = findCorePost(postId);
 
@@ -42,8 +42,8 @@ public class PostClassificationTxService {
             return;
         }
 
-        List<Team> teams = teamRepository.findAllById(classifiedCorePost.teamIds());
-        List<Player> players = playerRepository.findAllById(classifiedCorePost.playerIds());
+        List<Team> teams = teamRepository.findAllById(classifiedPost.teamIds());
+        List<Player> players = playerRepository.findAllById(classifiedPost.playerIds());
 
         List<PostTeam> postTeams = teams.stream()
                 .map(team -> PostTeam.postAssignTeam(team, post))

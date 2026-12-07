@@ -11,7 +11,7 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 @Slf4j
 @RequiredArgsConstructor
-public class CorePostClassificationConsumer {
+public class PostClassificationConsumer {
 
     private final ObjectMapper objectMapper;
     private final PostClassificationOrchestrationService orchestrationService;
@@ -26,6 +26,5 @@ public class CorePostClassificationConsumer {
         log.debug("게시물 분류 이벤트 수신 postId={}", event.postId());
 
         orchestrationService.classifyPost(event.postId());
-
     }
 }
