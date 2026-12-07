@@ -2,11 +2,10 @@ package com.dhoon.transfertracker.internal.player.sync.service.impl;
 
 import com.dhoon.transfertracker.external.football.client.ApiFootballHttpClient;
 import com.dhoon.transfertracker.external.football.dto.response.ApiFootballPlayerResponse;
-import com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator;
+import com.dhoon.transfertracker.etc.mapping.EntityAliasGenerator;
 import com.dhoon.transfertracker.internal.player.exception.InvalidPlayerApiIdException;
 import com.dhoon.transfertracker.internal.player.sync.dto.PlayerSyncData;
 import com.dhoon.transfertracker.internal.player.sync.dto.record.PlayerSaveResponse;
-import com.dhoon.transfertracker.internal.player.sync.dto.response.PlayerSaveResponseDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

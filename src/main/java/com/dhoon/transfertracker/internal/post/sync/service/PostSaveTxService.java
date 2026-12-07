@@ -1,6 +1,7 @@
 package com.dhoon.transfertracker.internal.post.sync.service;
 
 import com.dhoon.transfertracker.external.openai.dto.response.TranslationResult;
+import com.dhoon.transfertracker.etc.mapping.EntityNameNormalizer;
 import com.dhoon.transfertracker.internal.player.domain.Player;
 import com.dhoon.transfertracker.internal.player.repository.PlayerRepository;
 import com.dhoon.transfertracker.internal.post.domain.*;
@@ -122,7 +123,7 @@ public class PostSaveTxService {
     }
 
     private void recordResolution(Long postId, String type, String name, String reason, int count) {
-        String key = com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(name);
+        String key = EntityNameNormalizer.normalize(name);
         if (key.isBlank() || key.length() > 255 || name.length() > 255) return;
         if (reason == null) {
             postRepository.markMappingResolved(postId, type, key);
@@ -150,13 +151,13 @@ public class PostSaveTxService {
         var date = post.getContentCreatedAt().toLocalDate();
         if (PlayerNameResolver.resolve(playerRepository, name, origin, post.getId(), date).player().isPresent()) return null;
         var candidates = new java.util.LinkedHashMap<Long, Player>();
-        var key = com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(name);
+        var key = EntityNameNormalizer.normalize(name);
         var abbreviation = PlayerNameResolver.abbreviate(name);
         var found = new java.util.ArrayList<>(playerRepository.findAllByAnyDisplayName(name));
         found.addAll(playerRepository.findAllByAliasKey(key));
         if (abbreviation != null) {
             found.addAll(playerRepository.findAllByAnyDisplayName(abbreviation));
-            found.addAll(playerRepository.findAllByAliasKey(com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(abbreviation)));
+            found.addAll(playerRepository.findAllByAliasKey(EntityNameNormalizer.normalize(abbreviation)));
         }
         if (found.isEmpty() && key.length() >= 4) {
             found.addAll(playerRepository.findReviewPrefix(key, PageRequest.of(0, 26)));
@@ -203,7 +204,7 @@ public class PostSaveTxService {
         var candidates = new java.util.LinkedHashMap<Long, Team>();
         exact.forEach(t -> candidates.putIfAbsent(t.getId(), t));
         if (candidates.isEmpty()) {
-            var key = com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(name);
+            var key = EntityNameNormalizer.normalize(name);
             if (key.length() < 3) return null;
             teamRepository.findReviewPrefix(key, PageRequest.of(0, 26))
                     .forEach(t -> candidates.putIfAbsent(t.getId(), t));
@@ -380,8 +381,8 @@ public class PostSaveTxService {
         return existing != null && incoming != null && !existing.equals(incoming);
     }
     private static boolean sameName(String a, String b) {
-        return a != null && b != null && com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(a)
-                .equals(com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(b));
+        return a != null && b != null && EntityNameNormalizer.normalize(a)
+                .equals(EntityNameNormalizer.normalize(b));
     }
     private static boolean compatibleName(String oldName, String newName, Long oldId, Long newId) {
         return oldName == null || newName == null || sameName(oldName, newName)

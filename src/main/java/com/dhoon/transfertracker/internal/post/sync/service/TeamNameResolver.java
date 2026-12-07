@@ -1,10 +1,9 @@
 package com.dhoon.transfertracker.internal.post.sync.service;
 
-import com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer;
+import com.dhoon.transfertracker.etc.mapping.EntityNameNormalizer;
 import com.dhoon.transfertracker.internal.team.domain.Team;
 import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
 import java.util.List;
-import java.util.Optional;
 
 final class TeamNameResolver {
     private TeamNameResolver() {}

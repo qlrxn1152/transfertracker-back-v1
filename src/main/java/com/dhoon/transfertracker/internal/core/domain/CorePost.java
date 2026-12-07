@@ -19,7 +19,8 @@ import java.time.Instant;
         },
         indexes = {
                 @Index(name = "idx_core_post_related", columnList = "is_transfer_related"),
-                @Index(name = "idx_core_post_content_created_at", columnList = "content_created_at")
+                @Index(name = "idx_core_post_content_created_at", columnList = "content_created_at"),
+                @Index(name = "idx_core_post_classification_status", columnList = "classification_status")
         }
 )
 public class CorePost {
@@ -47,6 +48,24 @@ public class CorePost {
     @Column(name = "is_transfer_related", nullable = false)
     private boolean transferRelated;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "classification_status", nullable = false)
+    private ClassificationStatus classificationStatus;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     public static CorePost createPost(PostJournalist journalist, String content, String externalPostId, Instant externalPostCreatedAt, boolean transferRelated) {
         return new CorePost(journalist, content, externalPostId, externalPostCreatedAt, transferRelated);
     }
@@ -63,6 +82,27 @@ public class CorePost {
         this.transferRelated = transferRelated;
 
         this.contentCreatedAt = now;
+        this.classificationStatus = ClassificationStatus.PENDING;
+    }
+
+    public void completeClassification(){
+        this.classificationStatus = ClassificationStatus.COMPLETED;
+    }
+
+    public void failClassification(){
+
+        if ( classificationStatus == ClassificationStatus.COMPLETED) {
+            return;
+        }
+
+        this.classificationStatus = ClassificationStatus.FAILED;
+    }
+
+    public void retryClassification(){
+        if ( classificationStatus == ClassificationStatus.COMPLETED) {
+            return;
+        }
+        this.classificationStatus = ClassificationStatus.PENDING;
     }
 
     private static void validate(PostJournalist journalist, String content, String externalPostId, Instant externalPostCreatedAt, Instant now) {

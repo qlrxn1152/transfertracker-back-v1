@@ -1,5 +1,6 @@
 package com.dhoon.transfertracker.internal.team.repository;
 
+import com.dhoon.transfertracker.etc.mapping.EntityAliasGenerator;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.domain.Team;
 import com.dhoon.transfertracker.internal.team.domain.TeamCollectionLeague;
@@ -33,6 +34,9 @@ public interface TeamRepository extends JpaRepository<Team, Long> {
 
 
 
+
+
+
     @Query("select a.aliasName from TeamAlias a where a.team.id = :id order by a.id")
     List<String> findReviewAliases(@org.springframework.data.repository.query.Param("id") Long id,
                                   org.springframework.data.domain.Pageable pageable);
@@ -53,7 +57,7 @@ public interface TeamRepository extends JpaRepository<Team, Long> {
 
     default void registerAliases(Team entity, String... names) {
         if (entity.getId() == null) return;
-        com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.names(names)
+        EntityAliasGenerator.names(names)
                 .forEach((key, name) -> upsertAlias(entity.getId(), name, key));
     }
 }

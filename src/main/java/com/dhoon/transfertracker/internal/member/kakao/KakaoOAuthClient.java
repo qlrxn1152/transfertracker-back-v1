@@ -1,6 +1,6 @@
 package com.dhoon.transfertracker.internal.member.kakao;
 
-import com.dhoon.transfertracker.monitoring.ExternalApiMetrics;
+import com.dhoon.transfertracker.etc.monitoring.ExternalApiMetrics;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.ObjectProvider;

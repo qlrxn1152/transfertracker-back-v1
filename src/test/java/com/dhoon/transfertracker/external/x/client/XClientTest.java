@@ -3,7 +3,7 @@ package com.dhoon.transfertracker.external.x.client;
 import com.dhoon.transfertracker.external.x.dto.response.XPostsResponse;
 import com.dhoon.transfertracker.external.x.exception.InvalidXUserPostResponseException;
 import com.dhoon.transfertracker.internal.post.domain.PostJournalist;
-import com.dhoon.transfertracker.monitoring.ExternalApiMetrics;
+import com.dhoon.transfertracker.etc.monitoring.ExternalApiMetrics;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

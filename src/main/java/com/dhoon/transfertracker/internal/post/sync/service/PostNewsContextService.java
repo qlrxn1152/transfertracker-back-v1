@@ -1,11 +1,12 @@
 package com.dhoon.transfertracker.internal.post.sync.service;
 
+import com.dhoon.transfertracker.etc.mapping.EntityAliasGenerator;
 import com.dhoon.transfertracker.internal.post.domain.*;
 import com.dhoon.transfertracker.internal.post.record.PostNewsAnalysis;
 import com.dhoon.transfertracker.internal.post.repository.*;
 import com.dhoon.transfertracker.internal.player.repository.PlayerRepository;
 import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
-import com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer;
+import com.dhoon.transfertracker.etc.mapping.EntityNameNormalizer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -169,8 +170,8 @@ public class PostNewsContextService {
                 || !Objects.equals(row.getEvidence(), target.evidence())) return false;
         var origin = teams.findById(target.originId()).orElse(null);
         if (origin == null || !Objects.equals(origin.getApiFootballId(), target.originApiId())) return false;
-        var aliases = com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.names(data.playerName(), data.fullName(),
-                com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator.shortDisplayName(data.playerName(), data.fullName()));
+        var aliases = EntityAliasGenerator.names(data.playerName(), data.fullName(),
+                EntityAliasGenerator.shortDisplayName(data.playerName(), data.fullName()));
         if (!aliases.containsKey(EntityNameNormalizer.normalize(target.name()))) return false;
         var player = players.findByApiFootballId(data.apiFootballId()).orElseGet(() ->
                 players.saveAndFlush(com.dhoon.transfertracker.internal.player.domain.Player.createPlayer(data.playerName(), data.apiFootballId())));

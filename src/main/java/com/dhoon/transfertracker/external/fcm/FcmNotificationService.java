@@ -1,7 +1,7 @@
 package com.dhoon.transfertracker.external.fcm;
 
 import com.dhoon.transfertracker.internal.post.domain.PostJournalist;
-import com.dhoon.transfertracker.monitoring.NotificationMetrics;
+import com.dhoon.transfertracker.etc.monitoring.NotificationMetrics;
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.messaging.FirebaseMessagingException;
 import com.google.firebase.messaging.Message;

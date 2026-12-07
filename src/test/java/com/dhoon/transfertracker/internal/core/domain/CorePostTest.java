@@ -195,4 +195,128 @@ class CorePostTest {
                         }
                 );
     }
+
+    @Test
+    @DisplayName("게시물 최초 생성 시 분류 상태는 PENDING이다")
+    void createPostWithPendingClassificationStatus() {
+        // when
+        CorePost post = createClassificationTestPost();
+
+        // then
+        assertThat(post.getClassificationStatus())
+                .isEqualTo(ClassificationStatus.PENDING);
+    }
+
+    @Test
+    @DisplayName("게시물 분류가 완료되면 COMPLETED 상태로 변경한다")
+    void completeClassification() {
+        // given
+        CorePost post = createClassificationTestPost();
+
+        // when
+        post.completeClassification();
+
+        // then
+        assertThat(post.getClassificationStatus())
+                .isEqualTo(ClassificationStatus.COMPLETED);
+    }
+
+    @Test
+    @DisplayName("게시물 분류에 실패하면 FAILED 상태로 변경한다")
+    void failClassification() {
+        // given
+        CorePost post = createClassificationTestPost();
+
+        // when
+        post.failClassification();
+
+        // then
+        assertThat(post.getClassificationStatus())
+                .isEqualTo(ClassificationStatus.FAILED);
+    }
+
+    @Test
+    @DisplayName("분류에 실패한 게시물을 재처리하면 PENDING 상태로 변경한다")
+    void retryClassification() {
+        // given
+        CorePost post = createClassificationTestPost();
+        post.failClassification();
+
+        // when
+        post.retryClassification();
+
+        // then
+        assertThat(post.getClassificationStatus())
+                .isEqualTo(ClassificationStatus.PENDING);
+    }
+
+    @Test
+    @DisplayName("분류가 완료된 게시물은 FAILED 상태로 변경되지 않는다")
+    void failCompletedClassification() {
+        // given
+        CorePost post = createClassificationTestPost();
+        post.completeClassification();
+
+        // when
+        post.failClassification();
+
+        // then
+        assertThat(post.getClassificationStatus())
+                .isEqualTo(ClassificationStatus.COMPLETED);
+    }
+
+    @Test
+    @DisplayName("분류가 완료된 게시물은 PENDING 상태로 변경되지 않는다")
+    void retryCompletedClassification() {
+        // given
+        CorePost post = createClassificationTestPost();
+        post.completeClassification();
+
+        // when
+        post.retryClassification();
+
+        // then
+        assertThat(post.getClassificationStatus())
+                .isEqualTo(ClassificationStatus.COMPLETED);
+    }
+
+    @Test
+    @DisplayName("분류에 실패한 게시물도 분류에 성공하면 COMPLETED 상태로 변경한다")
+    void completeFailedClassification() {
+        // given
+        CorePost post = createClassificationTestPost();
+        post.failClassification();
+
+        // when
+        post.completeClassification();
+
+        // then
+        assertThat(post.getClassificationStatus())
+                .isEqualTo(ClassificationStatus.COMPLETED);
+    }
+
+    @Test
+    @DisplayName("분류 완료 메서드를 중복 호출해도 COMPLETED 상태를 유지한다")
+    void completeClassificationMultipleTimes() {
+        // given
+        CorePost post = createClassificationTestPost();
+        post.completeClassification();
+
+        // when
+        post.completeClassification();
+
+        // then
+        assertThat(post.getClassificationStatus())
+                .isEqualTo(ClassificationStatus.COMPLETED);
+    }
+
+    private CorePost createClassificationTestPost() {
+        return CorePost.createPost(
+                PostJournalist.FABRIZIO_ROMANO,
+                "테스트 게시물",
+                "100",
+                Instant.parse("2025-01-01T10:00:00Z"),
+                true
+        );
+    }
 }

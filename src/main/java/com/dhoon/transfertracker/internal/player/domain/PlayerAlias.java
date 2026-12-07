@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.AccessLevel;
-import com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer;
+import com.dhoon.transfertracker.etc.mapping.EntityNameNormalizer;
 
 @Entity
 @Getter

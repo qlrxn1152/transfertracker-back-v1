@@ -1,5 +1,6 @@
 package com.dhoon.transfertracker.internal.mapping;
 
+import com.dhoon.transfertracker.etc.mapping.EntityAliasGenerator;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 

@@ -1,10 +1,10 @@
 package com.dhoon.transfertracker.internal.post.sync.service;
 
 import com.dhoon.transfertracker.external.openai.client.OpenAiClient;
-import com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer;
+import com.dhoon.transfertracker.etc.mapping.EntityNameNormalizer;
 import com.dhoon.transfertracker.internal.post.record.TeamAssignPostResult;
 import com.dhoon.transfertracker.internal.post.record.TransferCandidateReview;
-import java.util.List;
+
 import java.util.Objects;
 
 @lombok.extern.slf4j.Slf4j

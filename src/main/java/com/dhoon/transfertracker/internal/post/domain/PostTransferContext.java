@@ -1,4 +1,5 @@
 package com.dhoon.transfertracker.internal.post.domain;
+import com.dhoon.transfertracker.etc.mapping.EntityNameNormalizer;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -68,7 +69,7 @@ public class PostTransferContext {
 
     private static boolean sameName(String a, String b) {
         return a != null && b != null && !a.isBlank() && !b.isBlank()
-                && com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(a)
-                    .equals(com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(b));
+                && EntityNameNormalizer.normalize(a)
+                    .equals(EntityNameNormalizer.normalize(b));
     }
 }

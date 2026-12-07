@@ -1,5 +1,6 @@
 package com.dhoon.transfertracker.internal.post.sync.service;
 
+import com.dhoon.transfertracker.etc.mapping.EntityNameNormalizer;
 import com.dhoon.transfertracker.internal.player.domain.Player;
 import com.dhoon.transfertracker.internal.player.repository.PlayerRepository;
 import java.util.List;
@@ -22,7 +23,7 @@ final class PlayerNameResolver {
         String normalized = name.strip();
         List<Player> candidates = repository.findAllByAnyDisplayName(normalized);
         if (candidates.isEmpty()) {
-            String key = com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(normalized);
+            String key = EntityNameNormalizer.normalize(normalized);
             if (!key.isBlank()) candidates = repository.findAllByAliasKey(key);
         }
         if (candidates.isEmpty()) {
@@ -33,7 +34,7 @@ final class PlayerNameResolver {
             }
             candidates = repository.findAllByAnyDisplayName(abbreviation);
             if (candidates.isEmpty()) candidates = repository.findAllByAliasKey(
-                    com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(abbreviation));
+                    EntityNameNormalizer.normalize(abbreviation));
         }
         if (candidates.size() == 1) return Resolution.matched(candidates.getFirst(), 1);
         if (candidates.size() > 1 && originTeamId != null) {

@@ -9,8 +9,8 @@ import com.dhoon.transfertracker.internal.post.notification.PostMemberNotificati
 import com.dhoon.transfertracker.internal.post.record.TeamAssignPostResult;
 import com.dhoon.transfertracker.internal.post.record.TeamAssignPostsResult;
 import com.dhoon.transfertracker.internal.post.sync.event.PostEventData;
-import com.dhoon.transfertracker.monitoring.PostRetryMetrics;
-import com.dhoon.transfertracker.monitoring.PostSyncMetrics;
+import com.dhoon.transfertracker.etc.monitoring.PostRetryMetrics;
+import com.dhoon.transfertracker.etc.monitoring.PostSyncMetrics;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;

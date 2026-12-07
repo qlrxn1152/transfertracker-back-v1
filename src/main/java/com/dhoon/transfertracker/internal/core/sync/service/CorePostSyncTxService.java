@@ -18,7 +18,7 @@ public class CorePostSyncTxService {
 
     private final CorePostRepository corePostRepository;
 
-    public void syncPost(List<GeneratedCorePost> generatedCorePost) {
+    public List<Long> syncPost(List<GeneratedCorePost> generatedCorePost) {
         List<CorePost> corePosts = generatedCorePost.stream()
                 .map(post -> CorePost.createPost(
                         post.journalist(),
@@ -30,5 +30,9 @@ public class CorePostSyncTxService {
                 .toList();
 
         corePostRepository.saveAll(corePosts);
+
+        return corePosts.stream()
+                .map(CorePost::getId)
+                .toList();
     }
 }

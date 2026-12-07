@@ -3,8 +3,7 @@ package com.dhoon.transfertracker.external.football.client;
 import com.dhoon.transfertracker.external.football.dto.response.ApiFootballPlayerTransfersResponse;
 import com.dhoon.transfertracker.external.football.exception.ApiFootballResponseException;
 import com.dhoon.transfertracker.external.football.exception.InvalidApiFootballResponseException;
-import com.dhoon.transfertracker.monitoring.ExternalApiMetrics;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import com.dhoon.transfertracker.etc.monitoring.ExternalApiMetrics;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -24,7 +23,6 @@ import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 
 import static org.assertj.core.api.Assertions.*;
-import static org.mockito.BDDMockito.*;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
 

@@ -5,7 +5,7 @@ import com.dhoon.transfertracker.external.openai.dto.response.CorePostGeneration
 import com.dhoon.transfertracker.external.openai.exception.InvalidGenerationPostRequestException;
 import com.dhoon.transfertracker.external.openai.exception.InvalidGenerationPostResponseException;
 import com.dhoon.transfertracker.external.openai.exception.OpenAiApiException;
-import com.dhoon.transfertracker.monitoring.ExternalApiMetrics;
+import com.dhoon.transfertracker.etc.monitoring.ExternalApiMetrics;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

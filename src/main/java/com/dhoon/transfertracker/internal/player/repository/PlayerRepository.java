@@ -1,6 +1,6 @@
 package com.dhoon.transfertracker.internal.player.repository;
 
-import com.dhoon.transfertracker.internal.mapping.EntityAliasGenerator;
+import com.dhoon.transfertracker.etc.mapping.EntityAliasGenerator;
 import com.dhoon.transfertracker.internal.player.domain.Player;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import org.springframework.data.domain.Pageable;

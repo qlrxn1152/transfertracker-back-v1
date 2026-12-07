@@ -3,7 +3,7 @@ package com.dhoon.transfertracker.external.football.client;
 import com.dhoon.transfertracker.external.football.dto.response.ApiFootballPlayerResponse;
 import com.dhoon.transfertracker.external.football.exception.ApiFootballResponseException;
 import com.dhoon.transfertracker.external.football.exception.InvalidApiFootballResponseException;
-import com.dhoon.transfertracker.monitoring.ExternalApiMetrics;
+import com.dhoon.transfertracker.etc.monitoring.ExternalApiMetrics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

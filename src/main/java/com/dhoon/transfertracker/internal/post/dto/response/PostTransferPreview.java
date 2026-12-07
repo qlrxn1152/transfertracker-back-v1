@@ -1,5 +1,6 @@
 package com.dhoon.transfertracker.internal.post.dto.response;
 
+import com.dhoon.transfertracker.etc.mapping.EntityNameNormalizer;
 import com.dhoon.transfertracker.internal.post.domain.Post;
 import com.dhoon.transfertracker.internal.post.domain.PostPlayer;
 import com.dhoon.transfertracker.internal.post.domain.PostTeam;
@@ -83,8 +84,8 @@ public record PostTransferPreview(
 
     private static TeamSummary enrichTeam(TeamSummary current, TeamSummary legacy) {
         if (current == null || legacy == null || legacy.teamId() == null || current.teamId() != null) return current;
-        var a = com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(current.teamName());
-        var b = com.dhoon.transfertracker.internal.mapping.EntityNameNormalizer.normalize(legacy.teamName());
+        var a = EntityNameNormalizer.normalize(current.teamName());
+        var b = EntityNameNormalizer.normalize(legacy.teamName());
         return !a.isBlank() && a.equals(b) ? legacy : current;
     }
 
