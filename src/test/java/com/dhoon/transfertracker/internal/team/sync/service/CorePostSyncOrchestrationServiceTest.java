@@ -3,7 +3,7 @@ package com.dhoon.transfertracker.internal.team.sync.service;
 import com.dhoon.transfertracker.external.x.exception.InvalidXUserPostResponseException;
 import com.dhoon.transfertracker.external.openai.exception.InvalidGenerationPostResponseException;
 import com.dhoon.transfertracker.internal.post.sync.dto.response.CollectedPost;
-import com.dhoon.transfertracker.internal.post.sync.dto.response.GeneratedCorePost;
+import com.dhoon.transfertracker.internal.post.sync.dto.response.GeneratedPost;
 import com.dhoon.transfertracker.internal.post.sync.service.PostCollectionService;
 import com.dhoon.transfertracker.internal.post.sync.service.PostGenerationService;
 import com.dhoon.transfertracker.internal.post.sync.service.PostSyncOrchestrationService;
@@ -55,7 +55,7 @@ class CorePostSyncOrchestrationServiceTest {
                 createCollectedPost("200")
         );
 
-        List<GeneratedCorePost> generatedPosts = List.of(
+        List<GeneratedPost> generatedPosts = List.of(
                 createGeneratedPost("100"),
                 createGeneratedPost("200")
         );
@@ -198,7 +198,7 @@ class CorePostSyncOrchestrationServiceTest {
                 createCollectedPost("100")
         );
 
-        List<GeneratedCorePost> generatedPosts = List.of(
+        List<GeneratedPost> generatedPosts = List.of(
                 createGeneratedPost("100")
         );
 
@@ -241,10 +241,10 @@ class CorePostSyncOrchestrationServiceTest {
     }
 
 
-    private GeneratedCorePost createGeneratedPost(
+    private GeneratedPost createGeneratedPost(
             String externalPostId
     ) {
-        return new GeneratedCorePost(
+        return new GeneratedPost(
                 JOURNALIST,
                 externalPostId,
                 "generated-content-" + externalPostId,

@@ -1,8 +1,8 @@
 package com.dhoon.transfertracker.internal.post.classification.service;
 
 import com.dhoon.transfertracker.external.openai.client.OpenAiClient;
-import com.dhoon.transfertracker.external.openai.dto.request.CorePostClassificationRequest;
-import com.dhoon.transfertracker.external.openai.dto.response.CorePostClassificationResponse;
+import com.dhoon.transfertracker.external.openai.dto.request.PostClassificationRequest;
+import com.dhoon.transfertracker.external.openai.dto.response.PostClassificationResponse;
 import com.dhoon.transfertracker.internal.post.classification.dto.ClassifiedPost;
 import com.dhoon.transfertracker.internal.post.domain.ClassificationStatus;
 import com.dhoon.transfertracker.internal.post.domain.Post;
@@ -20,15 +20,15 @@ public class PostClassificationOrchestrationService {
     private final OpenAiClient openAiClient;
 
     public void classifyPost(Long postId) {
-        Post post = txService.findCorePost(postId);
+        Post post = txService.findPost(postId);
 
         if (post.getClassificationStatus() == ClassificationStatus.COMPLETED) {
             return;
         }
 
         try {
-            CorePostClassificationRequest request = new CorePostClassificationRequest(post.getId(), post.getContent());
-            CorePostClassificationResponse response = openAiClient.classifyCorePost(request);
+            PostClassificationRequest request = new PostClassificationRequest(post.getId(), post.getContent());
+            PostClassificationResponse response = openAiClient.classifyPost(request);
 
             ClassifiedPost classifiedPost = classificationService.classify(response);
 

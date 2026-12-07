@@ -1,7 +1,7 @@
 package com.dhoon.transfertracker.internal.post.classification.service;
 
-import com.dhoon.transfertracker.external.openai.dto.response.CorePostClassificationResponse;
-import com.dhoon.transfertracker.external.openai.dto.response.CorePostClassificationResponse.PlayerInfo;
+import com.dhoon.transfertracker.external.openai.dto.response.PostClassificationResponse;
+import com.dhoon.transfertracker.external.openai.dto.response.PostClassificationResponse.PlayerInfo;
 import com.dhoon.transfertracker.internal.post.classification.dto.ClassifiedPost;
 import com.dhoon.transfertracker.internal.player.domain.Player;
 import com.dhoon.transfertracker.internal.player.repository.PlayerRepository;
@@ -29,7 +29,7 @@ public class PostClassificationService {
     private final PlayerRepository playerRepository;
 
 
-    public ClassifiedPost classify(CorePostClassificationResponse response) {
+    public ClassifiedPost classify(PostClassificationResponse response) {
         Long postId = response.postId();
 
         Set<Long> teamIds = response.teamNames().stream()

@@ -2,7 +2,7 @@ package com.dhoon.transfertracker.external.openai.dto.response;
 
 import java.util.List;
 
-public record CorePostClassificationResponse(
+public record PostClassificationResponse(
         Long postId,
         List<String> teamNames,
         List<PlayerInfo> playerInfos

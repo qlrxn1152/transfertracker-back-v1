@@ -1,8 +1,8 @@
 package com.dhoon.transfertracker.external.openai.client;
 
-import com.dhoon.transfertracker.external.openai.dto.request.CorePostClassificationRequest;
-import com.dhoon.transfertracker.external.openai.dto.response.CorePostClassificationResponse;
-import com.dhoon.transfertracker.external.openai.dto.response.CorePostClassificationResponse.PlayerInfo;
+import com.dhoon.transfertracker.external.openai.dto.request.PostClassificationRequest;
+import com.dhoon.transfertracker.external.openai.dto.response.PostClassificationResponse;
+import com.dhoon.transfertracker.external.openai.dto.response.PostClassificationResponse.PlayerInfo;
 import com.dhoon.transfertracker.external.openai.exception.InvalidClassificationPostRequestException;
 import com.dhoon.transfertracker.external.openai.exception.InvalidClassificationPostResponseException;
 import com.dhoon.transfertracker.external.openai.exception.OpenAiApiException;
@@ -92,8 +92,8 @@ class OpenAiClientClassificationTest {
     void classifyCorePostWithInvalidPostId(Long postId) {
 
         // given
-        CorePostClassificationRequest request =
-                new CorePostClassificationRequest(postId, CONTENT);
+        PostClassificationRequest request =
+                new PostClassificationRequest(postId, CONTENT);
 
         // when && then
         assertThatThrownBy(() -> openAiClient.classifyCorePost(request))
@@ -112,8 +112,8 @@ class OpenAiClientClassificationTest {
     void classifyCorePostWithInvalidContent(String content) {
 
         // given
-        CorePostClassificationRequest request =
-                new CorePostClassificationRequest(POST_ID, content);
+        PostClassificationRequest request =
+                new PostClassificationRequest(POST_ID, content);
 
         // when && then
         assertThatThrownBy(() -> openAiClient.classifyCorePost(request))
@@ -148,7 +148,7 @@ class OpenAiClientClassificationTest {
                 """);
 
         // when
-        CorePostClassificationResponse result =
+        PostClassificationResponse result =
                 openAiClient.classifyCorePost(createRequest());
 
         // then
@@ -183,7 +183,7 @@ class OpenAiClientClassificationTest {
                 """);
 
         // when
-        CorePostClassificationResponse result =
+        PostClassificationResponse result =
                 openAiClient.classifyCorePost(createRequest());
 
         // then
@@ -215,7 +215,7 @@ class OpenAiClientClassificationTest {
                 """);
 
         // when
-        CorePostClassificationResponse result =
+        PostClassificationResponse result =
                 openAiClient.classifyCorePost(createRequest());
 
         // then
@@ -244,7 +244,7 @@ class OpenAiClientClassificationTest {
                 """);
 
         // when
-        CorePostClassificationResponse result =
+        PostClassificationResponse result =
                 openAiClient.classifyCorePost(createRequest());
 
         // then
@@ -275,7 +275,7 @@ class OpenAiClientClassificationTest {
                 """);
 
         // when
-        CorePostClassificationResponse result =
+        PostClassificationResponse result =
                 openAiClient.classifyCorePost(createRequest());
 
         // then
@@ -469,7 +469,7 @@ class OpenAiClientClassificationTest {
                 """);
 
         // when
-        CorePostClassificationResponse result =
+        PostClassificationResponse result =
                 openAiClient.classifyCorePost(createRequest());
 
         // then
@@ -503,7 +503,7 @@ class OpenAiClientClassificationTest {
                 """);
 
         // when
-        CorePostClassificationResponse result =
+        PostClassificationResponse result =
                 openAiClient.classifyCorePost(createRequest());
 
         // then
@@ -533,7 +533,7 @@ class OpenAiClientClassificationTest {
                 """);
 
         // when
-        CorePostClassificationResponse result =
+        PostClassificationResponse result =
                 openAiClient.classifyCorePost(createRequest());
 
         // then
@@ -567,7 +567,7 @@ class OpenAiClientClassificationTest {
                 """);
 
         // when
-        CorePostClassificationResponse result =
+        PostClassificationResponse result =
                 openAiClient.classifyCorePost(createRequest());
 
         // then
@@ -607,7 +607,7 @@ class OpenAiClientClassificationTest {
                 """);
 
         // when
-        CorePostClassificationResponse result =
+        PostClassificationResponse result =
                 openAiClient.classifyCorePost(createRequest());
 
         // then
@@ -650,7 +650,7 @@ class OpenAiClientClassificationTest {
                 """);
 
         // when
-        CorePostClassificationResponse result =
+        PostClassificationResponse result =
                 openAiClient.classifyCorePost(createRequest());
 
         // then
@@ -807,8 +807,8 @@ class OpenAiClientClassificationTest {
     // Helper Methods
     // =========================================================
 
-    private CorePostClassificationRequest createRequest() {
-        return new CorePostClassificationRequest(
+    private PostClassificationRequest createRequest() {
+        return new PostClassificationRequest(
                 POST_ID,
                 CONTENT
         );

@@ -36,7 +36,7 @@ public class PostClassificationTxService {
     public void saveClassification(ClassifiedPost classifiedPost) {
         Long postId = classifiedPost.postId();
 
-        Post post = findCorePost(postId);
+        Post post = findPost(postId);
 
         if (post.getClassificationStatus() == ClassificationStatus.COMPLETED) {
             return;
@@ -60,12 +60,12 @@ public class PostClassificationTxService {
     }
 
     public void failClassification(Long postId) {
-        Post corePost = findCorePost(postId);
+        Post post = findPost(postId);
 
-        corePost.failClassification();
+        post.failClassification();
     }
 
-    public Post findCorePost(Long postId) {
+    public Post findPost(Long postId) {
         return postRepository.findById(postId)
                 .orElseThrow(NotFoundPostException::new);
     }

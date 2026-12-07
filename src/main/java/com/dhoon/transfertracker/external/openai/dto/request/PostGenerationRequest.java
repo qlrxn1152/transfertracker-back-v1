@@ -1,10 +1,8 @@
 package com.dhoon.transfertracker.external.openai.dto.request;
 
-import com.dhoon.transfertracker.internal.post.domain.Post;
-
 import java.util.List;
 
-public record CorePostGenerationRequest(
+public record PostGenerationRequest(
         List<Post> posts
 ) {
 

@@ -1,6 +1,6 @@
 package com.dhoon.transfertracker.internal.post.sync.service;
 
-import com.dhoon.transfertracker.internal.post.sync.dto.response.GeneratedCorePost;
+import com.dhoon.transfertracker.internal.post.sync.dto.response.GeneratedPost;
 import com.dhoon.transfertracker.internal.post.domain.Post;
 import com.dhoon.transfertracker.internal.post.repository.PostRepository;
 import lombok.RequiredArgsConstructor;
@@ -18,8 +18,8 @@ public class PostSyncTxService {
 
     private final PostRepository postRepository;
 
-    public List<Long> syncPost(List<GeneratedCorePost> generatedCorePost) {
-        List<Post> posts = generatedCorePost.stream()
+    public List<Long> syncPost(List<GeneratedPost> generatedPost) {
+        List<Post> posts = generatedPost.stream()
                 .map(post -> Post.createPost(
                         post.journalist(),
                         post.content(),

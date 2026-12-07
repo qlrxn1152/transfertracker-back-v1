@@ -1,7 +1,7 @@
 package com.dhoon.transfertracker.external.openai.client;
 
-import com.dhoon.transfertracker.external.openai.dto.request.CorePostGenerationRequest;
-import com.dhoon.transfertracker.external.openai.dto.response.CorePostGenerationResponse;
+import com.dhoon.transfertracker.external.openai.dto.request.PostGenerationRequest;
+import com.dhoon.transfertracker.external.openai.dto.response.PostGenerationResponse;
 import com.dhoon.transfertracker.external.openai.exception.InvalidGenerationPostRequestException;
 import com.dhoon.transfertracker.external.openai.exception.InvalidGenerationPostResponseException;
 import com.dhoon.transfertracker.external.openai.exception.OpenAiApiException;
@@ -80,7 +80,7 @@ class OpenAiClientNewTest {
     @DisplayName("요청 게시물 목록이 null이면 예외가 발생한다")
     void generateCorePostWithNullPosts() {
         assertInvalidRequest(
-                new CorePostGenerationRequest(null)
+                new PostGenerationRequest(null)
         );
     }
 
@@ -89,7 +89,7 @@ class OpenAiClientNewTest {
     @DisplayName("요청 게시물 목록이 비어 있으면 예외가 발생한다")
     void generateCorePostWithEmptyPosts() {
         assertInvalidRequest(
-                new CorePostGenerationRequest(List.of())
+                new PostGenerationRequest(List.of())
         );
     }
 
@@ -98,8 +98,8 @@ class OpenAiClientNewTest {
     @DisplayName("요청 게시물에 null 객체가 포함되면 예외가 발생한다")
     void generateCorePostWithNullPost() {
 
-        CorePostGenerationRequest request =
-                new CorePostGenerationRequest(
+        PostGenerationRequest request =
+                new PostGenerationRequest(
                         Arrays.asList(createRequestPost("100"), null)
                 );
 
@@ -113,10 +113,10 @@ class OpenAiClientNewTest {
     @DisplayName("요청 게시물 ID가 유효하지 않으면 예외가 발생한다")
     void generateCorePostWithInvalidId(String externalPostId) {
 
-        CorePostGenerationRequest request =
-                new CorePostGenerationRequest(
+        PostGenerationRequest request =
+                new PostGenerationRequest(
                         List.of(
-                                new CorePostGenerationRequest.Post(
+                                new PostGenerationRequest.Post(
                                         externalPostId,
                                         "Fabrizio Romano",
                                         "Chelsea transfer news"
@@ -136,10 +136,10 @@ class OpenAiClientNewTest {
             String journalistName
     ) {
 
-        CorePostGenerationRequest request =
-                new CorePostGenerationRequest(
+        PostGenerationRequest request =
+                new PostGenerationRequest(
                         List.of(
-                                new CorePostGenerationRequest.Post(
+                                new PostGenerationRequest.Post(
                                         "100",
                                         journalistName,
                                         "Chelsea transfer news"
@@ -157,10 +157,10 @@ class OpenAiClientNewTest {
     @DisplayName("요청 게시물 내용이 유효하지 않으면 예외가 발생한다")
     void generateCorePostWithInvalidContent(String content) {
 
-        CorePostGenerationRequest request =
-                new CorePostGenerationRequest(
+        PostGenerationRequest request =
+                new PostGenerationRequest(
                         List.of(
-                                new CorePostGenerationRequest.Post(
+                                new PostGenerationRequest.Post(
                                         "100",
                                         "Fabrizio Romano",
                                         content
@@ -176,7 +176,7 @@ class OpenAiClientNewTest {
     @DisplayName("요청 게시물 ID가 중복되면 예외가 발생한다")
     void generateCorePostWithDuplicateRequestIds() {
 
-        CorePostGenerationRequest request =
+        PostGenerationRequest request =
                 createRequest("100", "100");
 
         assertInvalidRequest(request);
@@ -194,7 +194,7 @@ class OpenAiClientNewTest {
         // given
         stubGeneratedResponse(validPost("100"));
 
-        CorePostGenerationRequest request =
+        PostGenerationRequest request =
                 createRequest("100");
 
         // when
@@ -249,13 +249,13 @@ class OpenAiClientNewTest {
                 """);
 
         // when
-        CorePostGenerationResponse result =
+        PostGenerationResponse result =
                 openAiClient.generateCorePost(createRequest("100"));
 
         // then
         assertThat(result.posts()).hasSize(1);
 
-        CorePostGenerationResponse.Post post =
+        PostGenerationResponse.Post post =
                 result.posts().getFirst();
 
         assertThat(post.externalPostId()).isEqualTo("100");
@@ -279,14 +279,14 @@ class OpenAiClientNewTest {
         );
 
         // when
-        CorePostGenerationResponse result =
+        PostGenerationResponse result =
                 openAiClient.generateCorePost(
                         createRequest("100", "200", "300")
                 );
 
         // then
         assertThat(result.posts())
-                .extracting(CorePostGenerationResponse.Post::externalPostId)
+                .extracting(PostGenerationResponse.Post::externalPostId)
                 .containsExactlyInAnyOrder("100", "200", "300");
     }
 
@@ -435,12 +435,12 @@ class OpenAiClientNewTest {
         );
 
         // when
-        CorePostGenerationResponse result =
+        PostGenerationResponse result =
                 openAiClient.generateCorePost(createRequest("100"));
 
         // then
         assertThat(result.posts())
-                .extracting(CorePostGenerationResponse.Post::externalPostId)
+                .extracting(PostGenerationResponse.Post::externalPostId)
                 .containsExactly("100");
     }
 
@@ -453,14 +453,14 @@ class OpenAiClientNewTest {
         stubGeneratedResponse(validPost("100"));
 
         // when
-        CorePostGenerationResponse result =
+        PostGenerationResponse result =
                 openAiClient.generateCorePost(
                         createRequest("100", "200", "300")
                 );
 
         // then
         assertThat(result.posts())
-                .extracting(CorePostGenerationResponse.Post::externalPostId)
+                .extracting(PostGenerationResponse.Post::externalPostId)
                 .containsExactly("100");
     }
 
@@ -505,14 +505,14 @@ class OpenAiClientNewTest {
         );
 
         // when
-        CorePostGenerationResponse result =
+        PostGenerationResponse result =
                 openAiClient.generateCorePost(
                         createRequest("100", "200")
                 );
 
         // then
         assertThat(result.posts())
-                .extracting(CorePostGenerationResponse.Post::externalPostId)
+                .extracting(PostGenerationResponse.Post::externalPostId)
                 .containsExactly("100");
     }
 
@@ -536,7 +536,7 @@ class OpenAiClientNewTest {
                 """);
 
         // when
-        CorePostGenerationResponse result =
+        PostGenerationResponse result =
                 openAiClient.generateCorePost(createRequest("100"));
 
         // then
@@ -561,13 +561,13 @@ class OpenAiClientNewTest {
                 """);
 
         // when
-        CorePostGenerationResponse result =
+        PostGenerationResponse result =
                 openAiClient.generateCorePost(createRequest("100"));
 
         // then
         assertThat(result.posts()).hasSize(1);
 
-        CorePostGenerationResponse.Post post =
+        PostGenerationResponse.Post post =
                 result.posts().getFirst();
 
         assertThat(post.newsworthy()).isFalse();
@@ -695,7 +695,7 @@ class OpenAiClientNewTest {
         );
 
         // when
-        CorePostGenerationResponse result =
+        PostGenerationResponse result =
                 openAiClient.generateCorePost(createRequest("100"));
 
         // then
@@ -734,14 +734,14 @@ class OpenAiClientNewTest {
         );
 
         // when
-        CorePostGenerationResponse result =
+        PostGenerationResponse result =
                 openAiClient.generateCorePost(
                         createRequest("100", "200")
                 );
 
         // then
         assertThat(result.posts())
-                .extracting(CorePostGenerationResponse.Post::externalPostId)
+                .extracting(PostGenerationResponse.Post::externalPostId)
                 .containsExactly("200");
     }
 
@@ -758,14 +758,14 @@ class OpenAiClientNewTest {
         );
 
         // when
-        CorePostGenerationResponse result =
+        PostGenerationResponse result =
                 openAiClient.generateCorePost(
                         createRequest("100", "200")
                 );
 
         // then
         assertThat(result.posts())
-                .extracting(CorePostGenerationResponse.Post::externalPostId)
+                .extracting(PostGenerationResponse.Post::externalPostId)
                 .containsExactly("200");
     }
 
@@ -782,14 +782,14 @@ class OpenAiClientNewTest {
         );
 
         // when
-        CorePostGenerationResponse result =
+        PostGenerationResponse result =
                 openAiClient.generateCorePost(
                         createRequest("100", "200")
                 );
 
         // then
         assertThat(result.posts())
-                .extracting(CorePostGenerationResponse.Post::externalPostId)
+                .extracting(PostGenerationResponse.Post::externalPostId)
                 .containsExactly("200");
     }
 
@@ -807,14 +807,14 @@ class OpenAiClientNewTest {
         );
 
         // when
-        CorePostGenerationResponse result =
+        PostGenerationResponse result =
                 openAiClient.generateCorePost(
                         createRequest("100", "200")
                 );
 
         // then
         assertThat(result.posts())
-                .extracting(CorePostGenerationResponse.Post::externalPostId)
+                .extracting(PostGenerationResponse.Post::externalPostId)
                 .containsExactly("200");
     }
 
@@ -851,7 +851,7 @@ class OpenAiClientNewTest {
         );
 
         // when
-        CorePostGenerationResponse result =
+        PostGenerationResponse result =
                 openAiClient.generateCorePost(
                         createRequest(
                                 "100",
@@ -864,7 +864,7 @@ class OpenAiClientNewTest {
 
         // then
         assertThat(result.posts())
-                .extracting(CorePostGenerationResponse.Post::externalPostId)
+                .extracting(PostGenerationResponse.Post::externalPostId)
                 .containsExactlyInAnyOrder("100", "500");
     }
 
@@ -895,7 +895,7 @@ class OpenAiClientNewTest {
         stubGeneratedResponse(validPost("100"));
 
         // when
-        CorePostGenerationResponse result =
+        PostGenerationResponse result =
                 openAiClient.generateCorePost(createRequest("100"));
 
         // then
@@ -934,21 +934,21 @@ class OpenAiClientNewTest {
     // Test Fixture
     // ==================================================
 
-    private CorePostGenerationRequest createRequest(String... ids) {
+    private PostGenerationRequest createRequest(String... ids) {
 
-        List<CorePostGenerationRequest.Post> posts =
+        List<PostGenerationRequest.Post> posts =
                 Arrays.stream(ids)
                         .map(this::createRequestPost)
                         .toList();
 
-        return new CorePostGenerationRequest(posts);
+        return new PostGenerationRequest(posts);
     }
 
 
-    private CorePostGenerationRequest.Post createRequestPost(
+    private PostGenerationRequest.Post createRequestPost(
             String externalPostId
     ) {
-        return new CorePostGenerationRequest.Post(
+        return new PostGenerationRequest.Post(
                 externalPostId,
                 "Fabrizio Romano",
                 "content-" + externalPostId
@@ -970,7 +970,7 @@ class OpenAiClientNewTest {
     ) {
 
         return objectMapper.writeValueAsString(
-                new CorePostGenerationResponse.Post(
+                new PostGenerationResponse.Post(
                         externalPostId,
                         true,
                         true,
@@ -1046,7 +1046,7 @@ class OpenAiClientNewTest {
 
 
     private void assertInvalidRequest(
-            CorePostGenerationRequest request
+            PostGenerationRequest request
     ) {
 
         assertThatThrownBy(() ->
@@ -1063,7 +1063,7 @@ class OpenAiClientNewTest {
 
 
     private void assertInvalidResponse(
-            CorePostGenerationRequest request
+            PostGenerationRequest request
     ) {
 
         assertThatThrownBy(() ->
@@ -1089,13 +1089,13 @@ class OpenAiClientNewTest {
                 invalidPost
         );
 
-        CorePostGenerationResponse result =
+        PostGenerationResponse result =
                 openAiClient.generateCorePost(
                         createRequest("100", "200")
                 );
 
         assertThat(result.posts())
-                .extracting(CorePostGenerationResponse.Post::externalPostId)
+                .extracting(PostGenerationResponse.Post::externalPostId)
                 .containsExactly("100");
     }
 }
