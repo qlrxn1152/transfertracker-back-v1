@@ -11,7 +11,7 @@ import tools.jackson.databind.ObjectMapper;
 @Slf4j
 @RequiredArgsConstructor
 public class PostClassificationProducer {
-    private static final String TOPIC = "post.classification.v1";
+    private static final String TOPIC = "post.classification.v2";
 
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final ObjectMapper objectMapper;

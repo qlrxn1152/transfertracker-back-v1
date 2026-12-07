@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -41,7 +42,7 @@ public class PostClassificationRecoveryScheduler {
     private final PostClassificationProducer classificationProducer;
 
 
-
+    @Scheduled(fixedDelayString = "${app.post.classification.recovery.fixed-delay:600000}")
     public void recoverClassification() {
         Instant cutoff = Instant.now().minus(RECOVERY_DELAY);
 

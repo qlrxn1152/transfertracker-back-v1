@@ -17,7 +17,7 @@ public class PostClassificationConsumer {
     private final PostClassificationOrchestrationService orchestrationService;
 
     @KafkaListener(
-            topics = "post.classification.v1",
+            topics = "post.classification.v2",
             groupId = "post-classification-group"
     )
     public void consume(String message) {
