@@ -3,7 +3,6 @@ package com.dhoon.transfertracker.internal.team.query.service.impl;
 import com.dhoon.transfertracker.global.exception.InvalidPageException;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.domain.TeamCollectionLeague;
-import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamDetailResponseDto;
 import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamItemResponseDto;
 import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamsResponseDto;
 import com.dhoon.transfertracker.internal.team.exception.InvalidLeagueCodeValueException;
@@ -40,14 +39,14 @@ public class TeamQueryOrchestrationService {
         return txService.getLeagueTeams(leagueCode);
     }
 
-    public TeamDetailResponseDto getTeamInfo(Long teamId, int page) {
-        validateTeamId(teamId);
-        validatePage(page);
-
-        Pageable pageable = PageRequest.of(page, 20);
-
-        return txService.getTeamInfo(teamId, pageable);
-    }
+//    public TeamDetailResponseDto getTeamInfo(Long teamId, int page) {
+//        validateTeamId(teamId);
+//        validatePage(page);
+//
+//        Pageable pageable = PageRequest.of(page, 20);
+//
+//        return txService.getTeamInfo(teamId, pageable);
+//    }
 
     public TeamsResponseDto getCollectionLeagueTeams(
             TeamCollectionLeague leagueCode

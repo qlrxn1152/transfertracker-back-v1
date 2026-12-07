@@ -1,7 +1,9 @@
 package com.dhoon.transfertracker.internal.post.exception;
 
-public class NotFoundPostException extends RuntimeException {
+import com.dhoon.transfertracker.global.exception.BusinessException;
+
+public class NotFoundPostException extends BusinessException {
     public NotFoundPostException() {
-        super("존재하지 않는 게시물입니다.");
+        super(PostErrorCode.NOT_FOUND_POST);
     }
 }

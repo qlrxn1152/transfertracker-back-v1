@@ -13,6 +13,7 @@ import com.dhoon.transfertracker.internal.notification.repository.MemberFcmToken
 import com.dhoon.transfertracker.internal.post.domain.Post;
 import com.dhoon.transfertracker.internal.post.domain.PostJournalist;
 import com.dhoon.transfertracker.internal.post.domain.PostTeam;
+import com.dhoon.transfertracker.internal.post.etc.notification.PostMemberNotificationService;
 import com.dhoon.transfertracker.internal.post.repository.PostPlayerRepository;
 import com.dhoon.transfertracker.internal.post.repository.PostRepository;
 import com.dhoon.transfertracker.internal.post.repository.PostTeamRepository;

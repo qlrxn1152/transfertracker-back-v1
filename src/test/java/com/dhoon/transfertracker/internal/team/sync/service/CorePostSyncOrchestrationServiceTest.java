@@ -2,12 +2,12 @@ package com.dhoon.transfertracker.internal.team.sync.service;
 
 import com.dhoon.transfertracker.external.x.exception.InvalidXUserPostResponseException;
 import com.dhoon.transfertracker.external.openai.exception.InvalidGenerationPostResponseException;
-import com.dhoon.transfertracker.internal.core.sync.dto.response.CollectedPost;
-import com.dhoon.transfertracker.internal.core.sync.dto.response.GeneratedCorePost;
-import com.dhoon.transfertracker.internal.core.sync.service.CorePostCollectionService;
-import com.dhoon.transfertracker.internal.core.sync.service.CorePostGenerationService;
-import com.dhoon.transfertracker.internal.core.sync.service.CorePostSyncOrchestrationService;
-import com.dhoon.transfertracker.internal.core.sync.service.CorePostSyncTxService;
+import com.dhoon.transfertracker.internal.post.sync.dto.response.CollectedPost;
+import com.dhoon.transfertracker.internal.post.sync.dto.response.GeneratedCorePost;
+import com.dhoon.transfertracker.internal.post.sync.service.PostCollectionService;
+import com.dhoon.transfertracker.internal.post.sync.service.PostGenerationService;
+import com.dhoon.transfertracker.internal.post.sync.service.PostSyncOrchestrationService;
+import com.dhoon.transfertracker.internal.post.sync.service.PostSyncTxService;
 import com.dhoon.transfertracker.internal.post.domain.PostJournalist;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,16 +28,16 @@ import static org.mockito.Mockito.*;
 class CorePostSyncOrchestrationServiceTest {
 
     @Mock
-    private CorePostCollectionService collectionService;
+    private PostCollectionService collectionService;
 
     @Mock
-    private CorePostGenerationService generationService;
+    private PostGenerationService generationService;
 
     @Mock
-    private CorePostSyncTxService corePostSyncTxService;
+    private PostSyncTxService corePostSyncTxService;
 
     @InjectMocks
-    private CorePostSyncOrchestrationService orchestrationService;
+    private PostSyncOrchestrationService orchestrationService;
 
     private static final PostJournalist JOURNALIST =
             PostJournalist.FABRIZIO_ROMANO;

@@ -3,13 +3,10 @@ package com.dhoon.transfertracker.internal.post.service;
 import com.dhoon.transfertracker.TransferTrackerApplication;
 import com.dhoon.transfertracker.internal.player.domain.Player;
 import com.dhoon.transfertracker.internal.post.domain.*;
-import com.dhoon.transfertracker.internal.post.dto.response.PostTransferPreview;
-import com.dhoon.transfertracker.internal.post.query.service.PostQueryService;
-import com.dhoon.transfertracker.internal.post.query.service.PostQueryTxService;
-import com.dhoon.transfertracker.internal.post.record.TeamAssignPostResult;
+import com.dhoon.transfertracker.internal.post.etc.record.PostNewsAnalysis;
+import com.dhoon.transfertracker.internal.post.etc.record.TeamAssignPostResult;
 import com.dhoon.transfertracker.internal.post.repository.PostRepository;
 import org.springframework.data.domain.PageRequest;
-import com.dhoon.transfertracker.internal.post.sync.service.PostSaveTxService;
 import com.dhoon.transfertracker.internal.team.domain.Team;
 import jakarta.persistence.EntityManager;
 import org.hibernate.SessionFactory;
@@ -294,9 +291,9 @@ class PostTransferPreviewIntegrationTest {
         var article = "Alpha Player may join Origin FC. Beta Player may join Destination FC.";
         var p = Post.createPost(PostJournalist.FABRIZIO_ROMANO, article, "multi-context", true);
         em.persist(p); em.flush();
-        var analysis = new com.dhoon.transfertracker.internal.post.record.PostNewsAnalysis(p.getId(), "TRANSFER_INTEREST", List.of(
-                new com.dhoon.transfertracker.internal.post.record.PostNewsAnalysis.Context("Alpha Player", null, null, "Origin FC", "INTEREST", "Alpha Player may join Origin FC."),
-                new com.dhoon.transfertracker.internal.post.record.PostNewsAnalysis.Context("Beta Player", null, null, "Destination FC", "INTEREST", "Beta Player may join Destination FC.")));
+        var analysis = new PostNewsAnalysis(p.getId(), "TRANSFER_INTEREST", List.of(
+                new PostNewsAnalysis.Context("Alpha Player", null, null, "Origin FC", "INTEREST", "Alpha Player may join Origin FC."),
+                new PostNewsAnalysis.Context("Beta Player", null, null, "Destination FC", "INTEREST", "Beta Player may join Destination FC.")));
         assertThat(news.store(p.getId(), article, analysis)).isTrue();
         assertThat(news.store(p.getId(), article, analysis)).isFalse();
         em.flush(); em.clear();
@@ -311,8 +308,8 @@ class PostTransferPreviewIntegrationTest {
     void independentAnalysisRejectsFabricatedArticleEvidence() {
         var p = post("fabricated-evidence", true);
         em.flush();
-        var analysis = new com.dhoon.transfertracker.internal.post.record.PostNewsAnalysis(p.getId(), "PLAYER_TRANSFER", List.of(
-                new com.dhoon.transfertracker.internal.post.record.PostNewsAnalysis.Context("Preview Player", null, null, "Unknown FC", "OFFICIAL", "A fabricated quote")));
+        var analysis = new PostNewsAnalysis(p.getId(), "PLAYER_TRANSFER", List.of(
+                new PostNewsAnalysis.Context("Preview Player", null, null, "Unknown FC", "OFFICIAL", "A fabricated quote")));
         assertThat(news.store(p.getId(), p.getContent(), analysis)).isFalse();
         assertThat(p.getContextAnalysisStatus()).isEqualTo("FAILED");
     }

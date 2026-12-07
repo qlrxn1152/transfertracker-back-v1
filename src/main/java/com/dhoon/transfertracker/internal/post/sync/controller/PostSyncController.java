@@ -1,27 +1,24 @@
 package com.dhoon.transfertracker.internal.post.sync.controller;
 
+import com.dhoon.transfertracker.internal.post.sync.service.PostSyncOrchestrationService;
 import com.dhoon.transfertracker.internal.post.domain.PostJournalist;
-import com.dhoon.transfertracker.internal.post.sync.service.PostSaveOrchestrationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @Slf4j
 @RequiredArgsConstructor
+@RequestMapping("/api/admin/sync/post")
 public class PostSyncController {
 
-    private final PostSaveOrchestrationService postOrchService;
+    private final PostSyncOrchestrationService orchestrationService;
 
-    @PostMapping("/external/api/posts/{journalist}")
-    public ResponseEntity<String> savePosts(@PathVariable PostJournalist journalist) {
-        String response = postOrchService.syncPosts(journalist);
+    @PostMapping("/{journalist}")
+    public ResponseEntity<Void> syncPosts(@PathVariable PostJournalist journalist) {
+        orchestrationService.syncPost(journalist);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return ResponseEntity.noContent().build();
     }
-
 }

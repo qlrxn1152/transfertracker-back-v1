@@ -1,6 +1,5 @@
 package com.dhoon.transfertracker.internal.post.sync.service;
 
-import com.dhoon.transfertracker.internal.post.record.TransferCandidateReview.*;
 import org.junit.jupiter.api.Test;
 import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;

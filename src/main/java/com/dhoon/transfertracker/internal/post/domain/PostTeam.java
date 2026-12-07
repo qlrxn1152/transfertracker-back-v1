@@ -36,20 +36,26 @@ public class PostTeam {
     @JoinColumn(name = "post_id", nullable = false)
     private Post post;
 
-    @Column(name = "created_at", nullable = false)
-    private LocalDateTime createdAt;
-
     @Column(name = "post_created_at", nullable = false, updatable = false)
-    private LocalDateTime postCreatedAt;
+    private Instant postCreatedAt;
+
 
     public static PostTeam postAssignTeam(Team team, Post post) {
         return new PostTeam(team, post);
     }
 
     private PostTeam(Team team, Post post) {
+
+        if (post == null) {
+            throw new IllegalArgumentException("올바르지 않은 post 값입니다.");
+        }
+
+        if (team == null) {
+            throw new IllegalArgumentException("올바르지 않은 team 값입니다.");
+        }
+
         this.team = team;
         this.post = post;
-        this.createdAt = LocalDateTime.now();
         this.postCreatedAt = post.getContentCreatedAt();
     }
 }

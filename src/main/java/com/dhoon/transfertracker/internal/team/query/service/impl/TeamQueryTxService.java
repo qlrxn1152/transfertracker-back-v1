@@ -3,7 +3,6 @@ package com.dhoon.transfertracker.internal.team.query.service.impl;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.domain.TeamCollectionLeague;
 import com.dhoon.transfertracker.internal.team.domain.Team;
-import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamDetailResponseDto;
 import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamItemResponseDto;
 import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamSummaryResponseDto;
 import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamsResponseDto;
@@ -12,8 +11,6 @@ import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
 import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.TeamPlayerItemResponseDto;
 import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.TeamPlayersResponseDto;
 import com.dhoon.transfertracker.internal.teamplayer.repository.TeamPlayerRepository;
-import com.dhoon.transfertracker.internal.post.dto.response.PostItemResponseDto;
-import com.dhoon.transfertracker.internal.post.dto.response.PostsResponseDto;
 import com.dhoon.transfertracker.internal.post.repository.PostTeamRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -73,15 +70,15 @@ public class TeamQueryTxService {
 
 
 
-    public TeamDetailResponseDto getTeamInfo(Long teamId, Pageable pageable) {
-        validatePageable(pageable);
-
-        TeamSummaryResponseDto teamDetail = getTeamDetail(teamId);
-        TeamPlayersResponseDto teamPlayerDetail = getTeamPlayersDetail(teamId);
-        PostsResponseDto teamPostsDetail = getTeamPostsDetail(teamId, pageable);
-
-        return TeamDetailResponseDto.of(teamDetail, teamPlayerDetail, teamPostsDetail);
-    }
+//    public TeamDetailResponseDto getTeamInfo(Long teamId, Pageable pageable) {
+//        validatePageable(pageable);
+//
+//        TeamSummaryResponseDto teamDetail = getTeamDetail(teamId);
+//        TeamPlayersResponseDto teamPlayerDetail = getTeamPlayersDetail(teamId);
+//        PostsResponseDto teamPostsDetail = getTeamPostsDetail(teamId, pageable);
+//
+//        return TeamDetailResponseDto.of(teamDetail, teamPlayerDetail, teamPostsDetail);
+//    }
 
     // ==================================================================== //
 
@@ -102,12 +99,12 @@ public class TeamQueryTxService {
         return TeamPlayersResponseDto.of(playersData);
     }
 
-    private PostsResponseDto getTeamPostsDetail(Long teamId, Pageable pageable) {
-        Page<PostItemResponseDto> postPage = postTeamRepository.findAllByTeamId(teamId, pageable)
-                .map(PostItemResponseDto::createTeamPost);
-
-        return PostsResponseDto.of(postPage);
-    }
+//    private PostsResponseDto getTeamPostsDetail(Long teamId, Pageable pageable) {
+//        Page<PostItemResponseDto> postPage = postTeamRepository.findAllByTeamId(teamId, pageable)
+//                .map(PostItemResponseDto::createTeamPost);
+//
+//        return PostsResponseDto.of(postPage);
+//    }
 
 
     // ==========================

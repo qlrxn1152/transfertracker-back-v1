@@ -2,8 +2,8 @@ package com.dhoon.transfertracker.internal.post.sync.service;
 
 import com.dhoon.transfertracker.external.openai.client.OpenAiClient;
 import com.dhoon.transfertracker.internal.post.domain.Post;
-import com.dhoon.transfertracker.internal.post.record.TeamAssignPostResult;
-import com.dhoon.transfertracker.internal.post.record.TeamAssignPostsResult;
+import com.dhoon.transfertracker.internal.post.etc.record.TeamAssignPostResult;
+import com.dhoon.transfertracker.internal.post.etc.record.TeamAssignPostsResult;
 import com.dhoon.transfertracker.internal.post.repository.PostRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

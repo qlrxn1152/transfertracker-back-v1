@@ -1,12 +1,12 @@
 package com.dhoon.transfertracker.internal.post.domain;
 
+import com.dhoon.transfertracker.internal.post.exception.InvalidPostException;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
 
 @Entity
 @Getter
@@ -18,7 +18,8 @@ import java.time.LocalDateTime;
         },
         indexes = {
                 @Index(name = "idx_post_related", columnList = "is_transfer_related"),
-                @Index(name = "idx_post_content_created_at", columnList = "content_created_at")
+                @Index(name = "idx_post_content_created_at", columnList = "content_created_at"),
+                @Index(name = "idx_post_classification_status", columnList = "classification_status")
         }
 )
 public class Post {
@@ -34,94 +35,82 @@ public class Post {
     @Column(name = "content", nullable = false, columnDefinition = "TEXT")
     private String content;
 
-    @Column(name = "external_post_id", nullable = false, unique = true)
+    @Column(name = "external_post_id", nullable = false)
     private String externalPostId;
 
     @Column(name = "content_created_at", nullable = false)
-    private LocalDateTime contentCreatedAt;
+    private Instant contentCreatedAt;
 
     @Column(name = "is_transfer_related", nullable = false)
     private boolean transferRelated;
 
-
-
-    // =============================================== //
+    @Column(name = "external_post_created_at", nullable = false)
+    private Instant externalPostCreatedAt;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "news_type", length = 32)
-    private PostNewsType newsType;
+    @Column(name = "classification_status", nullable = false)
+    private ClassificationStatus classificationStatus;
 
-    @Column(name = "context_analysis_status", length = 24)
-    private String contextAnalysisStatus;
 
-    public void recordNewsAnalysis(PostNewsType type, String status) {
-        this.newsType = type;
-        this.contextAnalysisStatus = status;
+    public static Post createPost(PostJournalist journalist, String content, String externalPostId, Instant externalPostCreatedAt, boolean transferRelated) {
+        return new Post(journalist, content, externalPostId, externalPostCreatedAt, transferRelated);
     }
 
+    private Post(PostJournalist journalist, String content, String externalPostId, Instant externalPostCreatedAt, boolean transferRelated) {
+        Instant now = Instant.now();
 
+        validate(journalist, content, externalPostId, externalPostCreatedAt, now);
 
-
-    @Column(name = "transfer_player_id")
-    private Long transferPlayerId;
-
-    @Column(name = "transfer_from_team_id")
-    private Long transferFromTeamId;
-
-    @Column(name = "transfer_to_team_id")
-    private Long transferToTeamId;
-
-    @Column(name = "transfer_stage", length = 32)
-    private String transferStage;
-
-    @Column(name = "transfer_player_name", length = 255)
-    private String transferPlayerName;
-
-    @Column(name = "transfer_from_team_name", length = 255)
-    private String transferFromTeamName;
-
-    @Column(name = "transfer_to_team_name", length = 255)
-    private String transferToTeamName;
-
-    public void assignTransferPreview(Long playerId, Long fromTeamId, Long toTeamId, String stage) {
-        assignTransferPreview(playerId, fromTeamId, toTeamId, stage, null, null, null);
-    }
-
-    public void assignTransferPreview(Long playerId, Long fromTeamId, Long toTeamId, String stage,
-                                      String playerName, String fromName, String toName) {
-        if (!transferRelated) return;
-        this.transferPlayerId = playerId;
-        this.transferFromTeamId = fromTeamId;
-        this.transferToTeamId = java.util.Objects.equals(fromTeamId, toTeamId) ? null : toTeamId;
-        this.transferStage = stage;
-        this.transferPlayerName = playerName;
-        this.transferFromTeamName = fromName;
-        this.transferToTeamName = toName;
-    }
-
-    public static Post createPost(PostJournalist journalist, String content, String externalPostId, boolean transferRelated) {
-        return new Post(journalist, content, externalPostId, transferRelated);
-    }
-
-    public void translate(String content) {
-        this.content = content;
-    }
-
-
-
-
-
-    private Post(
-            PostJournalist journalist,
-            String content,
-            String externalPostId,
-            boolean transferRelated
-    ) {
         this.journalist = journalist;
         this.content = content;
         this.externalPostId = externalPostId;
         this.transferRelated = transferRelated;
-        this.contentCreatedAt = LocalDateTime.now();
+
+        this.classificationStatus = ClassificationStatus.PENDING;
+        this.externalPostCreatedAt = externalPostCreatedAt;
+        this.contentCreatedAt = now;
     }
+
+    private static void validate(PostJournalist journalist, String content, String externalPostId, Instant externalPostCreatedAt, Instant now) {
+        if (journalist == null) {
+            throw new InvalidPostException("기자는 null 일수 없습니다.");
+        }
+
+        validateString(content, "Content");
+        validateString(externalPostId, "ExternalPostId");
+
+        if (externalPostCreatedAt == null || externalPostCreatedAt.isAfter(now)) {
+            throw new InvalidPostException("외부 게시물 생성일이 올바르지 않습니다.");
+        }
+    }
+
+    private static void validateString(String str, String fieldName) {
+        if ( str == null || str.isBlank() || str.strip().equalsIgnoreCase("null")) {
+            throw new InvalidPostException(fieldName + " 값이 올바르지 않습니다.");
+        }
+    }
+
+    public void completeClassification(){
+        this.classificationStatus = ClassificationStatus.COMPLETED;
+    }
+
+    public void failClassification(){
+
+        if ( classificationStatus == ClassificationStatus.COMPLETED) {
+            return;
+        }
+
+        this.classificationStatus = ClassificationStatus.FAILED;
+    }
+
+    public void retryClassification(){
+        if ( classificationStatus == ClassificationStatus.COMPLETED) {
+            return;
+        }
+        this.classificationStatus = ClassificationStatus.PENDING;
+    }
+
+
+
 
 }

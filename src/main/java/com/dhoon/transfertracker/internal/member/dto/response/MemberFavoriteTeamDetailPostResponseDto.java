@@ -22,7 +22,6 @@ public class MemberFavoriteTeamDetailPostResponseDto {
     private Long postId;
     private String postContent;
     private String postPhotoUrl;
-    private LocalDateTime contentCreatedAt;
 
     private PostJournalist sourcer;
 
@@ -34,7 +33,6 @@ public class MemberFavoriteTeamDetailPostResponseDto {
                 postTeam.getPost().getId(),
                 postTeam.getPost().getContent(),
                 null,
-                postTeam.getPost().getContentCreatedAt(),
                 postTeam.getPost().getJournalist()
         );
     }

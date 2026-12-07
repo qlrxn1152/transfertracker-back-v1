@@ -1,7 +1,6 @@
 package com.dhoon.transfertracker.external.production.scheduler;
 
 import com.dhoon.transfertracker.internal.post.domain.PostJournalist;
-import com.dhoon.transfertracker.internal.post.sync.service.PostSaveOrchestrationService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;

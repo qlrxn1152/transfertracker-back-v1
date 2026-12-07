@@ -1,7 +1,9 @@
 package com.dhoon.transfertracker.internal.post.exception;
 
-public class InvalidPostIdException extends RuntimeException {
+import com.dhoon.transfertracker.global.exception.BusinessException;
+
+public class InvalidPostIdException extends BusinessException {
     public InvalidPostIdException() {
-        super("게시물 ID를 확인해 주세요.");
+        super(PostErrorCode.INVALID_POST_ID);
     }
 }

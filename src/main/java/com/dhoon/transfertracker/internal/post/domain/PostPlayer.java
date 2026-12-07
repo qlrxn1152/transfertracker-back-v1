@@ -37,12 +37,8 @@ public class PostPlayer {
     @JoinColumn(name = "post_id", nullable = false)
     private Post post;
 
-    @Column(name = "created_at", nullable = false)
-    private LocalDateTime createdAt;
-
     @Column(name = "post_created_at", nullable = false, updatable = false)
-    private LocalDateTime postCreatedAt;
-
+    private Instant postCreatedAt;
 
 
     public static PostPlayer postAssignPlayer(Player player, Post post) {
@@ -52,9 +48,18 @@ public class PostPlayer {
 
 
     private PostPlayer(Player player, Post post) {
+        if (post == null) {
+            throw new IllegalArgumentException("올바르지 않은 post 값입니다.");
+        }
+
+        if (player == null) {
+            throw new IllegalArgumentException("올바르지 않은 player 값입니다.");
+        }
+
+
+
         this.player = player;
         this.post = post;
-        this.createdAt = LocalDateTime.now();
         this.postCreatedAt = post.getContentCreatedAt();
     }
 }
