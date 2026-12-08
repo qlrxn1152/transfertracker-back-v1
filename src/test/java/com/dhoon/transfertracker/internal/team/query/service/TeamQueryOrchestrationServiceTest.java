@@ -6,14 +6,13 @@ import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.domain.Team;
 import com.dhoon.transfertracker.internal.team.exception.InvalidLeagueCodeValueException;
 import com.dhoon.transfertracker.internal.team.exception.InvalidTeamIdException;
-import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamItemResponseDto;
-import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamSummaryResponseDto;
-import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamsResponseDto;
-import com.dhoon.transfertracker.internal.team.query.service.impl.TeamQueryOrchestrationService;
-import com.dhoon.transfertracker.internal.team.query.service.impl.TeamQueryTxService;
+import com.dhoon.transfertracker.internal.team.query.dto.response.old.TeamItemResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.old.TeamSummaryResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.old.TeamsResponseDto;
+import com.dhoon.transfertracker.internal.team.query.service.impl.TeamQueryServiceImpl;
 import com.dhoon.transfertracker.internal.teamplayer.domain.TeamPlayer;
-import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.TeamPlayerItemResponseDto;
-import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.TeamPlayersResponseDto;
+import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.old.TeamPlayerItemResponseDto;
+import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.old.TeamPlayersResponseDto;
 import com.dhoon.transfertracker.internal.post.domain.Post;
 import com.dhoon.transfertracker.internal.post.domain.PostJournalist;
 import com.dhoon.transfertracker.internal.post.domain.PostTeam;
@@ -43,7 +42,7 @@ import static org.mockito.BDDMockito.*;
 public class TeamQueryOrchestrationServiceTest {
 
     @Mock
-    private TeamQueryTxService txService;
+    private TeamQueryServiceImpl txService;
 
     @InjectMocks
     private TeamQueryOrchestrationService orchestrationService;

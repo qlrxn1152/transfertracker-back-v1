@@ -7,17 +7,15 @@ import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.exception.InvalidLeagueCodeValueException;
 import com.dhoon.transfertracker.internal.team.exception.InvalidSeasonException;
 import com.dhoon.transfertracker.internal.team.exception.InvalidTeamApiIdException;
-import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamItemResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.old.TeamItemResponseDto;
 import com.dhoon.transfertracker.internal.team.sync.dto.record.TeamSyncData;
 import com.dhoon.transfertracker.internal.team.sync.dto.response.LeagueTeamsResponseDto;
 import com.dhoon.transfertracker.internal.team.sync.dto.response.TeamSaveResponseDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import tools.jackson.databind.JsonNode;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 
 @Slf4j

@@ -33,6 +33,12 @@ public enum TeamErrorCode implements ErrorCode {
             "유효하지 않은 외부 팀 아이디입니다."
     ),
 
+    INVALID_TEAM_NAME(
+            HttpStatus.BAD_REQUEST,
+            "INVALID_TEAM_NAME",
+            "유효하지 않은 팀명입니다."
+    ),
+
     INVALID_SEASON(
             HttpStatus.BAD_REQUEST,
             "INVALID_SEASON",

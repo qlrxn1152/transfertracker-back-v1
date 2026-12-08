@@ -1,5 +1,6 @@
 package com.dhoon.transfertracker.internal.team.domain;
 
+import com.dhoon.transfertracker.internal.team.exception.InvalidLeagueCodeValueException;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -50,9 +51,7 @@ public enum LeagueCode {
 
     private final long apiFootballLeagueId;
 
-    public static LeagueCode fromApiFootballLeagueId(
-            Long leagueApiId
-    ) {
+    public static LeagueCode fromApiFootballLeagueId(Long leagueApiId) {
 
         for (LeagueCode leagueCode : values()) {
 
@@ -64,14 +63,10 @@ public enum LeagueCode {
             }
         }
 
-        throw new IllegalArgumentException(
-                "Invalid League API ID: " + leagueApiId
-        );
+        throw new InvalidLeagueCodeValueException();
     }
 
-    public static Optional<LeagueCode> findByApiFootballLeagueId(
-            Long leagueApiId
-    ) {
+    public static Optional<LeagueCode> findByApiFootballLeagueId(Long leagueApiId) {
 
         return Arrays.stream(values())
                 .filter(leagueCode -> Objects.equals(
@@ -79,24 +74,6 @@ public enum LeagueCode {
                         leagueApiId
                 ))
                 .findFirst();
-    }
-
-    /**
-     * Extended domestic leagues use the canonical LeagueCode in addition to
-     * their collection grouping, so existing team/fixture/player queries all
-     * see the same league assignment.
-     */
-    public static Optional<LeagueCode> fromCollectionLeague(
-            TeamCollectionLeague collectionLeague
-    ) {
-
-        if (collectionLeague == null) {
-            return Optional.empty();
-        }
-
-        return findByApiFootballLeagueId(
-                collectionLeague.getApiFootballLeagueId()
-        );
     }
 
     public static Stream<LeagueCode> automaticSyncTargets() {
@@ -166,5 +143,17 @@ public enum LeagueCode {
 
             default -> false;
         };
+    }
+
+
+    public static Optional<LeagueCode> fromCollectionLeague(TeamCollectionLeague collectionLeague) {
+
+        if (collectionLeague == null) {
+            return Optional.empty();
+        }
+
+        return findByApiFootballLeagueId(
+                collectionLeague.getApiFootballLeagueId()
+        );
     }
 }

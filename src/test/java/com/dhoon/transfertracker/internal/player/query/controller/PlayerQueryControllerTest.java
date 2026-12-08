@@ -6,7 +6,7 @@ import com.dhoon.transfertracker.internal.player.query.dto.record.PlayerItemResp
 import com.dhoon.transfertracker.internal.player.query.dto.record.PlayersResponse;
 import com.dhoon.transfertracker.internal.player.query.service.impl.PlayerQueryOrchestrationService;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
-import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamSummaryResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.old.TeamSummaryResponseDto;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

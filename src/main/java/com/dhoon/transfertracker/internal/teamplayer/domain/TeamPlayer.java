@@ -41,7 +41,6 @@ public class TeamPlayer {
         validateTeam(team);
         validatePlayer(player);
 
-
         return new TeamPlayer(team, player);
     }
 
@@ -76,10 +75,6 @@ public class TeamPlayer {
         if (team == null) {
             throw new InvalidTeamPlayerTeamException();
         }
-        if (Boolean.TRUE.equals(team.getNational())) {
-            throw new NationalTeamAssignmentException();
-        }
-
     }
 
     private static void validatePlayer(Player player) {

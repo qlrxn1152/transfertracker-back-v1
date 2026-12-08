@@ -2,7 +2,7 @@ package com.dhoon.transfertracker.internal.player.query.dto.record;
 
 import com.dhoon.transfertracker.internal.player.domain.Player;
 import com.dhoon.transfertracker.internal.team.domain.Team;
-import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamSummaryResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.old.TeamSummaryResponseDto;
 import com.dhoon.transfertracker.internal.teamplayer.domain.TeamPlayer;
 
 public record PlayerItemResponse(

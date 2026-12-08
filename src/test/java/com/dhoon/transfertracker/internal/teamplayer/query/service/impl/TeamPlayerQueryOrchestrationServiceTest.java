@@ -2,8 +2,8 @@ package com.dhoon.transfertracker.internal.teamplayer.query.service.impl;
 
 import com.dhoon.transfertracker.internal.team.exception.InvalidTeamIdException;
 import com.dhoon.transfertracker.internal.team.exception.NotFoundTeamException;
-import com.dhoon.transfertracker.internal.teamplayer.query.dto.record.TeamPlayerItemResponse;
-import com.dhoon.transfertracker.internal.teamplayer.query.dto.record.TeamPlayersResponse;
+import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.TeamPlayerItemResponse;
+import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.TeamPlayersResponse;
 import com.dhoon.transfertracker.internal.teamplayer.query.service.TeamPlayerService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,7 +19,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.BDDMockito.*;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class TeamPlayerQueryOrchestrationServiceTest {
@@ -36,7 +35,7 @@ class TeamPlayerQueryOrchestrationServiceTest {
         // given
         Long teamId = 1L;
 
-        TeamPlayersResponse expected = TeamPlayersResponse.create(
+        TeamPlayersResponse expected = TeamPlayersResponse.of(
                 List.of(
                         new TeamPlayerItemResponse(
                                 1L,
@@ -69,7 +68,7 @@ class TeamPlayerQueryOrchestrationServiceTest {
         // given
         Long teamId = 1L;
 
-        TeamPlayersResponse expected = TeamPlayersResponse.create(List.of());
+        TeamPlayersResponse expected = TeamPlayersResponse.of(List.of());
 
         given(teamPlayerTxService.getTeamPlayers(teamId))
                 .willReturn(expected);

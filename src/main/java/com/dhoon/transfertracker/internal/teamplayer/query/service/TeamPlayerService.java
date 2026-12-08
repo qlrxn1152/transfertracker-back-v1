@@ -1,7 +1,6 @@
 package com.dhoon.transfertracker.internal.teamplayer.query.service;
 
-import com.dhoon.transfertracker.internal.teamplayer.query.dto.record.TeamPlayersResponse;
-import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.TeamPlayersResponseDto;
+import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.TeamPlayersResponse;
 
 public interface TeamPlayerService {
 

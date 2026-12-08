@@ -11,7 +11,24 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-public interface TeamRepository extends JpaRepository<Team, Long> {
+public interface TeamRepository extends JpaRepository<Team, Long>, TeamQueryRepository {
+
+    // 이름 기반
+    @Query("""
+    SELECT t FROM Team t
+    WHERE LOWER(t.teamName) = LOWER(:teamName)
+    OR    LOWER(t.teamNameKo) = LOWER(:teamName)
+    """)
+    List<Team> findAllByAnyDisplayName(String teamName);
+
+
+
+
+
+
+
+
+    // ====================================================================================
 
     // API ID 기준
     Optional<Team> findByApiFootballId(Long apiFootballId);
@@ -20,20 +37,6 @@ public interface TeamRepository extends JpaRepository<Team, Long> {
     // 리그 기반
     List<Team> findAllByLeagueCode(LeagueCode leagueCode);
     List<Team> findAllByLeagueCodeIsNotNull();
-    List<Team> findAllByCollectionLeagueCode(TeamCollectionLeague collectionLeagueCode);
-    List<Team> findAllByCollectionLeagueCodeIsNotNull();
-
-
-    // 이름 기반
-    @Query("""
-            select t from Team t
-            where lower(t.teamName) = lower(:teamName)
-               or lower(t.teamNameKo) = lower(:teamName)
-            """)
-    List<Team> findAllByAnyDisplayName(String teamName);
-
-
-
 
 
 

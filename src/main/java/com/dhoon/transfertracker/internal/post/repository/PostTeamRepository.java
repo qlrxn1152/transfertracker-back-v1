@@ -3,6 +3,7 @@ package com.dhoon.transfertracker.internal.post.repository;
 import com.dhoon.transfertracker.internal.post.domain.PostTeam;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -28,26 +29,20 @@ public interface PostTeamRepository extends JpaRepository<PostTeam, Long> {
     """)
     List<PostTeam> findAllByPostIds(Collection<Long> postIds);
 
+    @Query("""
+    SELECT pt FROM PostTeam pt
+    JOIN FETCH pt.team
+    JOIN FETCH pt.post p
+    WHERE pt.team.id = :teamId
+    ORDER BY p.postCreatedAt DESC, fk(pt.post) DESC
+    """)
+    Slice<PostTeam> findAllByTeamId(Long teamId, Pageable pageable);
+
 
 
 
 
     // =============================================================== //
-    @Query(
-            value = """
-        select pt from PostTeam pt
-        join fetch pt.team
-        join fetch pt.post
-        where pt.team.id = :teamId
-        order by pt.postCreatedAt desc, fk(pt.post) desc
-        """,
-            countQuery = """
-        select count(pt)
-        from PostTeam pt
-        where pt.team.id = :teamId
-        """
-    )
-    Page<PostTeam> findAllByTeamId(Long teamId, Pageable pageable);
 
 
     boolean existsByPostId(Long postId);

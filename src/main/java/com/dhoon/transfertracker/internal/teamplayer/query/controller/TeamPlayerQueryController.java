@@ -1,7 +1,6 @@
 package com.dhoon.transfertracker.internal.teamplayer.query.controller;
 
-import com.dhoon.transfertracker.internal.teamplayer.query.dto.record.TeamPlayersResponse;
-import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.TeamPlayersResponseDto;
+import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.TeamPlayersResponse;
 import com.dhoon.transfertracker.internal.teamplayer.query.service.impl.TeamPlayerQueryOrchestrationService;
 import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;

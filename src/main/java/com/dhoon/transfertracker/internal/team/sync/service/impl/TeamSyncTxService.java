@@ -1,9 +1,8 @@
 package com.dhoon.transfertracker.internal.team.sync.service.impl;
 
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
-import com.dhoon.transfertracker.internal.team.domain.TeamCollectionLeague;
 import com.dhoon.transfertracker.internal.team.domain.Team;
-import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamItemResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.old.TeamItemResponseDto;
 import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
 import com.dhoon.transfertracker.internal.team.sync.dto.record.TeamSyncData;
 import com.dhoon.transfertracker.internal.team.sync.dto.response.TeamSaveResponseDto;
@@ -11,7 +10,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -68,51 +66,7 @@ public class TeamSyncTxService {
 
 
 
-    // ======================================= //
-
-    private Team getOrCreateTeamOld(JsonNode teamData) {
-        long teamApiId = teamData.get("id").asLong();
-
-        return teamRepository.findByApiFootballId(teamApiId)
-                .orElseGet(() -> teamRepository.save(
-                        Team.createTeam(
-                                teamData.get("name").asString(),
-                                teamData.get("id").asLong()
-                        )
-                ));
-    }
 
 
-    // ========================================= //
-    public void syncCollectionTeam(
-            JsonNode teamData,
-            LeagueCode domesticLeague,
-            TeamCollectionLeague collectionLeague
-    ) {
-
-        Team team = getOrCreateTeamOld(teamData);
-        teamRepository.registerAliases(team, team.getTeamName(), team.getTeamNameKo(), teamData.get("name").asString());
-
-        String country = teamData.path("country").isTextual()
-                ? teamData.path("country").asText()
-                : null;
-
-        Boolean national = teamData.path("national").isBoolean()
-                ? teamData.path("national").asBoolean()
-                : null;
-
-        team.updateTeamMetadata(country, national);
-
-        if (domesticLeague != null
-                && domesticLeague.isDomesticLeague()
-                && Boolean.FALSE.equals(national)) {
-
-            team.assignTeamLeague(domesticLeague);
-        }
-
-        if (collectionLeague != null && Boolean.FALSE.equals(national)) {
-            team.assignCollectionLeague(collectionLeague);
-        }
-    }
 
 }

@@ -15,10 +15,7 @@ import com.dhoon.transfertracker.internal.post.domain.PostTeam;
 import com.dhoon.transfertracker.internal.post.repository.PostTeamRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -93,7 +90,7 @@ public class MemberFavoriteTeamService {
             teamDetails.add(MemberFavoriteTeamDetailTeamResponseDto.of(team));
 
 
-            Page<PostTeam> teamPostPage = postTeamRepository.findAllByTeamId(teamId, pageable);
+            Slice<PostTeam> teamPostPage = postTeamRepository.findAllByTeamId(teamId, pageable);
 
             teamPostPage.getContent()
                     .stream()

@@ -8,7 +8,7 @@ import com.dhoon.transfertracker.internal.team.domain.Team;
 import com.dhoon.transfertracker.internal.team.exception.InvalidLeagueCodeValueException;
 import com.dhoon.transfertracker.internal.team.exception.InvalidSeasonException;
 import com.dhoon.transfertracker.internal.team.exception.InvalidTeamApiIdException;
-import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamItemResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.old.TeamItemResponseDto;
 import com.dhoon.transfertracker.internal.team.sync.dto.response.LeagueTeamsResponseDto;
 import com.dhoon.transfertracker.internal.team.sync.dto.response.TeamSaveResponseDto;
 import com.dhoon.transfertracker.internal.team.sync.service.impl.TeamSyncOrchestrationService;

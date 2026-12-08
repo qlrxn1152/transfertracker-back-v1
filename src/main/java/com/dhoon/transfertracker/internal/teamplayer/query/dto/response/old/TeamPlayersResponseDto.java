@@ -1,4 +1,4 @@
-package com.dhoon.transfertracker.internal.teamplayer.query.dto.response;
+package com.dhoon.transfertracker.internal.teamplayer.query.dto.response.old;
 
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;

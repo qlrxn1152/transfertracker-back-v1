@@ -2,10 +2,8 @@ package com.dhoon.transfertracker.internal.teamplayer.query.service.impl;
 
 import com.dhoon.transfertracker.internal.team.exception.NotFoundTeamException;
 import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
-import com.dhoon.transfertracker.internal.teamplayer.query.dto.record.TeamPlayerItemResponse;
-import com.dhoon.transfertracker.internal.teamplayer.query.dto.record.TeamPlayersResponse;
-import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.TeamPlayerItemResponseDto;
-import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.TeamPlayersResponseDto;
+import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.TeamPlayerItemResponse;
+import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.TeamPlayersResponse;
 import com.dhoon.transfertracker.internal.teamplayer.repository.TeamPlayerRepository;
 import com.dhoon.transfertracker.internal.teamplayer.query.service.TeamPlayerService;
 import lombok.RequiredArgsConstructor;
@@ -32,10 +30,10 @@ public class TeamPlayerQueryTxService implements TeamPlayerService {
 
         List<TeamPlayerItemResponse> teamPlayers = teamPlayerRepository.findAllByTeamIdWithPlayer(teamId)
                 .stream()
-                .map(TeamPlayerItemResponse::create)
+                .map(TeamPlayerItemResponse::of)
                 .toList();
 
-        return TeamPlayersResponse.create(teamPlayers);
+        return TeamPlayersResponse.of(teamPlayers);
     }
 
 

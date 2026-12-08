@@ -32,10 +32,6 @@ public class TeamPlayerSyncTxService {
     public TeamPlayersSaveResponse saveTeamPlayers(TeamSyncData teamSyncData, List<PlayerSyncData> playerSyncDatas) {
         Team team = getOrCreateTeam(teamSyncData);
 
-        if (Boolean.TRUE.equals(team.getNational())) {
-            throw new NationalTeamAssignmentException();
-        }
-
         List<TeamPlayerSaveResponse> teamPlayers = playerSyncDatas.stream()
                 .map(playerSyncData -> {
                     Player player = getOrCreatePlayer(playerSyncData);

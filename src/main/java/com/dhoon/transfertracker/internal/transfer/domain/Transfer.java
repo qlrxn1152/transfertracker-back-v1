@@ -71,10 +71,6 @@ public class Transfer {
             throw new InvalidTransferTeamException();
         }
 
-        if ( Boolean.TRUE.equals(inTeam.getNational()) || Boolean.TRUE.equals(outTeam.getNational())) {
-            throw new InvalidTransferTeamException();
-        }
-
         if (Objects.equals(inTeam.getApiFootballId(), outTeam.getApiFootballId())) {
             throw new InvalidTransferTeamException();
         }

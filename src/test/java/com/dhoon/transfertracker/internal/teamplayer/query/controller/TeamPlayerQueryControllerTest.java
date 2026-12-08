@@ -2,8 +2,8 @@ package com.dhoon.transfertracker.internal.teamplayer.query.controller;
 
 import com.dhoon.transfertracker.internal.member.repository.MemberRepository;
 import com.dhoon.transfertracker.internal.team.exception.NotFoundTeamException;
-import com.dhoon.transfertracker.internal.teamplayer.query.dto.record.TeamPlayerItemResponse;
-import com.dhoon.transfertracker.internal.teamplayer.query.dto.record.TeamPlayersResponse;
+import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.TeamPlayerItemResponse;
+import com.dhoon.transfertracker.internal.teamplayer.query.dto.response.TeamPlayersResponse;
 import com.dhoon.transfertracker.internal.teamplayer.query.service.impl.TeamPlayerQueryOrchestrationService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,7 +19,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 
 import static org.mockito.BDDMockito.*;
-import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -45,7 +44,7 @@ class TeamPlayerQueryControllerTest {
         // given
         Long teamId = 1L;
 
-        TeamPlayersResponse expected = TeamPlayersResponse.create(
+        TeamPlayersResponse expected = TeamPlayersResponse.of(
                 List.of(
                         new TeamPlayerItemResponse(
                                 1L,
@@ -98,7 +97,7 @@ class TeamPlayerQueryControllerTest {
         Long teamId = 1L;
 
         TeamPlayersResponse expected =
-                TeamPlayersResponse.create(List.of());
+                TeamPlayersResponse.of(List.of());
 
         given(teamPlayerQueryOrchestrationService.getTeamPlayers(teamId))
                 .willReturn(expected);

@@ -4,9 +4,9 @@ import com.dhoon.transfertracker.internal.player.domain.Player;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.domain.Team;
 import com.dhoon.transfertracker.internal.team.exception.NotFoundTeamException;
-import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamItemResponseDto;
-import com.dhoon.transfertracker.internal.team.query.dto.response.record.TeamsResponseDto;
-import com.dhoon.transfertracker.internal.team.query.service.impl.TeamQueryTxService;
+import com.dhoon.transfertracker.internal.team.query.dto.response.old.TeamItemResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.old.TeamsResponseDto;
+import com.dhoon.transfertracker.internal.team.query.service.impl.TeamQueryServiceImpl;
 import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
 import com.dhoon.transfertracker.internal.teamplayer.domain.TeamPlayer;
 import com.dhoon.transfertracker.internal.teamplayer.repository.TeamPlayerRepository;
@@ -29,7 +29,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.BDDMockito.*;
 
 @ExtendWith(MockitoExtension.class)
-public class TeamQueryTxServiceTest {
+public class TeamQueryServiceImplTest {
 
     @Mock
     private TeamRepository teamRepository;
@@ -41,7 +41,7 @@ public class TeamQueryTxServiceTest {
     private PostTeamRepository postTeamRepository;
 
     @InjectMocks
-    private TeamQueryTxService teamQueryTxService;
+    private TeamQueryServiceImpl teamQueryTxService;
 
     @Test
     @DisplayName(value = "존재하는 팀 ID로 조회하면 팀 정보를 반환한다.")

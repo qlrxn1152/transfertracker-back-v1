@@ -1,6 +1,7 @@
 package com.dhoon.transfertracker.internal.team.query.dto.response.record;
 
 import com.dhoon.transfertracker.internal.team.domain.Team;
+import com.dhoon.transfertracker.internal.team.query.dto.response.old.TeamItemResponseDto;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

@@ -1,4 +1,4 @@
-package com.dhoon.transfertracker.internal.team.repository;
+package com.dhoon.transfertracker.internal.team.repository.etc;
 
 import com.dhoon.transfertracker.internal.team.domain.TeamAlias;
 import org.springframework.data.jpa.repository.JpaRepository;

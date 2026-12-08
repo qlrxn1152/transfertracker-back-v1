@@ -1,5 +1,8 @@
 package com.dhoon.transfertracker.internal.team.domain;
 
+import com.dhoon.transfertracker.internal.team.exception.InvalidLeagueCodeValueException;
+import com.dhoon.transfertracker.internal.team.exception.InvalidTeamApiIdException;
+import com.dhoon.transfertracker.internal.team.exception.InvalidTeamNameException;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -27,38 +30,12 @@ public class Team {
     @Column(name = "league_api_code")
     private LeagueCode leagueCode;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "collection_league_code")
-    private TeamCollectionLeague collectionLeagueCode;
-
     @Column(name = "team_name_ko")
     private String teamNameKo;
 
-    @Column(name = "country")
-    private String country;
-
-    @Column(name = "national")
-    private Boolean national;
-
-
-    public void updateTeamMetadata(String country, Boolean national) {
-        if (country != null && !country.isBlank()) {
-            this.country = country;
-        }
-
-        if (national != null) {
-            this.national = national;
-        }
-    }
 
     public static Team createTeam(String teamName, Long apiFootballId) {
-        if (apiFootballId == null || apiFootballId <= 0) {
-            throw new IllegalArgumentException("Team Api Football ID 의 값이 올바르지 않습니다. ID = " + apiFootballId);
-        }
-
-        String strippedTeamName = validateAndNormalizeTeamName(teamName);
-
-        return new Team(strippedTeamName, apiFootballId);
+        return new Team(teamName, apiFootballId);
     }
 
     public void assignKoTeamName(String teamNameKo) {
@@ -67,30 +44,15 @@ public class Team {
 
     public void assignTeamLeague(LeagueCode leagueCode) {
 
-        if (leagueCode == null) {
-            throw new IllegalArgumentException("팀 리그코드의 값은 null 일 수 없습니다.");
-        }
-
-        if (!leagueCode.isDomesticLeague()) {
-            throw new IllegalArgumentException("팀에 할당할 수 없는 리그입니다.");
-        }
+        validateLeagueCode(leagueCode);
 
         this.leagueCode = leagueCode;
     }
 
-    public void assignCollectionLeague(TeamCollectionLeague collectionLeagueCode) {
-        if (collectionLeagueCode == null) {
-            throw new IllegalArgumentException("팀 수집 리그코드의 값은 null 일 수 없습니다.");
-        }
-
-        this.collectionLeagueCode = collectionLeagueCode;
-    }
-
 
     public String getDisplayName() {
-        boolean hasKoreanTeamName = teamNameKo != null && !teamNameKo.isBlank();
-
-        return hasKoreanTeamName ? teamNameKo : teamName;
+        return teamNameKo != null && !teamNameKo.isBlank()
+                ? teamNameKo : teamName;
     }
 
 
@@ -98,23 +60,36 @@ public class Team {
     // ================================================ //
 
     private Team(String teamName, Long apiFootballId) {
-        this.teamName = teamName;
+        if (apiFootballId == null || apiFootballId <= 0) {
+            throw new InvalidTeamApiIdException();
+        }
+
+        String normalizedTeamName = validateAndNormalizeTeamName(teamName);
+
+        this.teamName = normalizedTeamName;
         this.apiFootballId = apiFootballId;
     }
 
     private static String validateAndNormalizeTeamName(String teamName) {
 
         if (teamName == null) {
-            throw new IllegalArgumentException("팀 이름은 null 일 수 없습니다.");
+            throw new InvalidTeamNameException();
         }
 
         String normalizedTeamName = teamName.strip();
 
         if (normalizedTeamName.isEmpty() || normalizedTeamName.equalsIgnoreCase("null")) {
-            throw new IllegalArgumentException("팀 이름의 값이 올바르지 않습니다. teamName = " + teamName);
+            throw new InvalidTeamNameException();
         }
 
         return normalizedTeamName;
+    }
+
+
+    private static void validateLeagueCode(LeagueCode leagueCode) {
+        if (leagueCode == null || !leagueCode.isDomesticLeague()) {
+            throw new InvalidLeagueCodeValueException();
+        }
     }
 
 }
