@@ -1,4 +1,4 @@
-package com.dhoon.transfertracker.internal.team.domain;
+package com.dhoon.transfertracker.internal.team.domain.etc;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;

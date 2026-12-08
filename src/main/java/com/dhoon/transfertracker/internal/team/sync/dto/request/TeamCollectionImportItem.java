@@ -1,6 +1,6 @@
 package com.dhoon.transfertracker.internal.team.sync.dto.request;
 
-import com.dhoon.transfertracker.internal.team.domain.TeamCollectionLeague;
+import com.dhoon.transfertracker.internal.team.domain.etc.TeamCollectionLeague;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 

@@ -6,7 +6,7 @@ import com.dhoon.transfertracker.internal.player.query.dto.record.PlayerItemResp
 import com.dhoon.transfertracker.internal.player.query.dto.record.PlayersResponse;
 import com.dhoon.transfertracker.internal.player.query.service.impl.PlayerQueryOrchestrationService;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
-import com.dhoon.transfertracker.internal.team.query.dto.response.old.TeamSummaryResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.TeamItemResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -530,10 +530,11 @@ class PlayerQueryControllerTest {
 
     private PlayerItemResponse createPlayerWithTeam() {
 
-        TeamSummaryResponseDto team = new TeamSummaryResponseDto(
+        TeamItemResponse team = new TeamItemResponse(
                 10L,
                 "맨체스터 유나이티드",
-                "https://media.api-sports.io/football/teams/33.png"
+                "https://media.api-sports.io/football/teams/33.png",
+                null
         );
 
         return new PlayerItemResponse(

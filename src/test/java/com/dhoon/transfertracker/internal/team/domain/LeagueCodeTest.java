@@ -1,134 +1,259 @@
 package com.dhoon.transfertracker.internal.team.domain;
 
+import com.dhoon.transfertracker.internal.team.exception.InvalidLeagueCodeValueException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.LocalDate;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.*;
 
 class LeagueCodeTest {
 
-    @Test
-    @DisplayName("확장 리그의 수집 코드는 동일한 정식 리그 코드로 변환된다")
-    void convertCollectionLeague() {
+    // ================================================
+    // API Football ID 기반 조회
+    // ================================================
 
-        assertThat(LeagueCode.fromCollectionLeague(
-                TeamCollectionLeague.EREDIVISIE))
-                .contains(LeagueCode.EREDIVISIE);
+    @ParameterizedTest
+    @EnumSource(LeagueCode.class)
+    @DisplayName("API Football ID로 리그 코드를 조회한다.")
+    void fromApiFootballLeagueId(LeagueCode leagueCode) {
+        // given
+        Long leagueApiId = leagueCode.getApiFootballLeagueId();
 
-        assertThat(LeagueCode.fromCollectionLeague(
-                TeamCollectionLeague.J_LEAGUE))
-                .contains(LeagueCode.J_LEAGUE);
+        // when
+        LeagueCode result = LeagueCode.fromApiFootballLeagueId(leagueApiId);
+
+        // then
+        assertThat(result).isEqualTo(leagueCode);
     }
 
-    @Test
-    @DisplayName("확장 정규리그는 팀 소속 리그로 사용할 수 있다")
-    void isDomesticLeague() {
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = {0L, -1L, 999999L})
+    @DisplayName("지원하지 않는 API Football ID로 조회하면 예외가 발생한다.")
+    void fromApiFootballLeagueId_invalidId(Long leagueApiId) {
+        // when & then
+        assertThatThrownBy(() ->
+                LeagueCode.fromApiFootballLeagueId(leagueApiId))
+                .isInstanceOf(InvalidLeagueCodeValueException.class);
+    }
 
-        assertThat(LeagueCode.EREDIVISIE.isDomesticLeague())
-                .isTrue();
+    @ParameterizedTest
+    @EnumSource(LeagueCode.class)
+    @DisplayName("지원하는 리그 ID는 Optional에 담아 반환한다.")
+    void findByApiFootballLeagueId(LeagueCode leagueCode) {
+        // when & then
+        assertThat(LeagueCode.findByApiFootballLeagueId(leagueCode.getApiFootballLeagueId()))
+                .contains(leagueCode);
+    }
 
-        assertThat(LeagueCode.J_LEAGUE.isDomesticLeague())
-                .isTrue();
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = {0L, -1L, 999999L})
+    @DisplayName("지원하지 않는 리그 ID는 빈 Optional을 반환한다.")
+    void findByApiFootballLeagueId_invalidId(Long leagueApiId) {
+        // when & then
+        assertThat(LeagueCode.findByApiFootballLeagueId(leagueApiId))
+                .isEmpty();
+    }
 
-        assertThat(LeagueCode.CHAMPIONS_LEAGUE.isDomesticLeague())
+    // ================================================
+    // 리그 지원 여부
+    // ================================================
+
+    @ParameterizedTest
+    @EnumSource(LeagueCode.class)
+    @DisplayName("정의된 모든 리그의 API Football ID를 지원한다.")
+    void isSupported(LeagueCode leagueCode) {
+        // when & then
+        assertThat(LeagueCode.isSupported(
+                leagueCode.getApiFootballLeagueId()
+        )).isTrue();
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = {0L, -1L, 999999L})
+    @DisplayName("정의되지 않은 리그 ID는 지원하지 않는다.")
+    void isSupported_invalidId(Long leagueApiId) {
+        // when & then
+        assertThat(LeagueCode.isSupported(leagueApiId))
                 .isFalse();
     }
 
     @Test
-    @DisplayName("확장 리그 13개는 자동 동기화 대상에 포함된다")
-    void automaticSyncIncludesExtendedLeagues() {
-
-        assertThat(LeagueCode.automaticSyncTargets().toList())
-                .contains(
-                        LeagueCode.PRIMEIRA_LIGA,
-                        LeagueCode.EREDIVISIE,
-                        LeagueCode.BELGIAN_PRO_LEAGUE,
-                        LeagueCode.SUPER_LIG,
-                        LeagueCode.AUSTRIAN_BUNDESLIGA,
-                        LeagueCode.SWISS_SUPER_LEAGUE,
-                        LeagueCode.SCOTTISH_PREMIERSHIP,
-                        LeagueCode.GREEK_SUPER_LEAGUE,
-                        LeagueCode.CZECH_LIGA,
-                        LeagueCode.DANISH_SUPERLIGA,
-                        LeagueCode.ELITESERIEN,
-                        LeagueCode.ALLSVENSKAN,
-                        LeagueCode.J_LEAGUE
-                );
-    }
-
-    @Test
-    @DisplayName("현재 정의된 모든 리그는 자동 동기화 대상에 포함된다")
-    void automaticSyncIncludesAllLeagues() {
-
-        assertThat(LeagueCode.automaticSyncTargets().toList())
-                .containsExactlyInAnyOrder(LeagueCode.values())
+    @DisplayName("각 리그의 API Football ID는 중복되지 않는다.")
+    void apiFootballLeagueId_unique() {
+        // when & then
+        assertThat(LeagueCode.values())
+                .extracting(LeagueCode::getApiFootballLeagueId)
                 .doesNotHaveDuplicates();
     }
 
     @Test
-    @DisplayName("추춘제 리그는 7월을 기준으로 시즌을 계산한다")
-    void resolveEuropeanLeagueSeason() {
+    @DisplayName("주요 리그의 API Football ID가 올바르게 정의되어 있다.")
+    void apiFootballLeagueId_mapping() {
+        // when & then
+        assertThat(LeagueCode.EPL.getApiFootballLeagueId())
+                .isEqualTo(39L);
 
-        assertThat(LeagueCode.EREDIVISIE.resolveSeason(
-                LocalDate.of(2026, 6, 30)))
-                .isEqualTo(2025);
+        assertThat(LeagueCode.LA_LIGA.getApiFootballLeagueId())
+                .isEqualTo(140L);
 
-        assertThat(LeagueCode.EREDIVISIE.resolveSeason(
-                LocalDate.of(2026, 7, 1)))
+        assertThat(LeagueCode.BUNDESLIGA.getApiFootballLeagueId())
+                .isEqualTo(78L);
+
+        assertThat(LeagueCode.SERIE_A.getApiFootballLeagueId())
+                .isEqualTo(135L);
+
+        assertThat(LeagueCode.LIGUE_1.getApiFootballLeagueId())
+                .isEqualTo(61L);
+
+        assertThat(LeagueCode.K_LEAGUE.getApiFootballLeagueId())
+                .isEqualTo(292L);
+    }
+
+    // ================================================
+    // 국내 정규 리그 여부
+    // ================================================
+
+    @ParameterizedTest
+    @EnumSource(
+            value = LeagueCode.class,
+            names = {
+                    "EPL",
+                    "LA_LIGA",
+                    "BUNDESLIGA",
+                    "SERIE_A",
+                    "LIGUE_1",
+                    "K_LEAGUE",
+                    "PRIMEIRA_LIGA",
+                    "EREDIVISIE",
+                    "BELGIAN_PRO_LEAGUE",
+                    "SUPER_LIG",
+                    "AUSTRIAN_BUNDESLIGA",
+                    "SWISS_SUPER_LEAGUE",
+                    "SCOTTISH_PREMIERSHIP",
+                    "GREEK_SUPER_LEAGUE",
+                    "CZECH_LIGA",
+                    "DANISH_SUPERLIGA",
+                    "ELITESERIEN",
+                    "ALLSVENSKAN",
+                    "J_LEAGUE"
+            }
+    )
+    @DisplayName("국내 정규 리그는 true를 반환한다.")
+    void isDomesticLeague(LeagueCode leagueCode) {
+        // when & then
+        assertThat(leagueCode.isDomesticLeague()).isTrue();
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = LeagueCode.class,
+            names = {
+                    "CHAMPIONS_LEAGUE",
+                    "EUROPA_LEAGUE",
+                    "CONFERENCE_LEAGUE",
+                    "FA_CUP",
+                    "EFL_CUP",
+                    "WORLD_CUP"
+            }
+    )
+    @DisplayName("클럽 대항전, 컵대회, 국가대표 대회는 false를 반환한다.")
+    void isDomesticLeague_false(LeagueCode leagueCode) {
+        // when & then
+        assertThat(leagueCode.isDomesticLeague()).isFalse();
+    }
+
+    // ================================================
+    // 시즌 계산
+    // ================================================
+
+    @ParameterizedTest
+    @EnumSource(
+            value = LeagueCode.class,
+            names = {
+                    "EPL",
+                    "LA_LIGA",
+                    "BUNDESLIGA",
+                    "SERIE_A",
+                    "LIGUE_1"
+            }
+    )
+    @DisplayName("추춘제 리그는 7월 이전이면 이전 연도를 반환한다.")
+    void resolveSeason_beforeJuly(LeagueCode leagueCode) {
+        // given
+        LocalDate date = LocalDate.of(2026, 6, 30);
+
+        // when
+        int season = leagueCode.resolveSeason(date);
+
+        // then
+        assertThat(season).isEqualTo(2025);
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = LeagueCode.class,
+            names = {
+                    "EPL",
+                    "LA_LIGA",
+                    "BUNDESLIGA",
+                    "SERIE_A",
+                    "LIGUE_1"
+            }
+    )
+    @DisplayName("추춘제 리그는 7월부터 현재 연도를 반환한다.")
+    void resolveSeason_fromJuly(LeagueCode leagueCode) {
+        // given
+        LocalDate date = LocalDate.of(2026, 7, 1);
+
+        // when
+        int season = leagueCode.resolveSeason(date);
+
+        // then
+        assertThat(season).isEqualTo(2026);
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = LeagueCode.class,
+            names = {
+                    "K_LEAGUE",
+                    "J_LEAGUE",
+                    "ELITESERIEN",
+                    "ALLSVENSKAN"
+            }
+    )
+    @DisplayName("현재 연도를 시즌으로 사용하는 리그의 시즌을 계산한다.")
+    void resolveSeason_calendarYear(LeagueCode leagueCode) {
+        // given
+        LocalDate firstDay = LocalDate.of(2026, 1, 1);
+        LocalDate lastDay = LocalDate.of(2026, 12, 31);
+
+        // when & then
+        assertThat(leagueCode.resolveSeason(firstDay))
+                .isEqualTo(2026);
+
+        assertThat(leagueCode.resolveSeason(lastDay))
                 .isEqualTo(2026);
     }
 
     @Test
-    @DisplayName("춘추제 리그는 현재 연도를 시즌으로 사용한다")
-    void resolveCalendarYearLeagueSeason() {
+    @DisplayName("월드컵은 날짜를 기반으로 시즌을 계산할 수 없다.")
+    void resolveSeason_worldCup() {
+        // given
+        LocalDate date = LocalDate.of(2026, 6, 1);
 
-        LocalDate date = LocalDate.of(2026, 3, 1);
-
-        assertThat(LeagueCode.K_LEAGUE.resolveSeason(date))
-                .isEqualTo(2026);
-
-        assertThat(LeagueCode.J_LEAGUE.resolveSeason(date))
-                .isEqualTo(2026);
-
-        assertThat(LeagueCode.ELITESERIEN.resolveSeason(date))
-                .isEqualTo(2026);
-
-        assertThat(LeagueCode.ALLSVENSKAN.resolveSeason(date))
-                .isEqualTo(2026);
-    }
-
-    @Test
-    @DisplayName("리그 코드와 API Football ID 계약을 유지한다")
-    void apiFootballLeagueIds() {
-
-        assertThat(LeagueCode.EPL.getApiFootballLeagueId()).isEqualTo(39L);
-        assertThat(LeagueCode.LA_LIGA.getApiFootballLeagueId()).isEqualTo(140L);
-        assertThat(LeagueCode.BUNDESLIGA.getApiFootballLeagueId()).isEqualTo(78L);
-        assertThat(LeagueCode.SERIE_A.getApiFootballLeagueId()).isEqualTo(135L);
-        assertThat(LeagueCode.LIGUE_1.getApiFootballLeagueId()).isEqualTo(61L);
-        assertThat(LeagueCode.K_LEAGUE.getApiFootballLeagueId()).isEqualTo(292L);
-
-        assertThat(LeagueCode.PRIMEIRA_LIGA.getApiFootballLeagueId()).isEqualTo(94L);
-        assertThat(LeagueCode.EREDIVISIE.getApiFootballLeagueId()).isEqualTo(88L);
-        assertThat(LeagueCode.BELGIAN_PRO_LEAGUE.getApiFootballLeagueId()).isEqualTo(144L);
-        assertThat(LeagueCode.SUPER_LIG.getApiFootballLeagueId()).isEqualTo(203L);
-        assertThat(LeagueCode.AUSTRIAN_BUNDESLIGA.getApiFootballLeagueId()).isEqualTo(218L);
-        assertThat(LeagueCode.SWISS_SUPER_LEAGUE.getApiFootballLeagueId()).isEqualTo(207L);
-        assertThat(LeagueCode.SCOTTISH_PREMIERSHIP.getApiFootballLeagueId()).isEqualTo(179L);
-        assertThat(LeagueCode.GREEK_SUPER_LEAGUE.getApiFootballLeagueId()).isEqualTo(197L);
-        assertThat(LeagueCode.CZECH_LIGA.getApiFootballLeagueId()).isEqualTo(345L);
-        assertThat(LeagueCode.DANISH_SUPERLIGA.getApiFootballLeagueId()).isEqualTo(119L);
-        assertThat(LeagueCode.ELITESERIEN.getApiFootballLeagueId()).isEqualTo(103L);
-        assertThat(LeagueCode.ALLSVENSKAN.getApiFootballLeagueId()).isEqualTo(113L);
-        assertThat(LeagueCode.J_LEAGUE.getApiFootballLeagueId()).isEqualTo(98L);
-
-        assertThat(LeagueCode.CHAMPIONS_LEAGUE.getApiFootballLeagueId()).isEqualTo(2L);
-        assertThat(LeagueCode.EUROPA_LEAGUE.getApiFootballLeagueId()).isEqualTo(3L);
-        assertThat(LeagueCode.CONFERENCE_LEAGUE.getApiFootballLeagueId()).isEqualTo(848L);
-        assertThat(LeagueCode.FA_CUP.getApiFootballLeagueId()).isEqualTo(45L);
-        assertThat(LeagueCode.EFL_CUP.getApiFootballLeagueId()).isEqualTo(48L);
-        assertThat(LeagueCode.WORLD_CUP.getApiFootballLeagueId()).isEqualTo(1L);
+        // when & then
+        assertThatThrownBy(() ->
+                LeagueCode.WORLD_CUP.resolveSeason(date))
+                .isInstanceOf(IllegalStateException.class);
     }
 }

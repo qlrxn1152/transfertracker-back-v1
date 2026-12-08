@@ -2,21 +2,21 @@ package com.dhoon.transfertracker.internal.player.query.dto.record;
 
 import com.dhoon.transfertracker.internal.player.domain.Player;
 import com.dhoon.transfertracker.internal.team.domain.Team;
-import com.dhoon.transfertracker.internal.team.query.dto.response.old.TeamSummaryResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.TeamItemResponse;
 import com.dhoon.transfertracker.internal.teamplayer.domain.TeamPlayer;
 
 public record PlayerItemResponse(
         Long playerId,
         String playerName,
         String playerPhotoUrl,
-        TeamSummaryResponseDto team
+        TeamItemResponse team
 ) {
 
     public static PlayerItemResponse fromTeamPlayer(TeamPlayer teamPlayer) {
         Player player = teamPlayer.getPlayer();
         Team team = teamPlayer.getTeam();
 
-        return create(player, TeamSummaryResponseDto.createResponse(team));
+        return create(player, TeamItemResponse.of(team));
     }
 
     public static PlayerItemResponse fromPlayer(Player player) {
@@ -29,7 +29,7 @@ public record PlayerItemResponse(
 
 
 
-    private static PlayerItemResponse create(Player player, TeamSummaryResponseDto team) {
+    private static PlayerItemResponse create(Player player, TeamItemResponse team) {
         return new PlayerItemResponse(
                 player.getId(),
                 player.getDisplayName(),

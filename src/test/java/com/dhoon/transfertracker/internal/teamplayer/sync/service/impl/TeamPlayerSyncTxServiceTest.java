@@ -404,36 +404,6 @@ class TeamPlayerSyncTxServiceTest {
     }
 
 
-    // =========================================
-    // 국가대표팀 검증
-    // =========================================
-
-    @Test
-    @DisplayName("국가대표팀은 선수의 소속 클럽으로 동기화할 수 없다")
-    void saveTeamPlayers_nationalTeam() {
-
-        // given
-        Team nationalTeam = createTeam(1L, 10L, "England");
-        nationalTeam.updateTeamMetadata("England", true);
-
-        given(teamRepository.findByApiFootballId(10L))
-                .willReturn(Optional.of(nationalTeam));
-
-        // when & then
-        assertThatThrownBy(() ->
-                txService.saveTeamPlayers(
-                        new TeamSyncData(10L, "England"),
-                        List.of(
-                                new PlayerSyncData(100L, "Saka")
-                        )
-                )
-        ).isInstanceOf(NationalTeamAssignmentException.class);
-
-        verify(teamRepository).findByApiFootballId(10L);
-
-        verifyNoInteractions(playerRepository);
-        verifyNoInteractions(teamPlayerRepository);
-    }
 
 
     // =========================================

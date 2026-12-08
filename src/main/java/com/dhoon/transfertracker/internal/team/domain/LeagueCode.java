@@ -1,5 +1,6 @@
 package com.dhoon.transfertracker.internal.team.domain;
 
+import com.dhoon.transfertracker.internal.team.domain.etc.TeamCollectionLeague;
 import com.dhoon.transfertracker.internal.team.exception.InvalidLeagueCodeValueException;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,8 @@ public enum LeagueCode {
     ELITESERIEN(103L),
     ALLSVENSKAN(113L),
     J_LEAGUE(98L),
+
+    // ====================================== 가능리그 ============================================== //
 
     // 유럽 클럽 대항전
     CHAMPIONS_LEAGUE(2L),

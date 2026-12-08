@@ -3,7 +3,7 @@ package com.dhoon.transfertracker.internal.team.sync.service;
 import com.dhoon.transfertracker.TransferTrackerApplication;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.domain.Team;
-import com.dhoon.transfertracker.internal.team.query.dto.response.old.TeamItemResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.TeamItemResponse;
 import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
 import com.dhoon.transfertracker.internal.team.sync.dto.record.TeamSyncData;
 import com.dhoon.transfertracker.internal.team.sync.service.impl.TeamSyncTxService;
@@ -136,13 +136,13 @@ public class TeamSyncTxServiceIntegrationTest {
 
         try {
             // when
-            List<TeamItemResponseDto> response = txService.getOrCreateTeamAndAssignLeagueResponse(syncDatas, leagueCode);
+            List<TeamItemResponse> response = txService.getOrCreateTeamAndAssignLeagueResponse(syncDatas, leagueCode);
 
             // then
             assertThat(response).hasSize(3);
 
             assertThat(response)
-                    .extracting(TeamItemResponseDto::teamName)
+                    .extracting(TeamItemResponse::teamName)
                     .containsExactly(
                             "testTeam",
                             "newTeam1",

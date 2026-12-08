@@ -1,7 +1,7 @@
 package com.dhoon.transfertracker.internal.team.sync.dto.response;
 
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
-import com.dhoon.transfertracker.internal.team.query.dto.response.old.TeamItemResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.TeamItemResponse;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -14,9 +14,9 @@ import java.util.List;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class LeagueTeamsResponseDto {
     private LeagueCode leagueCode;
-    private List<TeamItemResponseDto> teams;
+    private List<TeamItemResponse> teams;
 
-    public static LeagueTeamsResponseDto of(LeagueCode leagueCode, List<TeamItemResponseDto> teams) {
+    public static LeagueTeamsResponseDto of(LeagueCode leagueCode, List<TeamItemResponse> teams) {
         return new LeagueTeamsResponseDto(leagueCode, teams);
     }
 }

@@ -60,6 +60,12 @@ dependencies {
 	// Kafka
 	implementation 'org.springframework.boot:spring-boot-starter-kafka'
 
+
+
+
+
+	// ============================================= TEST ============================================================== //
+
 	// Unit Test: JUnit Jupiter, Mockito, AssertJ
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 

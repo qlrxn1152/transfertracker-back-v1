@@ -7,7 +7,7 @@ import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.exception.InvalidLeagueCodeValueException;
 import com.dhoon.transfertracker.internal.team.exception.InvalidSeasonException;
 import com.dhoon.transfertracker.internal.team.exception.InvalidTeamApiIdException;
-import com.dhoon.transfertracker.internal.team.query.dto.response.old.TeamItemResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.TeamItemResponse;
 import com.dhoon.transfertracker.internal.team.sync.dto.record.TeamSyncData;
 import com.dhoon.transfertracker.internal.team.sync.dto.response.LeagueTeamsResponseDto;
 import com.dhoon.transfertracker.internal.team.sync.dto.response.TeamSaveResponseDto;
@@ -59,7 +59,7 @@ public class TeamSyncOrchestrationService {
                 .map(teamData -> new TeamSyncData(teamData.id(), teamData.name()))
                 .toList();
 
-        List<TeamItemResponseDto> response;
+        List<TeamItemResponse> response;
 
         try {
             response = txService.getOrCreateTeamAndAssignLeagueResponse(teamSyncDatas, leagueCode);

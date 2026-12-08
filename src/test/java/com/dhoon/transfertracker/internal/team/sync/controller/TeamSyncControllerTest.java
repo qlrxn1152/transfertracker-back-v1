@@ -8,7 +8,7 @@ import com.dhoon.transfertracker.internal.team.domain.Team;
 import com.dhoon.transfertracker.internal.team.exception.InvalidLeagueCodeValueException;
 import com.dhoon.transfertracker.internal.team.exception.InvalidSeasonException;
 import com.dhoon.transfertracker.internal.team.exception.InvalidTeamApiIdException;
-import com.dhoon.transfertracker.internal.team.query.dto.response.old.TeamItemResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.TeamItemResponse;
 import com.dhoon.transfertracker.internal.team.sync.dto.response.LeagueTeamsResponseDto;
 import com.dhoon.transfertracker.internal.team.sync.dto.response.TeamSaveResponseDto;
 import com.dhoon.transfertracker.internal.team.sync.service.impl.TeamSyncOrchestrationService;
@@ -116,10 +116,10 @@ class TeamSyncControllerTest {
     @Test
     @DisplayName("리그 동기화에 성공하면 201 응답과 팀 목록을 반환한다.")
     void syncLeagueTeams_success() throws Exception {
-        List<TeamItemResponseDto> teams = List.of(
-                new TeamItemResponseDto(1L, "Arsenal", null),
-                new TeamItemResponseDto(2L, "Chelsea", null),
-                new TeamItemResponseDto(3L, "Liverpool", null));
+        List<TeamItemResponse> teams = List.of(
+                new TeamItemResponse(1L, "Arsenal", "logo-1",null),
+                new TeamItemResponse(2L, "Chelsea", "logo-2",null),
+                new TeamItemResponse(3L, "Liverpool", "logo-3",null));
         given(orchService.syncLeagueTeams(LeagueCode.EPL, SEASON))
                 .willReturn(LeagueTeamsResponseDto.of(LeagueCode.EPL, teams));
 

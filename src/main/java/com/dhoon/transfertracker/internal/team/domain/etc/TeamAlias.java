@@ -1,5 +1,6 @@
-package com.dhoon.transfertracker.internal.team.domain;
+package com.dhoon.transfertracker.internal.team.domain.etc;
 
+import com.dhoon.transfertracker.internal.team.domain.Team;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

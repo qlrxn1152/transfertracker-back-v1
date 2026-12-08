@@ -2,7 +2,7 @@ package com.dhoon.transfertracker.internal.team.sync.service.impl;
 
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.domain.Team;
-import com.dhoon.transfertracker.internal.team.query.dto.response.old.TeamItemResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.TeamItemResponse;
 import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
 import com.dhoon.transfertracker.internal.team.sync.dto.record.TeamSyncData;
 import com.dhoon.transfertracker.internal.team.sync.dto.response.TeamSaveResponseDto;
@@ -31,16 +31,16 @@ public class TeamSyncTxService {
 
 
 
-    public List<TeamItemResponseDto> getOrCreateTeamAndAssignLeagueResponse(List<TeamSyncData> teamSyncDatas, LeagueCode leagueCode) {
+    public List<TeamItemResponse> getOrCreateTeamAndAssignLeagueResponse(List<TeamSyncData> teamSyncDatas, LeagueCode leagueCode) {
 
-        List<TeamItemResponseDto> responses = new ArrayList<>();
+        List<TeamItemResponse> responses = new ArrayList<>();
 
         teamSyncDatas.forEach(teamSyncData -> {
             Team team = getOrCreateTeam(teamSyncData);
 
             team.assignTeamLeague(leagueCode);
 
-            responses.add(TeamItemResponseDto.of(team));
+            responses.add(TeamItemResponse.of(team));
         });
 
         return responses;

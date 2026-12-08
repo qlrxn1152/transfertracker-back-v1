@@ -2,7 +2,7 @@ package com.dhoon.transfertracker.internal.team.sync.service;
 
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.domain.Team;
-import com.dhoon.transfertracker.internal.team.query.dto.response.old.TeamItemResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.TeamItemResponse;
 import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
 import com.dhoon.transfertracker.internal.team.sync.dto.record.TeamSyncData;
 import com.dhoon.transfertracker.internal.team.sync.dto.response.TeamSaveResponseDto;
@@ -107,13 +107,13 @@ public class TeamSyncTxServiceTest {
                 .willReturn(Optional.of(team2));
 
         // when
-        List<TeamItemResponseDto> response = teamSyncTxService.getOrCreateTeamAndAssignLeagueResponse(syncDatas, leagueCode);
+        List<TeamItemResponse> response = teamSyncTxService.getOrCreateTeamAndAssignLeagueResponse(syncDatas, leagueCode);
 
         // then
         assertThat(response).hasSize(2);
 
         assertThat(response)
-                .extracting(TeamItemResponseDto::teamName)
+                .extracting(TeamItemResponse::teamName)
                 .containsExactly("Arsenal", "Chelsea");
 
         assertThat(team1.getLeagueCode()).isEqualTo(leagueCode);
@@ -149,13 +149,13 @@ public class TeamSyncTxServiceTest {
                 ArgumentCaptor.forClass(Team.class);
 
         // when
-        List<TeamItemResponseDto> response = teamSyncTxService.getOrCreateTeamAndAssignLeagueResponse(syncDatas, leagueCode);
+        List<TeamItemResponse> response = teamSyncTxService.getOrCreateTeamAndAssignLeagueResponse(syncDatas, leagueCode);
 
         // then
         assertThat(response).hasSize(2);
 
         assertThat(response)
-                .extracting(TeamItemResponseDto::teamName)
+                .extracting(TeamItemResponse::teamName)
                 .containsExactly("Arsenal", "Chelsea");
 
         verify(teamRepository).findByApiFootballId(42L);
@@ -206,13 +206,13 @@ public class TeamSyncTxServiceTest {
                 ArgumentCaptor.forClass(Team.class);
 
         // when
-        List<TeamItemResponseDto> response = teamSyncTxService.getOrCreateTeamAndAssignLeagueResponse(syncDatas, leagueCode);
+        List<TeamItemResponse> response = teamSyncTxService.getOrCreateTeamAndAssignLeagueResponse(syncDatas, leagueCode);
 
         // then
         assertThat(response).hasSize(2);
 
         assertThat(response)
-                .extracting(TeamItemResponseDto::teamName)
+                .extracting(TeamItemResponse::teamName)
                 .containsExactly("Arsenal", "Chelsea");
 
         verify(teamRepository).findByApiFootballId(42L);
@@ -245,7 +245,7 @@ public class TeamSyncTxServiceTest {
                 .willReturn(Optional.of(team));
 
         // when
-        List<TeamItemResponseDto> response = teamSyncTxService.getOrCreateTeamAndAssignLeagueResponse(syncDatas, LeagueCode.EPL);
+        List<TeamItemResponse> response = teamSyncTxService.getOrCreateTeamAndAssignLeagueResponse(syncDatas, LeagueCode.EPL);
 
         // then
         assertThat(response).hasSize(1);
@@ -276,7 +276,7 @@ public class TeamSyncTxServiceTest {
                 .willReturn(Optional.of(team));
 
         // when
-        List<TeamItemResponseDto> response = teamSyncTxService.getOrCreateTeamAndAssignLeagueResponse(syncDatas, leagueCode);
+        List<TeamItemResponse> response = teamSyncTxService.getOrCreateTeamAndAssignLeagueResponse(syncDatas, leagueCode);
 
         // then
         assertThat(response).hasSize(1);

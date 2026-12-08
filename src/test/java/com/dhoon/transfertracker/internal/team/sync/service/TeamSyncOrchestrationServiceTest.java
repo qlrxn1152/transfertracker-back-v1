@@ -9,7 +9,7 @@ import com.dhoon.transfertracker.internal.team.domain.Team;
 import com.dhoon.transfertracker.internal.team.exception.InvalidLeagueCodeValueException;
 import com.dhoon.transfertracker.internal.team.exception.InvalidSeasonException;
 import com.dhoon.transfertracker.internal.team.exception.InvalidTeamApiIdException;
-import com.dhoon.transfertracker.internal.team.query.dto.response.old.TeamItemResponseDto;
+import com.dhoon.transfertracker.internal.team.query.dto.response.TeamItemResponse;
 import com.dhoon.transfertracker.internal.team.sync.dto.record.TeamSyncData;
 import com.dhoon.transfertracker.internal.team.sync.dto.response.LeagueTeamsResponseDto;
 import com.dhoon.transfertracker.internal.team.sync.dto.response.TeamSaveResponseDto;
@@ -154,10 +154,10 @@ public class TeamSyncOrchestrationServiceTest {
                 new TeamSyncData(40L, "Liverpool")
         );
 
-        List<TeamItemResponseDto> expectedTeams = List.of(
-                new TeamItemResponseDto(1L, "Arsenal", null),
-                new TeamItemResponseDto(2L, "Chelsea", null),
-                new TeamItemResponseDto(3L, "Liverpool", null)
+        List<TeamItemResponse> expectedTeams = List.of(
+                new TeamItemResponse(1L, "Arsenal","logo-1", null),
+                new TeamItemResponse(2L, "Chelsea", "logo-2",null),
+                new TeamItemResponse(3L, "Liverpool","logo-3", null)
         );
 
         given(apiFootballHttpClient.callExternalLeagueTeamsApi(leagueCode, season))

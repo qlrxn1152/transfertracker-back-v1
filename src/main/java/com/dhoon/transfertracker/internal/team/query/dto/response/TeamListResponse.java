@@ -1,6 +1,5 @@
 package com.dhoon.transfertracker.internal.team.query.dto.response;
 
-import com.dhoon.transfertracker.internal.team.query.dto.response.old.TeamItemResponseDto;
 import org.springframework.data.domain.Slice;
 
 import java.util.List;

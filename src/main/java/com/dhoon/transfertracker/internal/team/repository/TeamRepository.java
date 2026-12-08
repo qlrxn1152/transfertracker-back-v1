@@ -3,7 +3,6 @@ package com.dhoon.transfertracker.internal.team.repository;
 import com.dhoon.transfertracker.etc.mapping.EntityAliasGenerator;
 import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.domain.Team;
-import com.dhoon.transfertracker.internal.team.domain.TeamCollectionLeague;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
