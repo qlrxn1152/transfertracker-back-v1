@@ -2,8 +2,9 @@ package com.dhoon.transfertracker.internal.player.sync.service.impl;
 
 import com.dhoon.transfertracker.internal.player.domain.Player;
 import com.dhoon.transfertracker.internal.player.repository.PlayerRepository;
-import com.dhoon.transfertracker.internal.player.sync.dto.PlayerSyncData;
-import com.dhoon.transfertracker.internal.player.sync.dto.record.PlayerSaveResponse;
+import com.dhoon.transfertracker.internal.sync.player.dto.PlayerSyncData;
+import com.dhoon.transfertracker.internal.sync.player.dto.record.PlayerSaveResponse;
+import com.dhoon.transfertracker.internal.sync.player.service.impl.PlayerSyncTxService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -1,6 +1,8 @@
 package com.dhoon.transfertracker.internal.transfer.sync.service.impl;
 
-import com.dhoon.transfertracker.internal.transfer.sync.dto.record.BulkTransferSyncResult;
+import com.dhoon.transfertracker.internal.sync.transfer.dto.record.BulkTransferSyncResult;
+import com.dhoon.transfertracker.internal.sync.transfer.service.impl.TransferBulkSyncService;
+import com.dhoon.transfertracker.internal.sync.transfer.service.impl.TransferSyncOrchestrationService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

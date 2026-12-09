@@ -2,15 +2,16 @@ package com.dhoon.transfertracker.internal.transfer.sync.service.impl;
 
 import com.dhoon.transfertracker.internal.player.domain.Player;
 import com.dhoon.transfertracker.internal.player.repository.PlayerRepository;
+import com.dhoon.transfertracker.internal.sync.transfer.service.impl.TransferSyncTxService;
 import com.dhoon.transfertracker.internal.team.domain.Team;
 import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
 import com.dhoon.transfertracker.internal.transfer.domain.Transfer;
 import com.dhoon.transfertracker.internal.transfer.repository.TransferRepository;
-import com.dhoon.transfertracker.internal.transfer.sync.dto.record.PlayerTransferItem;
-import com.dhoon.transfertracker.internal.transfer.sync.dto.record.PlayerTransferSyncData;
-import com.dhoon.transfertracker.internal.transfer.sync.dto.record.PlayerTransferTeamSyncData;
-import com.dhoon.transfertracker.internal.transfer.sync.dto.record.PlayerTransfers;
-import com.dhoon.transfertracker.internal.transfer.sync.dto.record.TransferPlayerSyncData;
+import com.dhoon.transfertracker.internal.sync.transfer.dto.record.PlayerTransferItem;
+import com.dhoon.transfertracker.internal.sync.transfer.dto.record.PlayerTransferSyncData;
+import com.dhoon.transfertracker.internal.sync.transfer.dto.record.PlayerTransferTeamSyncData;
+import com.dhoon.transfertracker.internal.sync.transfer.dto.record.PlayerTransfers;
+import com.dhoon.transfertracker.internal.sync.transfer.dto.record.TransferPlayerSyncData;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,7 +30,6 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.BDDMockito.*;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class TransferSyncTxServiceTest {

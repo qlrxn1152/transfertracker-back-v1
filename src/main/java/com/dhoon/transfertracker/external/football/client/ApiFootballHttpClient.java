@@ -271,9 +271,6 @@ public class ApiFootballHttpClient {
     }
 
 
-
-
-
     public ApiFootballPlayerTransfersResponse.ResponseItem callExternalPlayerTransferApi(Long playerApiId) {
 
         return record("player_transfers", () -> {

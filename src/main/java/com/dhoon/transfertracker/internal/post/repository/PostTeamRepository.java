@@ -34,7 +34,7 @@ public interface PostTeamRepository extends JpaRepository<PostTeam, Long> {
     JOIN FETCH pt.team
     JOIN FETCH pt.post p
     WHERE pt.team.id = :teamId
-    ORDER BY p.postCreatedAt DESC, fk(pt.post) DESC
+    ORDER BY p.contentCreatedAt DESC, fk(pt.post) DESC
     """)
     Slice<PostTeam> findAllByTeamId(Long teamId, Pageable pageable);
 

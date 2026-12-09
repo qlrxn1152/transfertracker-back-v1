@@ -68,6 +68,16 @@ public class TeamQueryServiceImpl implements TeamQueryService {
     }
 
 
+
+
+
+
+
+
+
+
+
+
     // ============================================================================================================= //
 
     private TeamPlayersResponse getTeamPlayers(Long teamId) {
@@ -82,6 +92,13 @@ public class TeamQueryServiceImpl implements TeamQueryService {
                 .map(PostTeamDetailResponse::of);
         return PostsResponseDto.of(teamPosts);
     }
+
+
+
+
+
+
+
 
     // ============================================================================================================= //
 

@@ -10,11 +10,11 @@ import com.dhoon.transfertracker.internal.team.exception.InvalidLeagueCodeValueE
 import com.dhoon.transfertracker.internal.team.exception.InvalidSeasonException;
 import com.dhoon.transfertracker.internal.team.exception.InvalidTeamApiIdException;
 import com.dhoon.transfertracker.internal.team.query.dto.response.TeamItemResponse;
-import com.dhoon.transfertracker.internal.team.sync.dto.record.TeamSyncData;
-import com.dhoon.transfertracker.internal.team.sync.dto.response.LeagueTeamsResponseDto;
-import com.dhoon.transfertracker.internal.team.sync.dto.response.TeamSaveResponseDto;
-import com.dhoon.transfertracker.internal.team.sync.service.impl.TeamSyncOrchestrationService;
-import com.dhoon.transfertracker.internal.team.sync.service.impl.TeamSyncTxService;
+import com.dhoon.transfertracker.internal.sync.team.dto.record.TeamSyncData;
+import com.dhoon.transfertracker.internal.sync.team.dto.response.LeagueTeamsResponseDto;
+import com.dhoon.transfertracker.internal.sync.team.dto.response.TeamSaveResponseDto;
+import com.dhoon.transfertracker.internal.sync.team.service.impl.TeamSyncOrchestrationService;
+import com.dhoon.transfertracker.internal.sync.team.service.impl.TeamSyncTxService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -67,7 +67,7 @@ public class TeamSyncOrchestrationServiceTest {
         given(apiFootballHttpClient.callExternalTeamApi(teamApiId))
                 .willReturn(teamData);
 
-        given(txService.getOrCreateTeamResponse(expectedSyncData))
+        given(txService.syncTeam(expectedSyncData))
                 .willReturn(expectedResponse);
 
         // when
@@ -77,7 +77,7 @@ public class TeamSyncOrchestrationServiceTest {
         assertThat(response).isSameAs(expectedResponse);
 
         verify(apiFootballHttpClient).callExternalTeamApi(teamApiId);
-        verify(txService).getOrCreateTeamResponse(expectedSyncData);
+        verify(txService).syncTeam(expectedSyncData);
     }
 
     @ParameterizedTest
@@ -163,7 +163,7 @@ public class TeamSyncOrchestrationServiceTest {
         given(apiFootballHttpClient.callExternalLeagueTeamsApi(leagueCode, season))
                 .willReturn(leagueTeams);
 
-        given(txService.getOrCreateTeamAndAssignLeagueResponse(expectedSyncDatas, leagueCode))
+        given(txService.syncLeagueTeams(expectedSyncDatas, leagueCode))
                 .willReturn(expectedTeams);
 
         // when
@@ -178,7 +178,7 @@ public class TeamSyncOrchestrationServiceTest {
 
         verify(apiFootballHttpClient).callExternalLeagueTeamsApi(leagueCode, season);
 
-        verify(txService).getOrCreateTeamAndAssignLeagueResponse(expectedSyncDatas, leagueCode);
+        verify(txService).syncLeagueTeams(expectedSyncDatas, leagueCode);
 
         verifyNoMoreInteractions(apiFootballHttpClient, txService);
     }
@@ -294,7 +294,7 @@ public class TeamSyncOrchestrationServiceTest {
         given(apiFootballHttpClient.callExternalLeagueTeamsApi(leagueCode, season))
                 .willReturn(leagueTeams);
 
-        given(txService.getOrCreateTeamAndAssignLeagueResponse(expectedSyncDatas, leagueCode))
+        given(txService.syncLeagueTeams(expectedSyncDatas, leagueCode))
                 .willThrow(exception);
 
         // when && then
@@ -302,7 +302,7 @@ public class TeamSyncOrchestrationServiceTest {
                 .isSameAs(exception);
 
         verify(apiFootballHttpClient).callExternalLeagueTeamsApi(leagueCode, season);
-        verify(txService).getOrCreateTeamAndAssignLeagueResponse(expectedSyncDatas, leagueCode);
+        verify(txService).syncLeagueTeams(expectedSyncDatas, leagueCode);
 
         verifyNoMoreInteractions(apiFootballHttpClient, txService);
     }

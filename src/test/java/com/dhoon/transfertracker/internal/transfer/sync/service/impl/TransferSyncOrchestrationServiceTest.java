@@ -5,11 +5,13 @@ import com.dhoon.transfertracker.external.football.dto.response.ApiFootballPlaye
 import com.dhoon.transfertracker.external.football.exception.ApiFootballResponseException;
 import com.dhoon.transfertracker.external.football.exception.InvalidApiFootballResponseException;
 import com.dhoon.transfertracker.internal.player.exception.InvalidPlayerApiIdException;
-import com.dhoon.transfertracker.internal.transfer.sync.dto.record.PlayerTransferItem;
-import com.dhoon.transfertracker.internal.transfer.sync.dto.record.PlayerTransferSyncData;
-import com.dhoon.transfertracker.internal.transfer.sync.dto.record.PlayerTransferTeamSyncData;
-import com.dhoon.transfertracker.internal.transfer.sync.dto.record.PlayerTransfers;
-import com.dhoon.transfertracker.internal.transfer.sync.dto.record.TransferPlayerSyncData;
+import com.dhoon.transfertracker.internal.sync.transfer.dto.record.PlayerTransferItem;
+import com.dhoon.transfertracker.internal.sync.transfer.dto.record.PlayerTransferSyncData;
+import com.dhoon.transfertracker.internal.sync.transfer.dto.record.PlayerTransferTeamSyncData;
+import com.dhoon.transfertracker.internal.sync.transfer.dto.record.PlayerTransfers;
+import com.dhoon.transfertracker.internal.sync.transfer.dto.record.TransferPlayerSyncData;
+import com.dhoon.transfertracker.internal.sync.transfer.service.impl.TransferSyncOrchestrationService;
+import com.dhoon.transfertracker.internal.sync.transfer.service.impl.TransferSyncTxService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,7 +32,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.BDDMockito.*;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class TransferSyncOrchestrationServiceTest {

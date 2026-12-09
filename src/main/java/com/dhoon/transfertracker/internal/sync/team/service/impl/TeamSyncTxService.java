@@ -1,0 +1,72 @@
+package com.dhoon.transfertracker.internal.sync.team.service.impl;
+
+import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
+import com.dhoon.transfertracker.internal.team.domain.Team;
+import com.dhoon.transfertracker.internal.team.query.dto.response.TeamItemResponse;
+import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
+import com.dhoon.transfertracker.internal.sync.team.dto.record.TeamSyncData;
+import com.dhoon.transfertracker.internal.sync.team.dto.response.TeamSaveResponseDto;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@RequiredArgsConstructor
+@Slf4j
+@Transactional
+@Service
+public class TeamSyncTxService {
+
+    private final TeamRepository teamRepository;
+
+
+    public TeamSaveResponseDto syncTeam(TeamSyncData teamSyncData) {
+        Team team = getOrCreateTeam(teamSyncData);
+
+        return TeamSaveResponseDto.of(team);
+    }
+
+
+    // 하나의 리그단위로
+    public List<TeamItemResponse> syncLeagueTeams(List<TeamSyncData> teamSyncDatas, LeagueCode leagueCode) {
+
+        List<TeamItemResponse> responses = new ArrayList<>();
+
+        teamSyncDatas.forEach(teamSyncData -> {
+            Team team = getOrCreateTeam(teamSyncData);
+
+            team.assignTeamLeague(leagueCode);
+
+            responses.add(TeamItemResponse.of(team));
+        });
+
+        return responses;
+    }
+
+
+    private Team getOrCreateTeam(TeamSyncData teamSyncData) {
+
+        Long teamApiId = teamSyncData.teamApiId();
+        String teamName = teamSyncData.teamName();
+
+        Team team = teamRepository.findByApiFootballId(teamApiId)
+                .orElseGet(() -> teamRepository.save(
+                        Team.createTeam(
+                                teamName,
+                                teamApiId
+                        )
+                ));
+        teamRepository.registerAliases(team, team.getTeamName(), team.getTeamNameKo(), teamName);
+        return team;
+    }
+
+
+
+
+
+
+
+}

@@ -2,15 +2,15 @@ package com.dhoon.transfertracker.internal.teamplayer.sync.service.impl;
 
 import com.dhoon.transfertracker.internal.player.domain.Player;
 import com.dhoon.transfertracker.internal.player.repository.PlayerRepository;
-import com.dhoon.transfertracker.internal.player.sync.dto.PlayerSyncData;
+import com.dhoon.transfertracker.internal.sync.player.dto.PlayerSyncData;
+import com.dhoon.transfertracker.internal.sync.teamplayer.service.impl.TeamPlayerSyncTxService;
 import com.dhoon.transfertracker.internal.team.domain.Team;
 import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
-import com.dhoon.transfertracker.internal.team.sync.dto.record.TeamSyncData;
+import com.dhoon.transfertracker.internal.sync.team.dto.record.TeamSyncData;
 import com.dhoon.transfertracker.internal.teamplayer.domain.TeamPlayer;
-import com.dhoon.transfertracker.internal.teamplayer.exception.NationalTeamAssignmentException;
 import com.dhoon.transfertracker.internal.teamplayer.repository.TeamPlayerRepository;
-import com.dhoon.transfertracker.internal.teamplayer.sync.dto.record.TeamPlayerSaveResponse;
-import com.dhoon.transfertracker.internal.teamplayer.sync.dto.record.TeamPlayersSaveResponse;
+import com.dhoon.transfertracker.internal.sync.teamplayer.dto.record.TeamPlayerSaveResponse;
+import com.dhoon.transfertracker.internal.sync.teamplayer.dto.record.TeamPlayersSaveResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,7 +24,6 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.BDDMockito.*;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class TeamPlayerSyncTxServiceTest {

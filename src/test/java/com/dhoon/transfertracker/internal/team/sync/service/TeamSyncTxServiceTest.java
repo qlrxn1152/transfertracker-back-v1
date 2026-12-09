@@ -4,9 +4,9 @@ import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.domain.Team;
 import com.dhoon.transfertracker.internal.team.query.dto.response.TeamItemResponse;
 import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
-import com.dhoon.transfertracker.internal.team.sync.dto.record.TeamSyncData;
-import com.dhoon.transfertracker.internal.team.sync.dto.response.TeamSaveResponseDto;
-import com.dhoon.transfertracker.internal.team.sync.service.impl.TeamSyncTxService;
+import com.dhoon.transfertracker.internal.sync.team.dto.record.TeamSyncData;
+import com.dhoon.transfertracker.internal.sync.team.dto.response.TeamSaveResponseDto;
+import com.dhoon.transfertracker.internal.sync.team.service.impl.TeamSyncTxService;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -45,7 +45,7 @@ public class TeamSyncTxServiceTest {
                 .willReturn(Optional.of(team));
 
         // when
-        TeamSaveResponseDto response = teamSyncTxService.getOrCreateTeamResponse(new TeamSyncData(123L, "diffTeam"));
+        TeamSaveResponseDto response = teamSyncTxService.syncTeam(new TeamSyncData(123L, "diffTeam"));
 
         // then
         assertThat(response.getTeamName()).isEqualTo("testTeam");
@@ -66,7 +66,7 @@ public class TeamSyncTxServiceTest {
         given(teamRepository.save(any(Team.class)))
                 .willAnswer(invocation -> invocation.getArgument(0));
         // when
-        TeamSaveResponseDto response = teamSyncTxService.getOrCreateTeamResponse(new TeamSyncData(123L, "testTeam"));
+        TeamSaveResponseDto response = teamSyncTxService.syncTeam(new TeamSyncData(123L, "testTeam"));
 
         ArgumentCaptor<Team> captor = ArgumentCaptor.forClass(Team.class);
 
@@ -107,7 +107,7 @@ public class TeamSyncTxServiceTest {
                 .willReturn(Optional.of(team2));
 
         // when
-        List<TeamItemResponse> response = teamSyncTxService.getOrCreateTeamAndAssignLeagueResponse(syncDatas, leagueCode);
+        List<TeamItemResponse> response = teamSyncTxService.syncLeagueTeams(syncDatas, leagueCode);
 
         // then
         assertThat(response).hasSize(2);
@@ -149,7 +149,7 @@ public class TeamSyncTxServiceTest {
                 ArgumentCaptor.forClass(Team.class);
 
         // when
-        List<TeamItemResponse> response = teamSyncTxService.getOrCreateTeamAndAssignLeagueResponse(syncDatas, leagueCode);
+        List<TeamItemResponse> response = teamSyncTxService.syncLeagueTeams(syncDatas, leagueCode);
 
         // then
         assertThat(response).hasSize(2);
@@ -206,7 +206,7 @@ public class TeamSyncTxServiceTest {
                 ArgumentCaptor.forClass(Team.class);
 
         // when
-        List<TeamItemResponse> response = teamSyncTxService.getOrCreateTeamAndAssignLeagueResponse(syncDatas, leagueCode);
+        List<TeamItemResponse> response = teamSyncTxService.syncLeagueTeams(syncDatas, leagueCode);
 
         // then
         assertThat(response).hasSize(2);
@@ -245,7 +245,7 @@ public class TeamSyncTxServiceTest {
                 .willReturn(Optional.of(team));
 
         // when
-        List<TeamItemResponse> response = teamSyncTxService.getOrCreateTeamAndAssignLeagueResponse(syncDatas, LeagueCode.EPL);
+        List<TeamItemResponse> response = teamSyncTxService.syncLeagueTeams(syncDatas, LeagueCode.EPL);
 
         // then
         assertThat(response).hasSize(1);
@@ -276,7 +276,7 @@ public class TeamSyncTxServiceTest {
                 .willReturn(Optional.of(team));
 
         // when
-        List<TeamItemResponse> response = teamSyncTxService.getOrCreateTeamAndAssignLeagueResponse(syncDatas, leagueCode);
+        List<TeamItemResponse> response = teamSyncTxService.syncLeagueTeams(syncDatas, leagueCode);
 
         // then
         assertThat(response).hasSize(1);
@@ -315,7 +315,7 @@ public class TeamSyncTxServiceTest {
                 .willThrow(exception);
 
         // when && then
-        assertThatThrownBy(() -> teamSyncTxService.getOrCreateTeamAndAssignLeagueResponse(syncDatas, leagueCode))
+        assertThatThrownBy(() -> teamSyncTxService.syncLeagueTeams(syncDatas, leagueCode))
                 .isSameAs(exception);
 
         verify(teamRepository).findByApiFootballId(42L);
@@ -357,7 +357,7 @@ public class TeamSyncTxServiceTest {
                 });
 
         // when && then
-        assertThatThrownBy(() -> teamSyncTxService.getOrCreateTeamAndAssignLeagueResponse(syncDatas, leagueCode))
+        assertThatThrownBy(() -> teamSyncTxService.syncLeagueTeams(syncDatas, leagueCode))
                 .isSameAs(exception);
 
         verify(teamRepository).findByApiFootballId(42L);

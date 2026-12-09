@@ -4,11 +4,13 @@ import com.dhoon.transfertracker.external.football.client.ApiFootballHttpClient;
 import com.dhoon.transfertracker.external.football.dto.response.ApiFootballTeamPlayerResponse;
 import com.dhoon.transfertracker.external.football.exception.ApiFootballResponseException;
 import com.dhoon.transfertracker.external.football.exception.InvalidApiFootballResponseException;
-import com.dhoon.transfertracker.internal.player.sync.dto.PlayerSyncData;
+import com.dhoon.transfertracker.internal.sync.player.dto.PlayerSyncData;
+import com.dhoon.transfertracker.internal.sync.teamplayer.service.impl.TeamPlayerSyncOrchestrationService;
+import com.dhoon.transfertracker.internal.sync.teamplayer.service.impl.TeamPlayerSyncTxService;
 import com.dhoon.transfertracker.internal.team.exception.InvalidTeamApiIdException;
-import com.dhoon.transfertracker.internal.team.sync.dto.record.TeamSyncData;
+import com.dhoon.transfertracker.internal.sync.team.dto.record.TeamSyncData;
 import com.dhoon.transfertracker.internal.teamplayer.exception.NationalTeamAssignmentException;
-import com.dhoon.transfertracker.internal.teamplayer.sync.dto.record.TeamPlayersSaveResponse;
+import com.dhoon.transfertracker.internal.sync.teamplayer.dto.record.TeamPlayersSaveResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,7 +27,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.BDDMockito.*;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class TeamPlayerSyncOrchestrationServiceTest {

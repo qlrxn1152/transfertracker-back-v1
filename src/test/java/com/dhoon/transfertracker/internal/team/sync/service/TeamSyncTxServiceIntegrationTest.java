@@ -5,8 +5,8 @@ import com.dhoon.transfertracker.internal.team.domain.LeagueCode;
 import com.dhoon.transfertracker.internal.team.domain.Team;
 import com.dhoon.transfertracker.internal.team.query.dto.response.TeamItemResponse;
 import com.dhoon.transfertracker.internal.team.repository.TeamRepository;
-import com.dhoon.transfertracker.internal.team.sync.dto.record.TeamSyncData;
-import com.dhoon.transfertracker.internal.team.sync.service.impl.TeamSyncTxService;
+import com.dhoon.transfertracker.internal.sync.team.dto.record.TeamSyncData;
+import com.dhoon.transfertracker.internal.sync.team.service.impl.TeamSyncTxService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -70,7 +70,7 @@ public class TeamSyncTxServiceIntegrationTest {
         assertThat(teamRepository.findByApiFootballId(40L)).isEmpty();
 
         // when
-        assertThatThrownBy(() -> txService.getOrCreateTeamAndAssignLeagueResponse(syncDatas, LeagueCode.EPL))
+        assertThatThrownBy(() -> txService.syncLeagueTeams(syncDatas, LeagueCode.EPL))
                 .isInstanceOf(IllegalArgumentException.class);
 
         // then
@@ -96,7 +96,7 @@ public class TeamSyncTxServiceIntegrationTest {
 
         try {
             // when
-            assertThatThrownBy(() -> txService.getOrCreateTeamAndAssignLeagueResponse(syncDatas, LeagueCode.EPL))
+            assertThatThrownBy(() -> txService.syncLeagueTeams(syncDatas, LeagueCode.EPL))
                     .isInstanceOf(IllegalArgumentException.class);
 
             // then
@@ -136,7 +136,7 @@ public class TeamSyncTxServiceIntegrationTest {
 
         try {
             // when
-            List<TeamItemResponse> response = txService.getOrCreateTeamAndAssignLeagueResponse(syncDatas, leagueCode);
+            List<TeamItemResponse> response = txService.syncLeagueTeams(syncDatas, leagueCode);
 
             // then
             assertThat(response).hasSize(3);

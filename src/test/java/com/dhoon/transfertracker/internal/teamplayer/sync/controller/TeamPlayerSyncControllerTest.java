@@ -3,10 +3,11 @@ package com.dhoon.transfertracker.internal.teamplayer.sync.controller;
 import com.dhoon.transfertracker.external.football.exception.ApiFootballResponseException;
 import com.dhoon.transfertracker.external.football.exception.InvalidApiFootballResponseException;
 import com.dhoon.transfertracker.internal.member.repository.MemberRepository;
+import com.dhoon.transfertracker.internal.sync.teamplayer.controller.TeamPlayerSyncController;
 import com.dhoon.transfertracker.internal.teamplayer.exception.NationalTeamAssignmentException;
-import com.dhoon.transfertracker.internal.teamplayer.sync.dto.record.TeamPlayerSaveResponse;
-import com.dhoon.transfertracker.internal.teamplayer.sync.dto.record.TeamPlayersSaveResponse;
-import com.dhoon.transfertracker.internal.teamplayer.sync.service.impl.TeamPlayerSyncOrchestrationService;
+import com.dhoon.transfertracker.internal.sync.teamplayer.dto.record.TeamPlayerSaveResponse;
+import com.dhoon.transfertracker.internal.sync.teamplayer.dto.record.TeamPlayersSaveResponse;
+import com.dhoon.transfertracker.internal.sync.teamplayer.service.impl.TeamPlayerSyncOrchestrationService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,7 +22,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 
 import static org.mockito.BDDMockito.*;
-import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 

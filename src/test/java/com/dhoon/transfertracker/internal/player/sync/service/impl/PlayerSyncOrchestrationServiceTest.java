@@ -5,8 +5,10 @@ import com.dhoon.transfertracker.external.football.dto.response.ApiFootballPlaye
 import com.dhoon.transfertracker.external.football.exception.ApiFootballResponseException;
 import com.dhoon.transfertracker.external.football.exception.InvalidApiFootballResponseException;
 import com.dhoon.transfertracker.internal.player.exception.InvalidPlayerApiIdException;
-import com.dhoon.transfertracker.internal.player.sync.dto.PlayerSyncData;
-import com.dhoon.transfertracker.internal.player.sync.dto.record.PlayerSaveResponse;
+import com.dhoon.transfertracker.internal.sync.player.dto.PlayerSyncData;
+import com.dhoon.transfertracker.internal.sync.player.dto.record.PlayerSaveResponse;
+import com.dhoon.transfertracker.internal.sync.player.service.impl.PlayerSyncOrchestrationService;
+import com.dhoon.transfertracker.internal.sync.player.service.impl.PlayerSyncTxService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
