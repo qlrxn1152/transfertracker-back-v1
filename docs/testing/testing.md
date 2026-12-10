@@ -1,4 +1,46 @@
-# 테스트 설계 및 검증
+# VEYRO 테스트 설계 및 검증
+
+기준: main `131c169`. 아래는 최신 구현에서 확인한 대표 테스트와 실행 방법입니다. 기존 상세 테스트 기록은 하단에 보존합니다.
+
+## 테스트 전략 및 주요 검증
+
+| 유형 | 도구 | 검증 범위 |
+| --- | --- | --- |
+| 단위 테스트 | JUnit 5, Mockito, AssertJ | 도메인 규칙, 입력 검증, 예외 및 후속 호출 차단 |
+| MVC 테스트 | MockMvc, Spring Security Test | HTTP 응답, 인증·인가 |
+| DB 통합 테스트 | Testcontainers MySQL, Flyway, DataJpaTest | SQL 조회, 제약조건, 동시성 및 상태 전이 |
+| 성능 테스트 | k6, EXPLAIN ANALYZE | 응답 시간, 처리량, 실패율 및 실행 계획 |
+
+## 최근 추가된 핵심 테스트
+
+| 테스트 클래스 | 주요 시나리오 |
+| --- | --- |
+| [RefreshTokenServiceIntegrationTest](../../src/test/java/com/dhoon/transfertracker/internal/member/service/RefreshTokenServiceIntegrationTest.java) | 토큰 회전, 절대 만료 유지, 해시 저장, 재사용 시 세션 폐기, 다른 기기 격리, 동시 요청 및 로그아웃 |
+| [NotificationInboxIntegrationTest](../../src/test/java/com/dhoon/transfertracker/internal/notification/service/NotificationInboxIntegrationTest.java) | 중복 발송의 읽음 상태 보존, 회원 격리, 커서 안정성, 발생 사유 스냅샷, 삭제 후 재노출 방지 |
+| [PostSaveTxServiceRecoveryIntegrationTest](../../src/test/java/com/dhoon/transfertracker/internal/post/sync/service/PostSaveTxServiceRecoveryIntegrationTest.java) | 동시 선점, 오래된 작업자의 완료 방지, 모호한 선수 이름 처리, 재시도 지연·상한, 불확실한 알림 재발송 차단 |
+| [PostProcessingServiceTest](../../src/test/java/com/dhoon/transfertracker/internal/post/sync/service/PostProcessingServiceTest.java) | 개별 실패 격리, 누락·중복 응답 처리, 번역 전 알림 차단, 중복 이벤트 차단 |
+| [ProductionPostRecoverySchedulerTest](../../src/test/java/com/dhoon/transfertracker/external/production/scheduler/ProductionPostRecoverySchedulerTest.java) | 잠금 획득 시 복구, 잠금 실패 시 작업 생략 |
+
+위 세 DB 통합 테스트는 테스트 클래스에서 Propagation.NOT_SUPPORTED를 지정하여 테스트 자체의 외부 트랜잭션 없이 서비스의 트랜잭션 경계를 검증합니다. 일반 DataJpaTest의 롤백 기반 테스트와 구분합니다.
+
+## 실행 및 확인
+
+```bash
+./gradlew test
+./gradlew test --tests '*RefreshTokenServiceIntegrationTest'
+./gradlew test --tests '*NotificationInboxIntegrationTest'
+./gradlew test --tests '*PostSaveTxServiceRecoveryIntegrationTest'
+```
+
+Docker가 필요합니다. 테스트 통과 건수나 커버리지는 실행 결과 없이 단정하지 않습니다. 경기·순위·통계 및 개발 중인 선수 목록 리팩토링의 신규 테스트 범위는 추후 별도로 갱신합니다.
+
+[성능 테스트 환경](../performance-testing.md)
+
+---
+
+## 기존 상세 테스트 기록
+
+아래 내용은 기존 문서의 테스트별 기록이며, 이후 리팩토링에 따라 메서드 이름·DTO·정렬 조건이 달라질 수 있습니다. 현재 테스트 소스를 우선합니다.
 
 ## 테스트 전략
 
